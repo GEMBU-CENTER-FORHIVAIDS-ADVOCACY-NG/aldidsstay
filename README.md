@@ -57,7 +57,17 @@ the Mailpit service port.
 Login credentials: `owner@example.com` / `password` and
 `manager@example.com` / `password`.
 
-## Roles
+## Online booking flow
+
+Guests can search availability and book at `/h/{slug}/book`. Room selection,
+overlap checks and pricing all happen on the server; pending bookings hold a room
+until `config('hotel.booking.pending_expiry_hours')` elapses. A confirmation link
+is signed so guests without accounts can view or print their booking, while
+signed-in guests can manage their own bookings under `/h/{slug}/my-bookings`.
+Emails cover confirmation, cancellation, a 24-hour reminder and staff
+notification; the hourly schedule expires stale pending bookings.
+
+## Roless
 
 Roles live on the hotel membership, so the same user can be a manager in one
 hotel and a waiter in another.
@@ -101,7 +111,7 @@ app/Http/Middleware/ResolveHotelContext.php
 app/Enums/                         Booking, payment, order, wallet, role enums
 app/Models/                        Tenant models
 app/Policies/                      Hotel-aware policies
-database/migrations/               001–009 hotel domain schema
+database/migrations/               001–010 hotel domain schema
 database/factories/                Tenant factories
 database/seeders/HotelSeeder.php   Two independent demo hotels
 tests/Feature/Tenancy/             Tenant-isolation tests
@@ -129,6 +139,6 @@ explicit scope escape hatches, secret hiding and two-hotel seed isolation.
 ## Roadmap
 
 `todo.md` is the full build plan. Phases 0, 0A and 1 (foundation, tenancy,
-schema, models, factories, seeders, policies and isolation tests) are complete;
-work continues through the public site, booking flow, payments, wallet, front
-desk, POS and deployment.
+schema, models, factories, seeders, policies and isolation tests), the public
+site (Phase 3) and the online booking flow (Phase 4) are complete; work continues
+through admin CRUD, payments, wallet, front desk, POS and deployment.

@@ -60,6 +60,27 @@ class TeamController extends Controller
                 'name' => $team->name,
                 'slug' => $team->slug,
                 'isPersonal' => $team->is_personal,
+                'description' => $team->description,
+                'address' => $team->address,
+                'city' => $team->city,
+                'state' => $team->state,
+                'country' => $team->country,
+                'phone' => $team->phone,
+                'email' => $team->email,
+                'website' => $team->website,
+                'timezone' => $team->timezone ?: config('hotel.timezone'),
+                'currency' => $team->currency ?: config('hotel.currency'),
+                'starRating' => $team->star_rating,
+                'status' => $team->status->value,
+                'taxPercent' => $team->tax_percent ?? config('hotel.tax_percent'),
+                'serviceChargePercent' => $team->service_charge_percent ?? config('hotel.service_charge_percent'),
+                'checkInTime' => $team->check_in_time ?: config('hotel.check_in_time'),
+                'checkOutTime' => $team->check_out_time ?: config('hotel.check_out_time'),
+                'policies' => $team->policies,
+                'seoTitle' => $team->seo_title,
+                'seoDescription' => $team->seo_description,
+                'primaryColor' => $team->primary_color,
+                'isPublic' => $team->is_public,
             ],
             'members' => $team->members()->get()->map(function (User $member) {
                 /** @var Membership $membership */
@@ -96,10 +117,18 @@ class TeamController extends Controller
     {
         Gate::authorize('update', $team);
 
-        $team = DB::transaction(function () use ($request, $team) {
+        $fields = [
+            'name', 'description', 'address', 'city', 'state', 'country',
+            'phone', 'email', 'website', 'timezone', 'currency', 'star_rating',
+            'status', 'tax_percent', 'service_charge_percent', 'check_in_time',
+            'check_out_time', 'policies', 'seo_title', 'seo_description',
+            'primary_color', 'is_public',
+        ];
+
+        $team = DB::transaction(function () use ($request, $team, $fields) {
             $team = Team::whereKey($team->id)->lockForUpdate()->firstOrFail();
 
-            $team->update(['name' => $request->validated('name')]);
+            $team->update($request->safe()->only($fields));
 
             return $team;
         });

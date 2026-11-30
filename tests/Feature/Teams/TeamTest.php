@@ -123,6 +123,76 @@ class TeamTest extends TestCase
         ]);
     }
 
+    public function test_owners_can_update_the_hotel_profile_and_booking_defaults()
+    {
+        $user = User::factory()->create();
+        $team = Team::factory()->create(['name' => 'Profile Hotel']);
+
+        $team->members()->attach($user, ['role' => TeamRole::Owner->value]);
+
+        $response = $this
+            ->actingAs($user)
+            ->patch(route('teams.update', $team), [
+                'name' => 'Profile Hotel',
+                'description' => 'A hotel by the river.',
+                'address' => '1 River Road',
+                'city' => 'Lagos',
+                'country' => 'Nigeria',
+                'phone' => '+2348012345678',
+                'email' => 'stay@example.test',
+                'website' => 'https://example.test',
+                'timezone' => 'Africa/Lagos',
+                'currency' => 'NGN',
+                'star_rating' => 4,
+                'tax_percent' => 5,
+                'service_charge_percent' => 2,
+                'check_in_time' => '15:00',
+                'check_out_time' => '11:00',
+                'policies' => 'No smoking.',
+                'seo_title' => 'Profile Hotel | Lagos',
+                'seo_description' => 'Book our riverside rooms.',
+                'primary_color' => '#0f766e',
+                'is_public' => true,
+            ]);
+
+        $response->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('teams', [
+            'id' => $team->id,
+            'description' => 'A hotel by the river.',
+            'city' => 'Lagos',
+            'currency' => 'NGN',
+            'star_rating' => 4,
+            'check_in_time' => '15:00',
+            'primary_color' => '#0f766e',
+            'is_public' => true,
+        ]);
+    }
+
+    public function test_hotel_profile_updates_are_validated()
+    {
+        $user = User::factory()->create();
+        $team = Team::factory()->create(['name' => 'Validated Hotel']);
+
+        $team->members()->attach($user, ['role' => TeamRole::Owner->value]);
+
+        $this
+            ->actingAs($user)
+            ->patch(route('teams.update', $team), [
+                'name' => 'Validated Hotel',
+                'email' => 'not-an-email',
+                'website' => 'not-a-url',
+                'currency' => 'NAIRA',
+                'star_rating' => 9,
+                'tax_percent' => 150,
+                'check_in_time' => '3pm',
+                'primary_color' => 'teal',
+            ])->assertSessionHasErrors([
+                'email', 'website', 'currency', 'star_rating', 'tax_percent',
+                'check_in_time', 'primary_color',
+            ]);
+    }
+
     public function test_teams_cannot_be_updated_by_members()
     {
         $owner = User::factory()->create();

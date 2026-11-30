@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
     Tooltip,
     TooltipContent,
@@ -101,27 +102,344 @@ export default function TeamEdit({
                             <Heading
                                 variant="small"
                                 title="Hotel settings"
-                                description="Update your hotel name and settings"
+                                description="Update your hotel profile, contact details and booking defaults"
                             />
 
                             <Form
                                 {...update.form(team.slug)}
-                                className="space-y-6"
+                                className="space-y-8"
                             >
                                 {({ errors, processing }) => (
                                     <>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="name">
-                                                Hotel name
-                                            </Label>
-                                            <Input
-                                                id="name"
-                                                name="name"
-                                                data-test="team-name-input"
-                                                defaultValue={team.name}
-                                                required
-                                            />
-                                            <InputError message={errors.name} />
+                                        <div className="grid gap-4 md:grid-cols-2">
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="name">
+                                                    Hotel name
+                                                </Label>
+                                                <Input
+                                                    id="name"
+                                                    name="name"
+                                                    data-test="team-name-input"
+                                                    defaultValue={team.name}
+                                                    required
+                                                />
+                                                <InputError message={errors.name} />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="email">
+                                                    Contact email
+                                                </Label>
+                                                <Input
+                                                    id="email"
+                                                    name="email"
+                                                    type="email"
+                                                    defaultValue={team.email ?? ''}
+                                                />
+                                                <InputError message={errors.email} />
+                                            </div>
+
+                                            <div className="grid gap-2 md:col-span-2">
+                                                <Label htmlFor="description">
+                                                    Description
+                                                </Label>
+                                                <Textarea
+                                                    id="description"
+                                                    name="description"
+                                                    defaultValue={
+                                                        team.description ?? ''
+                                                    }
+                                                />
+                                                <InputError message={errors.description} />
+                                            </div>
+
+                                            <div className="grid gap-2 md:col-span-2">
+                                                <Label htmlFor="address">
+                                                    Address
+                                                </Label>
+                                                <Input
+                                                    id="address"
+                                                    name="address"
+                                                    defaultValue={team.address ?? ''}
+                                                />
+                                                <InputError message={errors.address} />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="city">City</Label>
+                                                <Input
+                                                    id="city"
+                                                    name="city"
+                                                    defaultValue={team.city ?? ''}
+                                                />
+                                                <InputError message={errors.city} />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="state">
+                                                    State / region
+                                                </Label>
+                                                <Input
+                                                    id="state"
+                                                    name="state"
+                                                    defaultValue={team.state ?? ''}
+                                                />
+                                                <InputError message={errors.state} />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="country">
+                                                    Country
+                                                </Label>
+                                                <Input
+                                                    id="country"
+                                                    name="country"
+                                                    defaultValue={team.country ?? ''}
+                                                />
+                                                <InputError message={errors.country} />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="phone">Phone</Label>
+                                                <Input
+                                                    id="phone"
+                                                    name="phone"
+                                                    defaultValue={team.phone ?? ''}
+                                                />
+                                                <InputError message={errors.phone} />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="website">
+                                                    Website
+                                                </Label>
+                                                <Input
+                                                    id="website"
+                                                    name="website"
+                                                    type="url"
+                                                    defaultValue={team.website ?? ''}
+                                                />
+                                                <InputError message={errors.website} />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="star_rating">
+                                                    Star rating
+                                                </Label>
+                                                <Input
+                                                    id="star_rating"
+                                                    name="star_rating"
+                                                    type="number"
+                                                    min={1}
+                                                    max={5}
+                                                    defaultValue={
+                                                        team.starRating ?? ''
+                                                    }
+                                                />
+                                                <InputError message={errors.star_rating} />
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-4">
+                                            <h3 className="text-sm font-medium">
+                                                Booking defaults
+                                            </h3>
+
+                                            <div className="grid gap-4 md:grid-cols-2">
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="currency">
+                                                        Currency
+                                                    </Label>
+                                                    <Input
+                                                        id="currency"
+                                                        name="currency"
+                                                        maxLength={3}
+                                                        defaultValue={team.currency}
+                                                    />
+                                                    <InputError message={errors.currency} />
+                                                </div>
+
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="timezone">
+                                                        Timezone
+                                                    </Label>
+                                                    <Input
+                                                        id="timezone"
+                                                        name="timezone"
+                                                        defaultValue={team.timezone}
+                                                    />
+                                                    <InputError message={errors.timezone} />
+                                                </div>
+
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="tax_percent">
+                                                        Tax (%)
+                                                    </Label>
+                                                    <Input
+                                                        id="tax_percent"
+                                                        name="tax_percent"
+                                                        type="number"
+                                                        step="0.01"
+                                                        min={0}
+                                                        max={100}
+                                                        defaultValue={team.taxPercent}
+                                                    />
+                                                    <InputError message={errors.tax_percent} />
+                                                </div>
+
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="service_charge_percent">
+                                                        Service charge (%)
+                                                    </Label>
+                                                    <Input
+                                                        id="service_charge_percent"
+                                                        name="service_charge_percent"
+                                                        type="number"
+                                                        step="0.01"
+                                                        min={0}
+                                                        max={100}
+                                                        defaultValue={
+                                                            team.serviceChargePercent
+                                                        }
+                                                    />
+                                                    <InputError message={errors.service_charge_percent} />
+                                                </div>
+
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="check_in_time">
+                                                        Check-in time
+                                                    </Label>
+                                                    <Input
+                                                        id="check_in_time"
+                                                        name="check_in_time"
+                                                        type="time"
+                                                        defaultValue={team.checkInTime}
+                                                    />
+                                                    <InputError message={errors.check_in_time} />
+                                                </div>
+
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="check_out_time">
+                                                        Check-out time
+                                                    </Label>
+                                                    <Input
+                                                        id="check_out_time"
+                                                        name="check_out_time"
+                                                        type="time"
+                                                        defaultValue={team.checkOutTime}
+                                                    />
+                                                    <InputError message={errors.check_out_time} />
+                                                </div>
+
+                                                <div className="grid gap-2 md:col-span-2">
+                                                    <Label htmlFor="policies">
+                                                        House policies
+                                                    </Label>
+                                                    <Textarea
+                                                        id="policies"
+                                                        name="policies"
+                                                        defaultValue={
+                                                            team.policies ?? ''
+                                                        }
+                                                    />
+                                                    <InputError message={errors.policies} />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-4">
+                                            <h3 className="text-sm font-medium">
+                                                Website &amp; visibility
+                                            </h3>
+
+                                            <div className="grid gap-4 md:grid-cols-2">
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="status">
+                                                        Status
+                                                    </Label>
+                                                    <select
+                                                        id="status"
+                                                        name="status"
+                                                        defaultValue={team.status}
+                                                        className="border-input dark:bg-input/30 flex h-9 w-full rounded-md border bg-transparent px-3 py-1 text-sm shadow-xs outline-none"
+                                                    >
+                                                        <option value="active">
+                                                            Active
+                                                        </option>
+                                                        <option value="suspended">
+                                                            Suspended
+                                                        </option>
+                                                        <option value="archived">
+                                                            Archived
+                                                        </option>
+                                                    </select>
+                                                    <InputError message={errors.status} />
+                                                </div>
+
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="primary_color">
+                                                        Brand colour
+                                                    </Label>
+                                                    <Input
+                                                        id="primary_color"
+                                                        name="primary_color"
+                                                        placeholder="#0f766e"
+                                                        defaultValue={
+                                                            team.primaryColor ?? ''
+                                                        }
+                                                    />
+                                                    <InputError message={errors.primary_color} />
+                                                </div>
+
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="seo_title">
+                                                        SEO title
+                                                    </Label>
+                                                    <Input
+                                                        id="seo_title"
+                                                        name="seo_title"
+                                                        defaultValue={
+                                                            team.seoTitle ?? ''
+                                                        }
+                                                    />
+                                                    <InputError message={errors.seo_title} />
+                                                </div>
+
+                                                <div className="grid gap-2 md:col-span-2">
+                                                    <Label htmlFor="seo_description">
+                                                        SEO description
+                                                    </Label>
+                                                    <Textarea
+                                                        id="seo_description"
+                                                        name="seo_description"
+                                                        defaultValue={
+                                                            team.seoDescription ?? ''
+                                                        }
+                                                    />
+                                                    <InputError message={errors.seo_description} />
+                                                </div>
+
+                                                <div className="flex items-center gap-2 md:col-span-2">
+                                                    <input
+                                                        type="hidden"
+                                                        name="is_public"
+                                                        value="0"
+                                                    />
+                                                    <input
+                                                        id="is_public"
+                                                        name="is_public"
+                                                        type="checkbox"
+                                                        value="1"
+                                                        defaultChecked={team.isPublic}
+                                                        className="border-input size-4 rounded border shadow-xs"
+                                                    />
+                                                    <Label htmlFor="is_public">
+                                                        Publish this hotel's public
+                                                        site
+                                                    </Label>
+                                                    <InputError message={errors.is_public} />
+                                                </div>
+                                            </div>
                                         </div>
 
                                         <div className="flex items-center gap-4">

@@ -6,11 +6,34 @@ export type TeamRole =
     | 'cashier'
     | 'kitchen';
 
+export type HotelStatus = 'active' | 'suspended' | 'archived';
+
 export type Team = {
     id: number;
     name: string;
     slug: string;
     isPersonal: boolean;
+    description?: string | null;
+    address?: string | null;
+    city?: string | null;
+    state?: string | null;
+    country?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    website?: string | null;
+    timezone?: string;
+    currency?: string;
+    starRating?: number | null;
+    status?: HotelStatus;
+    taxPercent?: string | number;
+    serviceChargePercent?: string | number;
+    checkInTime?: string;
+    checkOutTime?: string;
+    policies?: string | null;
+    seoTitle?: string | null;
+    seoDescription?: string | null;
+    primaryColor?: string | null;
+    isPublic?: boolean;
     role?: TeamRole;
     roleLabel?: string;
     isCurrent?: boolean;
