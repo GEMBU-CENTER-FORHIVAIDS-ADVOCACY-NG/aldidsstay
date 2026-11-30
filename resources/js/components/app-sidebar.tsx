@@ -1,5 +1,13 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid } from 'lucide-react';
+import {
+    BedDouble,
+    BookOpen,
+    FolderGit2,
+    LayoutGrid,
+    LayoutList,
+    Soup,
+    UtensilsCrossed,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -15,10 +23,15 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as menuCategories } from '@/routes/admin/menu-categories';
+import { index as menuItems } from '@/routes/admin/menu-items';
+import { index as rooms } from '@/routes/admin/rooms';
+import { index as roomTypes } from '@/routes/admin/room-types';
 import type { NavItem } from '@/types';
 
 export function AppSidebar() {
     const page = usePage();
+    const slug = page.props.currentTeam?.slug ?? '';
     const dashboardUrl = page.props.currentTeam
         ? dashboard(page.props.currentTeam.slug)
         : '/';
@@ -28,6 +41,26 @@ export function AppSidebar() {
             title: 'Dashboard',
             href: dashboardUrl,
             icon: LayoutGrid,
+        },
+        {
+            title: 'Room types',
+            href: roomTypes.url(slug),
+            icon: BedDouble,
+        },
+        {
+            title: 'Rooms',
+            href: rooms.url(slug),
+            icon: LayoutList,
+        },
+        {
+            title: 'Menu categories',
+            href: menuCategories.url(slug),
+            icon: Soup,
+        },
+        {
+            title: 'Menu items',
+            href: menuItems.url(slug),
+            icon: UtensilsCrossed,
         },
     ];
 

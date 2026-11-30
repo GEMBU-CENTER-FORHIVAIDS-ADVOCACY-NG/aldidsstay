@@ -1,0 +1,150 @@
+import { Form, Head, Link } from '@inertiajs/react';
+import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
+import { create, edit, index, store, update } from '@/routes/admin/room-types';
+import type { RoomTypeData } from '@/types/admin';
+
+type Props = {
+    roomType: RoomTypeData | null;
+};
+
+export default function RoomTypeForm({ roomType }: Props) {
+    const slug = useCurrentTeamSlug();
+    const isEditing = roomType !== null;
+
+    return (
+        <>
+            <Head title={isEditing ? `Edit ${roomType.name}` : 'New room type'} />
+
+            <div className="mx-auto max-w-3xl space-y-6 p-4">
+                <Heading
+                    title={isEditing ? 'Edit room type' : 'New room type'}
+                    description="Room types group bookable rooms and set their base price."
+                />
+
+                <Form
+                    {...(isEditing ? update.form([slug, roomType.id]) : store.form(slug))}
+                    className="space-y-6"
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            <div className="grid gap-2">
+                                <Label htmlFor="name">Name</Label>
+                                <Input id="name" name="name" defaultValue={roomType?.name ?? ''} required />
+                                <InputError message={errors.name} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="description">Description</Label>
+                                <Textarea
+                                    id="description"
+                                    name="description"
+                                    defaultValue={roomType?.description ?? ''}
+                                />
+                                <InputError message={errors.description} />
+                            </div>
+
+                            <div className="grid gap-4 md:grid-cols-2">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="base_price">Base price</Label>
+                                    <Input
+                                        id="base_price"
+                                        name="base_price"
+                                        type="number"
+                                        min={0}
+                                        step="0.01"
+                                        defaultValue={roomType?.basePrice ?? ''}
+                                        required
+                                    />
+                                    <InputError message={errors.base_price} />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="capacity">Capacity</Label>
+                                    <Input
+                                        id="capacity"
+                                        name="capacity"
+                                        type="number"
+                                        min={1}
+                                        defaultValue={roomType?.capacity ?? 2}
+                                        required
+                                    />
+                                    <InputError message={errors.capacity} />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="bed_type">Bed type</Label>
+                                    <Input id="bed_type" name="bed_type" defaultValue={roomType?.bedType ?? ''} />
+                                    <InputError message={errors.bed_type} />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="size">Size (sqm)</Label>
+                                    <Input id="size" name="size" type="number" min={0} defaultValue={roomType?.size ?? ''} />
+                                    <InputError message={errors.size} />
+                                </div>
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="amenities">Amenities</Label>
+                                <Input
+                                    id="amenities"
+                                    name="amenities"
+                                    placeholder="Wi-Fi, Air conditioning, Minibar"
+                                    defaultValue={roomType?.amenities.join(', ') ?? ''}
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    Separate each amenity with a comma.
+                                </p>
+                                <InputError message={errors.amenities} />
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                                <input type="hidden" name="is_active" value="0" />
+                                <input
+                                    id="is_active"
+                                    name="is_active"
+                                    type="checkbox"
+                                    value="1"
+                                    defaultChecked={roomType?.isActive ?? true}
+                                    className="border-input size-4 rounded border shadow-xs"
+                                />
+                                <Label htmlFor="is_active">Active and bookable</Label>
+                                <InputError message={errors.is_active} />
+                            </div>
+
+                            <div className="flex items-center gap-4">
+                                <Button type="submit" disabled={processing}>
+                                    {isEditing ? 'Save changes' : 'Create room type'}
+                                </Button>
+                                <Button asChild variant="ghost">
+                                    <Link href={index.url(slug)}>Cancel</Link>
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </div>
+        </>
+    );
+}
+
+RoomTypeForm.layout = (props: {
+    currentTeam?: { slug: string } | null;
+    roomType?: RoomTypeData | null;
+}) => ({
+    breadcrumbs: [
+        { title: 'Room types', href: index.url(props.currentTeam?.slug ?? '') },
+        {
+            title: props.roomType ? `Edit ${props.roomType.name}` : 'New room type',
+            href: props.roomType
+                ? edit.url([props.currentTeam?.slug ?? '', props.roomType.id])
+                : create.url(props.currentTeam?.slug ?? ''),
+        },
+    ],
+});

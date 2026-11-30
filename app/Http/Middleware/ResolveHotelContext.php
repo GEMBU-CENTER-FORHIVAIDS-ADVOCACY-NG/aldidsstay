@@ -40,10 +40,24 @@ class ResolveHotelContext
             $hotel = auth()->user()->currentTeam;
         }
 
-        $routeTeam = $request->route('team');
+        // Staff routes carry either {current_team} or {team}. Resolve them here
+        // too: this middleware runs before the route's membership middleware,
+        // so relying on the user's previously selected team would scope the
+        // request to the wrong hotel on the first switch.
+        foreach (['current_team', 'team'] as $parameter) {
+            $routeTeam = $request->route($parameter);
 
-        if ($routeTeam instanceof Team && auth()->user()?->belongsToTeam($routeTeam)) {
-            $hotel = $routeTeam;
+            if ($routeTeam instanceof Team) {
+                $team = $routeTeam;
+            } elseif (is_string($routeTeam)) {
+                $team = Team::query()->where('slug', $routeTeam)->first();
+            } else {
+                continue;
+            }
+
+            if ($team !== null && auth()->user()?->belongsToTeam($team)) {
+                $hotel = $team;
+            }
         }
 
         $context->set($hotel);

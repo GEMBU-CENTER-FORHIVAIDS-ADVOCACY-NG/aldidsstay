@@ -140,5 +140,6 @@ explicit scope escape hatches, secret hiding and two-hotel seed isolation.
 
 `todo.md` is the full build plan. Phases 0, 0A and 1 (foundation, tenancy,
 schema, models, factories, seeders, policies and isolation tests), the public
-site (Phase 3) and the online booking flow (Phase 4) are complete; work continues
-through admin CRUD, payments, wallet, front desk, POS and deployment.
+site (Phase 3), the online booking flow (Phase 4), hotel settings and the
+room/menu administration screens are complete; work continues through payments,
+wallet, front desk, POS and deployment.

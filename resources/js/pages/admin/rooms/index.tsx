@@ -1,0 +1,87 @@
+import { Form, Head, Link } from '@inertiajs/react';
+import Heading from '@/components/heading';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
+import { create, destroy, edit, index as rooms } from '@/routes/admin/rooms';
+import type { Option, RoomData } from '@/types/admin';
+
+type Props = {
+    rooms: RoomData[];
+    statuses: Option[];
+};
+
+export default function RoomsIndex({ rooms, statuses }: Props) {
+    const slug = useCurrentTeamSlug();
+    const labels = new Map(statuses.map((status) => [status.value, status.label]));
+
+    return (
+        <>
+            <Head title="Rooms" />
+
+            <div className="space-y-6 p-4">
+                <div className="flex items-center justify-between gap-4">
+                    <Heading
+                        title="Rooms"
+                        description="Track individual rooms and their housekeeping status."
+                    />
+                    <Button asChild>
+                        <Link href={create.url(slug)}>New room</Link>
+                    </Button>
+                </div>
+
+                <div className="overflow-hidden rounded-md border">
+                    <table className="w-full text-sm">
+                        <thead className="bg-muted/50 text-left">
+                            <tr>
+                                <th className="px-4 py-3 font-medium">Room</th>
+                                <th className="px-4 py-3 font-medium">Type</th>
+                                <th className="px-4 py-3 font-medium">Floor</th>
+                                <th className="px-4 py-3 font-medium">Status</th>
+                                <th className="px-4 py-3 text-right font-medium">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {rooms.length === 0 ? (
+                                <tr>
+                                    <td className="px-4 py-8 text-center text-muted-foreground" colSpan={5}>
+                                        No rooms yet.
+                                    </td>
+                                </tr>
+                            ) : (
+                                rooms.map((room) => (
+                                    <tr className="border-t" key={room.id}>
+                                        <td className="px-4 py-3 font-medium">{room.number}</td>
+                                        <td className="px-4 py-3">{room.roomType ?? '—'}</td>
+                                        <td className="px-4 py-3">{room.floor ?? '—'}</td>
+                                        <td className="px-4 py-3">
+                                            <Badge variant={room.status === 'available' ? 'default' : 'secondary'}>
+                                                {labels.get(room.status) ?? room.status}
+                                            </Badge>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <div className="flex justify-end gap-2">
+                                                <Button asChild size="sm" variant="outline">
+                                                    <Link href={edit.url([slug, room.id])}>Edit</Link>
+                                                </Button>
+                                                <Form {...destroy.form([slug, room.id])}>
+                                                    <Button size="sm" type="submit" variant="destructive">
+                                                        Delete
+                                                    </Button>
+                                                </Form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </>
+    );
+}
+
+RoomsIndex.layout = (props: { currentTeam?: { slug: string } | null }) => ({
+    breadcrumbs: [{ title: 'Rooms', href: rooms.url(props.currentTeam?.slug ?? '') }],
+});
