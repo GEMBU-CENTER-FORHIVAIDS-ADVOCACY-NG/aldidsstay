@@ -1,0 +1,6 @@
+secured: true
+services:
+  - mailpit
+  - mysql
+workers:
+  - queue
