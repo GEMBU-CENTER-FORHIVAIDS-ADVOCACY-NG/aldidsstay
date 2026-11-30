@@ -29,7 +29,7 @@ class Room extends Model
 
     public function isAvailable(): bool
     {
-        return $this->status === RoomStatus::Available->value;
+        return $this->status === RoomStatus::Available;
     }
 
     protected function casts(): array

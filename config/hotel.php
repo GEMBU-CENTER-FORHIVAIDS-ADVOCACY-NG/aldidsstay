@@ -36,6 +36,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Bookings
+    |--------------------------------------------------------------------------
+    */
+
+    'booking' => [
+        // Unpaid pending bookings are released after this many hours.
+        'pending_expiry_hours' => 24,
+        // Reminder email sent this many hours before check-in.
+        'reminder_hours_before' => 24,
+        // Percentage of the total required as a deposit when paying online.
+        'deposit_percent' => 30,
+        // Bookings that are still blocking rooms even though unpaid.
+        'blocking_statuses' => ['pending', 'confirmed', 'checked_in'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Public hotel routing
     |--------------------------------------------------------------------------
     |

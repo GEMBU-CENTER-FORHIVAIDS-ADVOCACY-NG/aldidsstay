@@ -79,3 +79,37 @@ export type HotelAmenity = {
     name: string;
     icon: string | null;
 };
+
+export type BookingData = {
+    id: number;
+    reference: string;
+    status: string;
+    statusLabel: string;
+    checkIn: string;
+    checkOut: string;
+    nights: number;
+    adults: number;
+    children: number;
+    roomNumber: string;
+    roomType: string;
+    guestName: string;
+    subtotal: number;
+    tax: number;
+    serviceCharge: number;
+    discount: number;
+    total: number;
+    outstanding: number;
+    notes: string | null;
+    createdAt: string | null;
+};
+
+export type PricingQuote = {
+    nights: number;
+    nightly_rate: number;
+    subtotal: number;
+    discount: number;
+    tax: number;
+    service_charge: number;
+    total: number;
+    deposit: number;
+};

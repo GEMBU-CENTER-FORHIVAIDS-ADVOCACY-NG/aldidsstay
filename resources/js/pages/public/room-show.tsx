@@ -6,6 +6,7 @@ import { RatingStars } from '@/components/public/rating-stars';
 import { formatMoney } from '@/components/public/room-card';
 import { Button } from '@/components/ui/button';
 import { rooms as roomsRoute } from '@/routes/public';
+import { create as bookingCreateRoute } from '@/routes/public/booking';
 import type { ReviewData, RoomDetail } from '@/types';
 
 type Props = {
@@ -171,7 +172,11 @@ export default function RoomShow({ roomType, reviews }: Props) {
                         >
                             {roomType.availableRooms > 0 ? (
                                 <Link
-                                    href={`/h/${hotel.slug}/book?room=${encodeURIComponent(roomType.slug)}`}
+                                    href={
+                                        bookingCreateRoute(hotel.slug, {
+                                            query: { room: roomType.slug },
+                                        }).url
+                                    }
                                 >
                                     Book this room
                                 </Link>

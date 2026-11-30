@@ -20,6 +20,7 @@ class Booking extends Model
         'check_out', 'adults', 'children', 'subtotal', 'discount', 'tax',
         'service_charge', 'total', 'deposit_paid', 'status', 'source', 'notes',
         'internal_notes', 'created_by', 'checked_in_at', 'checked_out_at', 'cancelled_at',
+        'reminder_sent_at',
     ];
 
     public function room(): BelongsTo
@@ -85,6 +86,7 @@ class Booking extends Model
             'checked_in_at' => 'datetime',
             'checked_out_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'reminder_sent_at' => 'datetime',
         ];
     }
 }
