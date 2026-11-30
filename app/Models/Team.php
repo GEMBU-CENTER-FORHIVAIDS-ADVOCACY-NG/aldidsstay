@@ -191,7 +191,7 @@ class Team extends Model
 
     public function isPublic(): bool
     {
-        return $this->is_active() && $this->is_public;
+        return $this->isActive() && $this->is_public;
     }
 
     public function logoUrl(): ?string
@@ -202,6 +202,38 @@ class Team extends Model
     public function coverUrl(): ?string
     {
         return $this->cover_path ? asset('storage/'.$this->cover_path) : null;
+    }
+
+    /**
+     * The safe subset of hotel details sent to public pages and emails.
+     *
+     * @return array<string, mixed>
+     */
+    public function toPublicArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'slug' => $this->slug,
+            'description' => $this->description,
+            'logoUrl' => $this->logoUrl(),
+            'coverUrl' => $this->coverUrl(),
+            'address' => $this->address,
+            'city' => $this->city,
+            'state' => $this->state,
+            'country' => $this->country,
+            'phone' => $this->phone,
+            'email' => $this->email,
+            'website' => $this->website,
+            'starRating' => $this->star_rating,
+            'currency' => $this->currency,
+            'primaryColor' => $this->primary_color,
+            'timezone' => $this->timezone,
+            'checkInTime' => $this->check_in_time,
+            'checkOutTime' => $this->check_out_time,
+            'seoTitle' => $this->seo_title ?: $this->name,
+            'seoDescription' => $this->seo_description ?: $this->description,
+        ];
     }
 
     /**

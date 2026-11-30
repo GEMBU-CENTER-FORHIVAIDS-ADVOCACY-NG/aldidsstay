@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { PublicHotel } from '@/types/public';
 import type { Team } from '@/types/teams';
 
 declare module 'react' {
@@ -15,6 +16,8 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             currentTeam: Team | null;
             teams: Team[];
+            hotel: PublicHotel | null;
+            isSuperAdmin: boolean;
             [key: string]: unknown;
         };
     }

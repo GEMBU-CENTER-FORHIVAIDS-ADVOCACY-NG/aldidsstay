@@ -46,6 +46,9 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'currentTeam' => fn () => $user?->currentTeam ? $user->toUserTeam($user->currentTeam) : null,
             'teams' => fn () => $user?->toUserTeams(includeCurrent: true) ?? [],
+            'hotel' => fn () => currentHotel()?->toPublicArray() ?? null,
+            'isSuperAdmin' => fn () => $user?->isSuperAdmin() ?? false,
+            'flash' => fn () => $request->session()->only(['status', 'error']),
         ];
     }
 }
