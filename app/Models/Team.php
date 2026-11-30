@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Concerns\GeneratesUniqueTeamSlugs;
 use App\Enums\HotelStatus;
 use App\Enums\TeamRole;
+use App\Support\HotelStorage;
 use Database\Factories\TeamFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -196,12 +197,12 @@ class Team extends Model
 
     public function logoUrl(): ?string
     {
-        return $this->logo_path ? asset('storage/'.$this->logo_path) : null;
+        return HotelStorage::url($this->logo_path, $this->id);
     }
 
     public function coverUrl(): ?string
     {
-        return $this->cover_path ? asset('storage/'.$this->cover_path) : null;
+        return HotelStorage::url($this->cover_path, $this->id);
     }
 
     /**

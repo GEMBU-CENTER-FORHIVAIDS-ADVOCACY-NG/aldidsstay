@@ -102,6 +102,27 @@ class HotelContext
     }
 
     /**
+     * Cache key namespaced to the active hotel.
+     *
+     * A missing hotel is a hard error: silently falling back to a global key
+     * would risk serving one hotel's cached data to another.
+     */
+    public function cacheKey(string $key): string
+    {
+        return 'hotel:'.$this->require()->id.':'.ltrim($key, ':');
+    }
+
+    /**
+     * Cache tag shared by every cache entry belonging to the active hotel.
+     *
+     * @return array<int, string>
+     */
+    public function cacheTags(): array
+    {
+        return ['hotel:'.$this->require()->id];
+    }
+
+    /**
      * Forget the active hotel.
      */
     public function clear(): static

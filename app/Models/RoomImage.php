@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\BelongsToHotel;
+use App\Support\HotelStorage;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,6 +21,6 @@ class RoomImage extends Model
 
     public function url(): string
     {
-        return asset('storage/'.$this->path);
+        return HotelStorage::url($this->path, $this->team_id) ?? '';
     }
 }

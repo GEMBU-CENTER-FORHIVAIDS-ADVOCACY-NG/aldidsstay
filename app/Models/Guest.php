@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\BelongsToHotel;
+use App\Support\HotelStorage;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,7 +36,7 @@ class Guest extends Model
 
     public function idPhotoUrl(): ?string
     {
-        return $this->id_photo_path ? asset('storage/'.$this->id_photo_path) : null;
+        return HotelStorage::url($this->id_photo_path, $this->team_id);
     }
 
     protected function casts(): array
