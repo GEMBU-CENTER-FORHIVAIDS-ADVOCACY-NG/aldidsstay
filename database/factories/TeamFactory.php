@@ -24,7 +24,33 @@ class TeamFactory extends Factory
             'name' => $name,
             'slug' => Str::slug($name),
             'is_personal' => false,
+            'city' => fake()->city(),
+            'country' => fake()->country(),
+            'currency' => 'NGN',
+            'status' => 'active',
+            'is_public' => true,
         ];
+    }
+
+    /**
+     * Indicate that the hotel is publicly visible on its public site.
+     */
+    public function public(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => 'active',
+            'is_public' => true,
+        ]);
+    }
+
+    /**
+     * Indicate that the hotel is suspended.
+     */
+    public function suspended(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => 'suspended',
+        ]);
     }
 
     /**

@@ -12,6 +12,11 @@ readonly class UserTeam
         public ?string $role,
         public ?string $roleLabel,
         public ?bool $isCurrent = null,
+        public ?string $status = null,
+        public ?string $city = null,
+        public ?string $country = null,
+        public ?string $currency = null,
+        public ?string $logoUrl = null,
     ) {
         //
     }

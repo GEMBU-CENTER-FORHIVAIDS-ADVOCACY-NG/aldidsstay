@@ -33,20 +33,20 @@ export default function CreateTeamModal({ children }: PropsWithChildren) {
                     {({ errors, processing }) => (
                         <>
                             <DialogHeader>
-                                <DialogTitle>Create a new team</DialogTitle>
+                                <DialogTitle>Create a new hotel</DialogTitle>
                                 <DialogDescription>
-                                    Create a new team to collaborate with
+                                    Create a new hotel to start taking bookings
                                     others.
                                 </DialogDescription>
                             </DialogHeader>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Team name</Label>
+                                <Label htmlFor="name">Hotel name</Label>
                                 <Input
                                     id="name"
                                     name="name"
                                     data-test="create-team-name"
-                                    placeholder="My team"
+                                    placeholder="Grand Hotel"
                                     required
                                 />
                                 <InputError message={errors.name} />
@@ -62,7 +62,7 @@ export default function CreateTeamModal({ children }: PropsWithChildren) {
                                     data-test="create-team-submit"
                                     disabled={processing}
                                 >
-                                    Create team
+                                    Create hotel
                                 </Button>
                             </DialogFooter>
                         </>

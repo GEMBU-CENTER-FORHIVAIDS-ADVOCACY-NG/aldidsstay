@@ -30,21 +30,21 @@ export default function TeamsIndex({ teams }: Props) {
 
     return (
         <>
-            <Head title="Teams" />
+            <Head title="Hotels" />
 
-            <h1 className="sr-only">Teams</h1>
+            <h1 className="sr-only">Hotels</h1>
 
             <div className="flex flex-col space-y-6">
                 <div className="flex items-center justify-between">
                     <Heading
                         variant="small"
-                        title="Teams"
-                        description="Manage your teams and team memberships"
+                        title="Hotels"
+                        description="Manage your hotels and staff"
                     />
 
                     <CreateTeamModal>
                         <Button data-test="teams-new-team-button">
-                            <Plus /> New team
+                            <Plus /> New hotel
                         </Button>
                     </CreateTeamModal>
                 </div>
@@ -97,12 +97,13 @@ export default function TeamsIndex({ teams }: Props) {
                                                     </Button>
                                                 </TooltipTrigger>
                                                 <TooltipContent>
-                                                    <p>Leave team</p>
+                                                    <p>Leave hotel</p>
                                                 </TooltipContent>
                                             </Tooltip>
                                         ) : null}
 
-                                        {team.role === 'member' ? (
+                                        {team.role !== 'owner' &&
+                                        team.role !== 'manager' ? (
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
                                                     <Button
@@ -121,7 +122,7 @@ export default function TeamsIndex({ teams }: Props) {
                                                     </Button>
                                                 </TooltipTrigger>
                                                 <TooltipContent>
-                                                    <p>View team</p>
+                                                    <p>View hotel</p>
                                                 </TooltipContent>
                                             </Tooltip>
                                         ) : (
@@ -143,7 +144,7 @@ export default function TeamsIndex({ teams }: Props) {
                                                     </Button>
                                                 </TooltipTrigger>
                                                 <TooltipContent>
-                                                    <p>Edit team</p>
+                                                    <p>Edit hotel</p>
                                                 </TooltipContent>
                                             </Tooltip>
                                         )}
@@ -155,7 +156,7 @@ export default function TeamsIndex({ teams }: Props) {
 
                     {teams.length === 0 ? (
                         <p className="py-8 text-center text-muted-foreground">
-                            You don't belong to any teams yet.
+                            You don't belong to any hotels yet.
                         </p>
                     ) : null}
                 </div>
@@ -173,7 +174,7 @@ export default function TeamsIndex({ teams }: Props) {
 TeamsIndex.layout = {
     breadcrumbs: [
         {
-            title: 'Teams',
+            title: 'Hotels',
             href: index(),
         },
     ],

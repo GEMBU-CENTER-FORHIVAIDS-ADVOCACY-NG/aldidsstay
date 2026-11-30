@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\GeneratesUniqueTeamSlugs;
+use App\Enums\HotelStatus;
 use App\Enums\TeamRole;
 use Database\Factories\TeamFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -26,7 +27,13 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, Membership> $memberships
  * @property-read Collection<int, User> $members
  */
-#[Fillable(['name', 'slug', 'is_personal'])]
+#[Fillable([
+    'name', 'slug', 'is_personal', 'description', 'logo_path', 'cover_path',
+    'address', 'city', 'state', 'country', 'phone', 'email', 'website',
+    'timezone', 'currency', 'star_rating', 'status', 'tax_percent',
+    'service_charge_percent', 'check_in_time', 'check_out_time', 'policies',
+    'seo_title', 'seo_description', 'primary_color', 'is_public',
+])]
 class Team extends Model
 {
     /** @use HasFactory<TeamFactory> */
@@ -96,6 +103,108 @@ class Team extends Model
     }
 
     /**
+     * Hotel-scoped content owned by this hotel.
+     *
+     * @return HasMany<RoomType, $this>
+     */
+    public function roomTypes(): HasMany
+    {
+        return $this->hasMany(RoomType::class);
+    }
+
+    /**
+     * @return HasMany<Room, $this>
+     */
+    public function rooms(): HasMany
+    {
+        return $this->hasMany(Room::class);
+    }
+
+    /**
+     * @return HasMany<Booking, $this>
+     */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+
+    /**
+     * @return HasMany<Guest, $this>
+     */
+    public function guests(): HasMany
+    {
+        return $this->hasMany(Guest::class);
+    }
+
+    /**
+     * @return HasMany<MenuCategory, $this>
+     */
+    public function menuCategories(): HasMany
+    {
+        return $this->hasMany(MenuCategory::class);
+    }
+
+    /**
+     * @return HasMany<MenuItem, $this>
+     */
+    public function menuItems(): HasMany
+    {
+        return $this->hasMany(MenuItem::class);
+    }
+
+    /**
+     * @return HasMany<Order, $this>
+     */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    /**
+     * @return HasMany<Wallet, $this>
+     */
+    public function wallets(): HasMany
+    {
+        return $this->hasMany(Wallet::class);
+    }
+
+    /**
+     * @return HasMany<PaymentGateway, $this>
+     */
+    public function paymentGateways(): HasMany
+    {
+        return $this->hasMany(PaymentGateway::class);
+    }
+
+    /**
+     * @return HasMany<AuditLog, $this>
+     */
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(AuditLog::class);
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === HotelStatus::Active;
+    }
+
+    public function isPublic(): bool
+    {
+        return $this->is_active() && $this->is_public;
+    }
+
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path ? asset('storage/'.$this->logo_path) : null;
+    }
+
+    public function coverUrl(): ?string
+    {
+        return $this->cover_path ? asset('storage/'.$this->cover_path) : null;
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -104,6 +213,10 @@ class Team extends Model
     {
         return [
             'is_personal' => 'boolean',
+            'is_public' => 'boolean',
+            'status' => HotelStatus::class,
+            'tax_percent' => 'decimal:2',
+            'service_charge_percent' => 'decimal:2',
         ];
     }
 

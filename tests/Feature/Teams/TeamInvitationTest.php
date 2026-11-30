@@ -28,7 +28,7 @@ class TeamInvitationTest extends TestCase
             ->actingAs($owner)
             ->post(route('teams.invitations.store', $team), [
                 'email' => 'invited@example.com',
-                'role' => TeamRole::Member->value,
+                'role' => TeamRole::Receptionist->value,
             ]);
 
         $response->assertRedirect(route('teams.edit', $team));
@@ -36,7 +36,7 @@ class TeamInvitationTest extends TestCase
         $this->assertDatabaseHas('team_invitations', [
             'team_id' => $team->id,
             'email' => 'invited@example.com',
-            'role' => TeamRole::Member->value,
+            'role' => TeamRole::Receptionist->value,
         ]);
     }
 
@@ -88,13 +88,13 @@ class TeamInvitationTest extends TestCase
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-        $team->members()->attach($admin, ['role' => TeamRole::Admin->value]);
+        $team->members()->attach($admin, ['role' => TeamRole::Manager->value]);
 
         $response = $this
             ->actingAs($admin)
             ->post(route('teams.invitations.store', $team), [
                 'email' => 'invited@example.com',
-                'role' => TeamRole::Member->value,
+                'role' => TeamRole::Receptionist->value,
             ]);
 
         $response->assertRedirect(route('teams.edit', $team));
@@ -109,13 +109,13 @@ class TeamInvitationTest extends TestCase
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-        $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $team->members()->attach($member, ['role' => TeamRole::Receptionist->value]);
 
         $response = $this
             ->actingAs($owner)
             ->post(route('teams.invitations.store', $team), [
                 'email' => 'member@example.com',
-                'role' => TeamRole::Member->value,
+                'role' => TeamRole::Receptionist->value,
             ]);
 
         $response->assertSessionHasErrors('email');
@@ -139,7 +139,7 @@ class TeamInvitationTest extends TestCase
             ->actingAs($owner)
             ->post(route('teams.invitations.store', $team), [
                 'email' => 'invited@example.com',
-                'role' => TeamRole::Member->value,
+                'role' => TeamRole::Receptionist->value,
             ]);
 
         $response->assertSessionHasErrors('email');
@@ -152,13 +152,13 @@ class TeamInvitationTest extends TestCase
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-        $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $team->members()->attach($member, ['role' => TeamRole::Receptionist->value]);
 
         $response = $this
             ->actingAs($member)
             ->post(route('teams.invitations.store', $team), [
                 'email' => 'invited@example.com',
-                'role' => TeamRole::Member->value,
+                'role' => TeamRole::Receptionist->value,
             ]);
 
         $response->assertForbidden();
@@ -198,7 +198,7 @@ class TeamInvitationTest extends TestCase
         $invitation = TeamInvitation::factory()->create([
             'team_id' => $team->id,
             'email' => 'invited@example.com',
-            'role' => TeamRole::Member,
+            'role' => TeamRole::Receptionist,
             'invited_by' => $owner->id,
         ]);
 

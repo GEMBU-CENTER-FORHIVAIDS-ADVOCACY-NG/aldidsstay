@@ -5,19 +5,29 @@ namespace App\Enums;
 enum TeamRole: string
 {
     case Owner = 'owner';
-    case Admin = 'admin';
-    case Member = 'member';
+    case Manager = 'manager';
+    case Receptionist = 'receptionist';
+    case Waiter = 'waiter';
+    case Cashier = 'cashier';
+    case Kitchen = 'kitchen';
 
     /**
      * Get the display label for the role.
      */
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::Owner => 'Owner',
+            self::Manager => 'Manager',
+            self::Receptionist => 'Receptionist',
+            self::Waiter => 'Waiter',
+            self::Cashier => 'Cashier',
+            self::Kitchen => 'Kitchen',
+        };
     }
 
     /**
-     * Get all the permissions for this role.
+     * Operations this role may perform in its hotel.
      *
      * @return array<TeamPermission>
      */
@@ -25,12 +35,45 @@ enum TeamRole: string
     {
         return match ($this) {
             self::Owner => TeamPermission::cases(),
-            self::Admin => [
+            self::Manager => [
                 TeamPermission::UpdateTeam,
+                TeamPermission::AddMember,
+                TeamPermission::UpdateMember,
+                TeamPermission::RemoveMember,
                 TeamPermission::CreateInvitation,
                 TeamPermission::CancelInvitation,
+                TeamPermission::ManageBookings,
+                TeamPermission::CheckInGuests,
+                TeamPermission::ManageFolio,
+                TeamPermission::TakeOrders,
+                TeamPermission::PrepareOrders,
+                TeamPermission::TakePayments,
+                TeamPermission::ManageShifts,
+                TeamPermission::ViewReports,
+                TeamPermission::ManageSettings,
+                TeamPermission::ManageWallet,
+                TeamPermission::ApproveRefunds,
+                TeamPermission::ApproveDiscounts,
+                TeamPermission::ApproveVoids,
             ],
-            self::Member => [],
+            self::Receptionist => [
+                TeamPermission::ManageBookings,
+                TeamPermission::CheckInGuests,
+                TeamPermission::ManageFolio,
+                TeamPermission::TakePayments,
+                TeamPermission::ViewReports,
+            ],
+            self::Waiter => [
+                TeamPermission::TakeOrders,
+            ],
+            self::Cashier => [
+                TeamPermission::TakePayments,
+                TeamPermission::ManageShifts,
+                TeamPermission::ViewReports,
+            ],
+            self::Kitchen => [
+                TeamPermission::PrepareOrders,
+            ],
         };
     }
 
@@ -39,32 +82,31 @@ enum TeamRole: string
      */
     public function hasPermission(TeamPermission $permission): bool
     {
-        return in_array($permission, $this->permissions());
+        return in_array($permission, $this->permissions(), true);
     }
 
     /**
-     * Get the hierarchy level for this role.
-     * Higher numbers indicate higher privileges.
+     * Hierarchy level. Higher numbers indicate higher privileges.
      */
     public function level(): int
     {
         return match ($this) {
-            self::Owner => 3,
-            self::Admin => 2,
-            self::Member => 1,
+            self::Owner => 6,
+            self::Manager => 5,
+            self::Receptionist => 4,
+            self::Cashier => 3,
+            self::Waiter => 2,
+            self::Kitchen => 1,
         };
     }
 
-    /**
-     * Check if this role is at least as privileged as another role.
-     */
     public function isAtLeast(TeamRole $role): bool
     {
         return $this->level() >= $role->level();
     }
 
     /**
-     * Get the roles that can be assigned to team members (excludes Owner).
+     * Roles that can be assigned to members (never Owner).
      *
      * @return array<array{value: string, label: string}>
      */

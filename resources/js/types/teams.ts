@@ -1,4 +1,10 @@
-export type TeamRole = 'owner' | 'admin' | 'member';
+export type TeamRole =
+    | 'owner'
+    | 'manager'
+    | 'receptionist'
+    | 'waiter'
+    | 'cashier'
+    | 'kitchen';
 
 export type Team = {
     id: number;

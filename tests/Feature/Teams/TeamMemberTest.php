@@ -19,18 +19,18 @@ class TeamMemberTest extends TestCase
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-        $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $team->members()->attach($member, ['role' => TeamRole::Receptionist->value]);
 
         $response = $this
             ->actingAs($owner)
             ->patch(route('teams.members.update', [$team, $member]), [
-                'role' => TeamRole::Admin->value,
+                'role' => TeamRole::Manager->value,
             ]);
 
         $response->assertRedirect(route('teams.edit', $team));
 
         $this->assertEquals(
-            TeamRole::Admin->value,
+            TeamRole::Manager->value,
             $team->members()->where('user_id', $member->id)->first()->pivot->role->value,
         );
     }
@@ -38,18 +38,18 @@ class TeamMemberTest extends TestCase
     public function test_team_member_roles_cannot_be_updated_by_non_owners()
     {
         $owner = User::factory()->create();
-        $admin = User::factory()->create();
+        $receptionist = User::factory()->create();
         $member = User::factory()->create();
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-        $team->members()->attach($admin, ['role' => TeamRole::Admin->value]);
-        $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $team->members()->attach($receptionist, ['role' => TeamRole::Receptionist->value]);
+        $team->members()->attach($member, ['role' => TeamRole::Waiter->value]);
 
         $response = $this
-            ->actingAs($admin)
+            ->actingAs($receptionist)
             ->patch(route('teams.members.update', [$team, $member]), [
-                'role' => TeamRole::Admin->value,
+                'role' => TeamRole::Manager->value,
             ]);
 
         $response->assertForbidden();
@@ -62,7 +62,7 @@ class TeamMemberTest extends TestCase
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-        $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $team->members()->attach($member, ['role' => TeamRole::Receptionist->value]);
 
         $response = $this
             ->actingAs($owner)
@@ -76,16 +76,16 @@ class TeamMemberTest extends TestCase
     public function test_team_members_cannot_be_removed_by_non_owners()
     {
         $owner = User::factory()->create();
-        $admin = User::factory()->create();
+        $receptionist = User::factory()->create();
         $member = User::factory()->create();
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-        $team->members()->attach($admin, ['role' => TeamRole::Admin->value]);
-        $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $team->members()->attach($receptionist, ['role' => TeamRole::Receptionist->value]);
+        $team->members()->attach($member, ['role' => TeamRole::Waiter->value]);
 
         $response = $this
-            ->actingAs($admin)
+            ->actingAs($receptionist)
             ->delete(route('teams.members.destroy', [$team, $member]));
 
         $response->assertForbidden();
@@ -114,7 +114,7 @@ class TeamMemberTest extends TestCase
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-        $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $team->members()->attach($member, ['role' => TeamRole::Receptionist->value]);
 
         $response = $this
             ->actingAs($owner)
@@ -125,7 +125,7 @@ class TeamMemberTest extends TestCase
         $response->assertSessionHasErrors('role');
 
         $this->assertEquals(
-            TeamRole::Member->value,
+            TeamRole::Receptionist->value,
             $team->members()->where('user_id', $member->id)->first()->pivot->role->value,
         );
     }
@@ -138,7 +138,7 @@ class TeamMemberTest extends TestCase
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-        $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $team->members()->attach($member, ['role' => TeamRole::Receptionist->value]);
 
         $member->update(['current_team_id' => $team->id]);
 
@@ -147,5 +147,36 @@ class TeamMemberTest extends TestCase
             ->delete(route('teams.members.destroy', [$team, $member]));
 
         $this->assertEquals($personalTeam->id, $member->fresh()->current_team_id);
+    }
+
+    public function test_hotel_manager_can_change_roles_and_remove_staff()
+    {
+        $owner = User::factory()->create();
+        $manager = User::factory()->create();
+        $waiter = User::factory()->create();
+        $team = Team::factory()->create();
+
+        $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+        $team->members()->attach($manager, ['role' => TeamRole::Manager->value]);
+        $team->members()->attach($waiter, ['role' => TeamRole::Waiter->value]);
+
+        $this
+            ->actingAs($manager)
+            ->patch(route('teams.members.update', [$team, $waiter]), [
+                'role' => TeamRole::Cashier->value,
+            ])
+            ->assertRedirect(route('teams.edit', $team));
+
+        $this->assertEquals(
+            TeamRole::Cashier->value,
+            $team->members()->where('user_id', $waiter->id)->first()->pivot->role->value,
+        );
+
+        $this
+            ->actingAs($manager)
+            ->delete(route('teams.members.destroy', [$team, $waiter]))
+            ->assertRedirect(route('teams.edit', $team));
+
+        $this->assertFalse($waiter->fresh()->belongsToTeam($team));
     }
 }

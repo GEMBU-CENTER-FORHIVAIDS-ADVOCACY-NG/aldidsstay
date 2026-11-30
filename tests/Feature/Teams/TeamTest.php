@@ -130,7 +130,7 @@ class TeamTest extends TestCase
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-        $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $team->members()->attach($member, ['role' => TeamRole::Receptionist->value]);
 
         $response = $this
             ->actingAs($member)
@@ -267,7 +267,7 @@ class TeamTest extends TestCase
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-        $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $team->members()->attach($member, ['role' => TeamRole::Receptionist->value]);
 
         $response = $this
             ->actingAs($member)
@@ -286,13 +286,13 @@ class TeamTest extends TestCase
 
         $zuluTeam = Team::factory()->create(['name' => 'Zulu Team']);
         $zuluTeam->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-        $zuluTeam->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $zuluTeam->members()->attach($member, ['role' => TeamRole::Receptionist->value]);
 
         $alphaTeam = Team::factory()->create(['name' => 'Alpha Team']);
-        $alphaTeam->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $alphaTeam->members()->attach($member, ['role' => TeamRole::Receptionist->value]);
 
         $betaTeam = Team::factory()->create(['name' => 'Beta Team']);
-        $betaTeam->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $betaTeam->members()->attach($member, ['role' => TeamRole::Receptionist->value]);
 
         $member->update(['current_team_id' => $zuluTeam->id]);
 
@@ -355,7 +355,7 @@ class TeamTest extends TestCase
 
         $team = Team::factory()->create();
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-        $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $team->members()->attach($member, ['role' => TeamRole::Receptionist->value]);
 
         $owner->update(['current_team_id' => $team->id]);
         $member->update(['current_team_id' => $team->id]);
@@ -398,7 +398,7 @@ class TeamTest extends TestCase
         $team = Team::factory()->create();
 
         $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
-        $team->members()->attach($member, ['role' => TeamRole::Member->value]);
+        $team->members()->attach($member, ['role' => TeamRole::Receptionist->value]);
 
         $response = $this
             ->actingAs($member)
@@ -414,7 +414,7 @@ class TeamTest extends TestCase
         $user = User::factory()->create();
         $team = Team::factory()->create();
 
-        $team->members()->attach($user, ['role' => TeamRole::Member->value]);
+        $team->members()->attach($user, ['role' => TeamRole::Receptionist->value]);
 
         $response = $this
             ->actingAs($user)

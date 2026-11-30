@@ -157,6 +157,11 @@ trait HasTeams
             role: $role?->value,
             roleLabel: $role?->label(),
             isCurrent: $this->isCurrentTeam($team),
+            status: $team->status?->value,
+            city: $team->city,
+            country: $team->country,
+            currency: $team->currency,
+            logoUrl: $team->logoUrl(),
         );
     }
 
@@ -167,14 +172,16 @@ trait HasTeams
     {
         $role = $this->teamRole($team);
 
+        $bypass = $this->isSuperAdmin();
+
         return new TeamPermissions(
-            canUpdateTeam: $role?->hasPermission(TeamPermission::UpdateTeam) ?? false,
-            canDeleteTeam: $role?->hasPermission(TeamPermission::DeleteTeam) ?? false,
-            canAddMember: $role?->hasPermission(TeamPermission::AddMember) ?? false,
-            canUpdateMember: $role?->hasPermission(TeamPermission::UpdateMember) ?? false,
-            canRemoveMember: $role?->hasPermission(TeamPermission::RemoveMember) ?? false,
-            canCreateInvitation: $role?->hasPermission(TeamPermission::CreateInvitation) ?? false,
-            canCancelInvitation: $role?->hasPermission(TeamPermission::CancelInvitation) ?? false,
+            canUpdateTeam: $bypass || ($role?->hasPermission(TeamPermission::UpdateTeam) ?? false),
+            canDeleteTeam: $bypass || ($role?->hasPermission(TeamPermission::DeleteTeam) ?? false),
+            canAddMember: $bypass || ($role?->hasPermission(TeamPermission::AddMember) ?? false),
+            canUpdateMember: $bypass || ($role?->hasPermission(TeamPermission::UpdateMember) ?? false),
+            canRemoveMember: $bypass || ($role?->hasPermission(TeamPermission::RemoveMember) ?? false),
+            canCreateInvitation: $bypass || ($role?->hasPermission(TeamPermission::CreateInvitation) ?? false),
+            canCancelInvitation: $bypass || ($role?->hasPermission(TeamPermission::CancelInvitation) ?? false),
         );
     }
 
