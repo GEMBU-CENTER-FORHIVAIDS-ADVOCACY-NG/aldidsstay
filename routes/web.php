@@ -140,10 +140,15 @@ Route::prefix('{current_team}')
         Route::post('orders/{order}/payments', [OrderController::class, 'takePayment'])->name('admin.orders.payments.store');
 
         Route::get('pos', [PosController::class, 'index'])->name('admin.pos.index');
+        Route::get('pos/kitchen', [PosController::class, 'kitchen'])->name('admin.pos.kitchen');
+        Route::post('pos/orders/{order}/status', [PosController::class, 'orderStatus'])->name('admin.pos.orders.status');
+        Route::post('pos/orders/{order}/payments', [PosController::class, 'takePayment'])->name('admin.pos.orders.payments');
+        Route::get('pos/orders/{order}/ticket', [PosController::class, 'kitchenTicket'])->name('admin.pos.orders.ticket');
         Route::post('pos/shifts', [PosController::class, 'openShift'])->name('admin.pos.shifts.store');
         Route::post('pos/shifts/{shift}/close', [PosController::class, 'closeShift'])->name('admin.pos.shifts.close');
         Route::post('pos/shifts/{shift}/cash-movements', [PosController::class, 'cashMovement'])
             ->name('admin.pos.shifts.cash-movements');
+        Route::get('pos/shifts/{shift}/report', [PosController::class, 'shiftReport'])->name('admin.pos.shifts.report');
 
         Route::get('reviews', [ReviewController::class, 'index'])->name('admin.reviews.index');
         Route::put('reviews/{review}', [ReviewController::class, 'update'])->name('admin.reviews.update');

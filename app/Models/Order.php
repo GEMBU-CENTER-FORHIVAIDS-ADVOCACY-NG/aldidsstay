@@ -54,6 +54,16 @@ class Order extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function waiter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'waiter_id');
+    }
+
+    public function cashier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cashier_id');
+    }
+
     public function shift(): BelongsTo
     {
         return $this->belongsTo(PosShift::class, 'shift_id');

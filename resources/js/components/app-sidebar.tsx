@@ -5,6 +5,7 @@ import {
     CalendarCheck,
     CalendarDays,
     ChartColumn,
+    ChefHat,
     CreditCard,
     DoorOpen,
     FolderGit2,
@@ -44,7 +45,7 @@ import { index as menuCategories } from '@/routes/admin/menu-categories';
 import { index as menuItems } from '@/routes/admin/menu-items';
 import { index as orders } from '@/routes/admin/orders';
 import { index as payments } from '@/routes/admin/payments';
-import { index as pos } from '@/routes/admin/pos';
+import { index as pos, kitchen } from '@/routes/admin/pos';
 import { index as reservations } from '@/routes/admin/reservations';
 import { index as reviews } from '@/routes/admin/reviews';
 import { index as rooms } from '@/routes/admin/rooms';
@@ -132,6 +133,12 @@ export function AppSidebar() {
             href: pos.url(slug),
             icon: Store,
             when: can('order:take') || can('payment:take') || can('shift:manage'),
+        },
+        {
+            title: 'Kitchen board',
+            href: kitchen.url(slug),
+            icon: ChefHat,
+            when: can('order:prepare') || can('order:take'),
         },
         {
             title: 'Payments',

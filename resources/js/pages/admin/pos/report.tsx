@@ -1,0 +1,136 @@
+import { Head, usePage } from '@inertiajs/react';
+import { Download } from 'lucide-react';
+import Heading from '@/components/heading';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+
+type Row = { label?: string; method?: string; type?: string; reason?: string; quantity?: number; orders?: number; amount?: number; total?: number };
+
+type Report = {
+    type: string;
+    shiftId: number;
+    cashier: string | null;
+    openedAt: string | null;
+    closedAt: string | null;
+    status: string;
+    openingFloat: number;
+    expectedCash: number;
+    countedCash: number | null;
+    variance: number | null;
+    notes: string | null;
+    orders: number;
+    sales: number;
+    byMethod: Row[];
+    byCategory: Row[];
+    byWaiter: Row[];
+    byItem: Row[];
+    movements: Row[];
+};
+
+type Props = { report: Report; downloadUrl: string };
+
+export default function PosReport({ report, downloadUrl }: Props) {
+    const currency = usePage().props.hotel?.currency ?? 'NGN';
+    const money = (amount: number | null | undefined): string =>
+        new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 2 }).format(amount ?? 0);
+
+    return (
+        <>
+            <Head title={`POS ${report.type} report`} />
+            <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <Heading
+                        title={`POS ${report.type} report`}
+                        description={`Shift #${report.shiftId} · ${report.cashier ?? 'Unknown cashier'} · ${report.status}`}
+                    />
+                    <div className="flex gap-2">
+                        <Badge variant="secondary">Opened {report.openedAt ?? '—'}</Badge>
+                        <Button asChild variant="outline"><a href={downloadUrl}><Download className="size-4" /> Export CSV</a></Button>
+                    </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                    <Card label="Orders" value={String(report.orders)} />
+                    <Card label="Sales" value={money(report.sales)} />
+                    <Card label="Opening float" value={money(report.openingFloat)} />
+                    <Card label="Expected cash" value={money(report.expectedCash)} />
+                    <Card label="Counted cash" value={money(report.countedCash)} />
+                    <Card label="Variance" value={money(report.variance)} />
+                </div>
+
+                {report.notes && <p className="rounded-lg border bg-background p-3 text-sm">{report.notes}</p>}
+
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <TableCard title="Sales by method">
+                        {report.byMethod.map((row, index) => (
+                            <RowLine key={`${row.method}-${index}`} label={row.method ?? 'Unknown'} value={money(row.total)} />
+                        ))}
+                    </TableCard>
+                    <TableCard title="Sales by category">
+                        {report.byCategory.map((row, index) => (
+                            <RowLine
+                                key={`${row.label}-${index}`}
+                                label={`${row.label ?? 'Uncategorised'} (${row.quantity ?? 0})`}
+                                value={money(row.total)}
+                            />
+                        ))}
+                    </TableCard>
+                    <TableCard title="Sales by waiter">
+                        {report.byWaiter.map((row, index) => (
+                            <RowLine
+                                key={`${row.label}-${index}`}
+                                label={`${row.label ?? 'Unassigned'} (${row.orders ?? 0} orders)`}
+                                value={money(row.total)}
+                            />
+                        ))}
+                    </TableCard>
+                    <TableCard title="Top menu items">
+                        {report.byItem.map((row, index) => (
+                            <RowLine
+                                key={`${row.label}-${index}`}
+                                label={`${row.label ?? 'Item'} (${row.quantity ?? 0})`}
+                                value={money(row.total)}
+                            />
+                        ))}
+                    </TableCard>
+                    <TableCard title="Cash movements">
+                        {report.movements.map((row) => (
+                            <RowLine
+                                key={row.type ? `${row.type}-${row.amount}` : String(row.amount)}
+                                label={`${row.type ?? 'cash'} · ${row.reason ?? ''}`}
+                                value={money(row.amount)}
+                            />
+                        ))}
+                    </TableCard>
+                </div>
+            </div>
+        </>
+    );
+}
+
+function Card({ label, value }: { label: string; value: string }) {
+    return (
+        <div className="rounded-lg border bg-background p-4">
+            <p className="text-xs text-muted-foreground">{label}</p>
+            <p className="mt-1 font-semibold">{value}</p>
+        </div>
+    );
+}
+
+function TableCard({ title, children }: { title: string; children: React.ReactNode }) {
+    return (
+        <section className="rounded-lg border bg-background p-4">
+            <h2 className="mb-3 font-medium">{title}</h2>
+            <div className="space-y-2 text-sm">{children}</div>
+        </section>
+    );
+}
+
+function RowLine({ label, value }: { label: string; value: string }) {
+    return (
+        <div className="flex items-center justify-between gap-3">
+            <span className="capitalize text-muted-foreground">{label}</span>
+            <span className="font-medium">{value}</span>
+        </div>
+    );
+}

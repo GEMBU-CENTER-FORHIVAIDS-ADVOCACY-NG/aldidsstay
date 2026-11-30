@@ -13,6 +13,7 @@ use App\Models\Booking;
 use App\Models\BookingCharge;
 use App\Models\MenuItem;
 use App\Models\Order;
+use App\Models\PosShift;
 use App\Models\RestaurantTable;
 use App\Models\User;
 use App\Models\Wallet;
@@ -44,11 +45,37 @@ class OrderService
 
         abort_unless(count($data['items']) > 0, 422, 'Add at least one item to the order.');
 
+        if ($channel === OrderChannel::Pos) {
+            $shift = PosShift::query()->findOrFail($data['shift_id'] ?? 0);
+
+            abort_unless($shift->isOpen(), 422, 'Open a POS shift before taking orders.');
+            abort_unless((int) $shift->team_id === (int) currentHotelId(), 422, 'The shift does not belong to this hotel.');
+        }
+
         $tableId = $data['restaurant_table_id'] ?? null;
 
         if ($tableId !== null) {
             $table = RestaurantTable::query()->findOrFail($tableId);
             abort_unless($table->is_active, 422, 'That table is not active.');
+
+            if ($type === OrderType::DineIn) {
+                $occupied = Order::query()
+                    ->where('restaurant_table_id', $tableId)
+                    ->whereNotIn('status', [OrderStatus::Served, OrderStatus::Delivered, OrderStatus::Cancelled])
+                    ->exists();
+
+                if ($occupied) {
+                    throw ValidationException::withMessages([
+                        'restaurant_table_id' => 'That table already has an active order.',
+                    ]);
+                }
+            }
+        }
+
+        if ($type === OrderType::RoomService) {
+            $booking = Booking::query()->findOrFail($data['booking_id'] ?? 0);
+
+            abort_unless($booking->status === BookingStatus::CheckedIn, 422, 'Room service requires a checked-in booking.');
         }
 
         return DB::transaction(function () use ($data, $type, $channel, $actor): Order {
@@ -169,16 +196,23 @@ class OrderService
      */
     public function takePayment(Order $order, array $data, User $actor): void
     {
+        $method = $data['method'];
         $amount = round((float) $data['amount'], 2);
         $outstanding = $order->outstandingAmount();
+        $change = 0.0;
 
-        if ($amount <= 0 || $amount > $outstanding + 0.01) {
+        if ($outstanding <= 0) {
+            throw ValidationException::withMessages(['amount' => 'This order is already fully paid.']);
+        }
+
+        if ($method === PaymentProvider::Cash->value && $amount >= $outstanding) {
+            $change = round($amount - $outstanding, 2);
+            $amount = $outstanding;
+        } elseif ($amount <= 0 || $amount > $outstanding + 0.01) {
             throw ValidationException::withMessages([
                 'amount' => 'Enter an amount between 0.01 and '.number_format($outstanding, 2).'.',
             ]);
         }
-
-        $method = $data['method'];
 
         if ($method === PaymentProvider::Wallet->value) {
             $wallet = null;
@@ -238,7 +272,7 @@ class OrderService
             'user_id' => $actor->id,
             'action' => 'orders.payment_taken',
             'description' => 'Recorded '.$method.' payment of '.number_format($amount, 2).' for order '.$order->order_number.'.',
-            'meta' => ['order_id' => $order->id, 'method' => $method, 'amount' => $amount],
+            'meta' => ['order_id' => $order->id, 'method' => $method, 'amount' => $amount, 'change' => $change],
             'ip' => request()->ip(),
         ]);
     }

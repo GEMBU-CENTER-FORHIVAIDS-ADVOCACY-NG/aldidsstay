@@ -29,7 +29,7 @@ class PosShift extends Model
 
     public function cashMovements(): HasMany
     {
-        return $this->hasMany(CashMovement::class);
+        return $this->hasMany(CashMovement::class, 'shift_id');
     }
 
     public function isOpen(): bool
