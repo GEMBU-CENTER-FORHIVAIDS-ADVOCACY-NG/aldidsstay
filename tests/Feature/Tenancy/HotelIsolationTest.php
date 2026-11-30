@@ -91,7 +91,7 @@ class HotelIsolationTest extends TestCase
 
     public function test_route_binding_cannot_load_another_hotels_record(): void
     {
-        Route::get('/_test/bookings/{booking}', fn (Booking $booking) => response()->json([
+        Route::get('/_test/binding/{booking}', fn (Booking $booking) => response()->json([
             'id' => $booking->id,
         ]))->middleware('web');
 
@@ -108,7 +108,7 @@ class HotelIsolationTest extends TestCase
         hotelContext()->clear();
 
         $this->actingAs($user)
-            ->get('/_test/bookings/'.$bookingB->id)
+            ->get('/_test/binding/'.$bookingB->id)
             ->assertNotFound();
     }
 

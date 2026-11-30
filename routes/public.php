@@ -19,6 +19,10 @@ Route::prefix(config('hotel.public_path_prefix', 'h').'/{hotel}')->group(functio
     Route::post('contact', [HotelController::class, 'contactStore'])
         ->middleware('throttle:10,1')
         ->name('public.contact.store');
+    Route::get('review', [HotelController::class, 'review'])->name('public.review');
+    Route::post('review', [HotelController::class, 'reviewStore'])
+        ->middleware('throttle:10,1')
+        ->name('public.review.store');
 
     Route::inertia('terms', 'public/terms')->name('public.terms');
     Route::inertia('privacy', 'public/privacy')->name('public.privacy');

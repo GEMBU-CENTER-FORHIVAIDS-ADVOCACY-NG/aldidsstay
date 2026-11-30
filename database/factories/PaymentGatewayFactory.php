@@ -9,7 +9,7 @@ use App\Models\Team;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\PaymentGateway>
+ * @extends Factory<PaymentGateway>
  */
 class PaymentGatewayFactory extends Factory
 {

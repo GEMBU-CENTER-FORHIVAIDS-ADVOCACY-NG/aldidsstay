@@ -62,6 +62,7 @@ enum TeamRole: string
                 TeamPermission::CheckInGuests,
                 TeamPermission::ManageFolio,
                 TeamPermission::TakePayments,
+                TeamPermission::ManageWallet,
                 TeamPermission::ViewReports,
             ],
             self::Waiter => [
@@ -69,6 +70,7 @@ enum TeamRole: string
             ],
             self::Cashier => [
                 TeamPermission::TakePayments,
+                TeamPermission::ManageWallet,
                 TeamPermission::ManageShifts,
                 TeamPermission::ViewReports,
             ],

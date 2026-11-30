@@ -7,14 +7,16 @@ use App\Http\Requests\ContactRequest;
 use App\Models\Amenity;
 use App\Models\ContactMessage;
 use App\Models\GalleryImage;
-use App\Models\MenuItem;
 use App\Models\MenuCategory;
+use App\Models\MenuItem;
+use App\Models\RestaurantTable;
 use App\Models\Review;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\Team;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -152,7 +154,7 @@ class HotelController extends Controller
                 ->limit(8)
                 ->get()
                 ->map(fn (MenuItem $item) => $this->menuItemData($item)),
-            'tables' => \App\Models\RestaurantTable::query()
+            'tables' => RestaurantTable::query()
                 ->where('is_active', true)
                 ->orderBy('name')
                 ->get(['id', 'name', 'capacity', 'location']),
@@ -235,7 +237,41 @@ class HotelController extends Controller
         return back()->with('status', 'message-sent');
     }
 
-    /** @return \Illuminate\Support\Collection<int, array<string, mixed>> */
+    public function review(): Response
+    {
+        $hotel = $this->hotel();
+
+        return Inertia::render('public/review', [
+            'reviews' => $this->approvedReviews(6),
+        ]);
+    }
+
+    public function reviewStore(Request $request): RedirectResponse
+    {
+        $hotel = $this->hotel();
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'email', 'max:120'],
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['required', 'string', 'min:10', 'max:2000'],
+        ]);
+
+        Review::create([
+            'team_id' => $hotel->id,
+            'user_id' => $request->user()?->id,
+            'reviewable_type' => Team::class,
+            'reviewable_id' => $hotel->id,
+            'author_name' => $data['name'],
+            'rating' => $data['rating'],
+            'comment' => $data['comment'],
+            'is_approved' => false,
+        ]);
+
+        return back()->with('status', 'review-sent');
+    }
+
+    /** @return Collection<int, array<string, mixed>> */
     private function approvedReviews(int $limit = 10)
     {
         return Review::query()
@@ -248,7 +284,7 @@ class HotelController extends Controller
                 'id' => $review->id,
                 'rating' => $review->rating,
                 'comment' => $review->comment,
-                'author' => $review->guest?->full_name ?? $review->user?->name ?? 'Guest',
+                'author' => $review->author_name ?: ($review->guest?->full_name ?? $review->user?->name ?? 'Guest'),
                 'subject' => method_exists($review->reviewable, 'name')
                     ? $review->reviewable->name
                     : class_basename($review->reviewable_type),

@@ -1,8 +1,12 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { CheckCircle2, Download, Mail } from 'lucide-react';
+import { CheckCircle2, Download, Mail, Wallet } from 'lucide-react';
+import { useState } from 'react';
 import PublicLayout from '@/layouts/public/layout';
 import { formatMoney } from '@/components/public/room-card';
+import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import * as bookingsRoute from '@/routes/public/bookings';
 import type { BookingData } from '@/types';
 
@@ -16,15 +20,39 @@ type PaymentOption = {
     type: 'deposit' | 'full';
 };
 
+type WalletPaymentOption = {
+    balance: number;
+    currency: string;
+    maxAmount: number;
+    url: string;
+    csrfToken: string;
+    walletUrl: string;
+    requiresPin: boolean;
+    hasPin: boolean;
+};
+
 type Props = {
     booking: BookingData;
     canManage: boolean;
     printUrl: string;
     payment: PaymentOption | null;
+    walletPayment: WalletPaymentOption | null;
 };
 
-export default function BookingConfirmation({ booking, canManage, printUrl, payment }: Props) {
+export default function BookingConfirmation({
+    booking,
+    canManage,
+    printUrl,
+    payment,
+    walletPayment,
+}: Props) {
     const hotel = usePage().props.hotel!;
+    const errors = (usePage().props.errors ?? {}) as Record<string, string>;
+    const [walletAmount, setWalletAmount] = useState(
+        walletPayment ? String(walletPayment.maxAmount) : '',
+    );
+    const numericWalletAmount = Number(walletAmount || 0);
+    const remainingAfterWallet = Math.max(0, booking.outstanding - numericWalletAmount);
 
     return (
         <PublicLayout title="Booking received">
@@ -81,6 +109,98 @@ export default function BookingConfirmation({ booking, canManage, printUrl, paym
                         </div>
                     </dl>
                 </div>
+
+                {walletPayment ? (
+                    <div className="mt-8 space-y-4 rounded-xl border bg-muted/30 p-5">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <p className="flex items-center gap-2 font-medium">
+                                    <Wallet className="h-4 w-4" /> Pay with your wallet
+                                </p>
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                    Available balance{' '}
+                                    {formatMoney(walletPayment.balance, walletPayment.currency)} ·
+                                    outstanding {formatMoney(booking.outstanding, hotel.currency)}
+                                </p>
+                            </div>
+                            <Button variant="link" size="sm" asChild>
+                                <Link href={walletPayment.walletUrl}>Manage wallet</Link>
+                            </Button>
+                        </div>
+
+                        <form action={walletPayment.url} method="post" className="space-y-3">
+                            <input type="hidden" name="_token" value={walletPayment.csrfToken} />
+                            <div className="grid gap-2 sm:max-w-sm">
+                                <Label htmlFor="wallet-amount">Amount to pay from wallet</Label>
+                                <Input
+                                    id="wallet-amount"
+                                    name="amount"
+                                    type="number"
+                                    min="0.01"
+                                    max={walletPayment.maxAmount}
+                                    step="0.01"
+                                    value={walletAmount}
+                                    onChange={(event) => setWalletAmount(event.target.value)}
+                                    required
+                                />
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => setWalletAmount(String(walletPayment.maxAmount))}
+                                    >
+                                        Use maximum ({formatMoney(walletPayment.maxAmount, walletPayment.currency)})
+                                    </Button>
+                                    {remainingAfterWallet > 0 ? (
+                                        <p className="self-center text-xs text-muted-foreground">
+                                            {formatMoney(remainingAfterWallet, hotel.currency)}{' '}
+                                            will remain after this payment.
+                                        </p>
+                                    ) : (
+                                        <p className="self-center text-xs text-green-600">
+                                            This covers the full outstanding balance.
+                                        </p>
+                                    )}
+                                </div>
+                                <InputError message={errors.wallet} />
+                                {walletPayment.requiresPin ? (
+                                    walletPayment.hasPin ? (
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="wallet-pin">Wallet PIN</Label>
+                                            <Input
+                                                id="wallet-pin"
+                                                name="pin"
+                                                type="password"
+                                                inputMode="numeric"
+                                                minLength={4}
+                                                maxLength={6}
+                                                required
+                                            />
+                                            <InputError message={errors.pin} />
+                                        </div>
+                                    ) : (
+                                        <p className="text-sm text-amber-600">
+                                            Set a wallet PIN before paying.{' '}
+                                            <Link
+                                                href={walletPayment.walletUrl}
+                                                className="underline"
+                                            >
+                                                Manage wallet
+                                            </Link>
+                                        </p>
+                                    )
+                                ) : null}
+                            </div>
+                            <Button
+                                type="submit"
+                                disabled={walletPayment.requiresPin && ! walletPayment.hasPin}
+                            >
+                                Pay from wallet
+                            </Button>
+                        </form>
+                    </div>
+                ) : null}
 
                 {payment ? (
                     <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-xl border bg-muted/30 p-5 sm:flex-row">

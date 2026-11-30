@@ -3,6 +3,7 @@
 use App\Http\Controllers\Settings\PaymentSettingsController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\Settings\WalletSettingsController;
 use App\Http\Controllers\Teams\TeamController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Controllers\Teams\TeamMemberController;
@@ -38,6 +39,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('settings/payments/{team?}/test/{provider}', [PaymentSettingsController::class, 'test'])
             ->middleware('throttle:10,1')
             ->name('settings.payments.test');
+
+        Route::get('settings/wallet/{team?}', [WalletSettingsController::class, 'edit'])
+            ->name('settings.wallet.edit');
+        Route::put('settings/wallet/{team?}', [WalletSettingsController::class, 'update'])
+            ->name('settings.wallet.update');
     });
 
     Route::get('settings/teams', [TeamController::class, 'index'])->name('teams.index');

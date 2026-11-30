@@ -18,6 +18,8 @@ declare module '@inertiajs/core' {
             teams: Team[];
             hotel: PublicHotel | null;
             isSuperAdmin: boolean;
+            isHotelOwner: boolean;
+            permissions: Record<string, boolean>;
             [key: string]: unknown;
         };
     }

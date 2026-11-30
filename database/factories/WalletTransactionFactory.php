@@ -10,7 +10,7 @@ use App\Models\WalletTransaction;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\WalletTransaction>
+ * @extends Factory<WalletTransaction>
  */
 class WalletTransactionFactory extends Factory
 {

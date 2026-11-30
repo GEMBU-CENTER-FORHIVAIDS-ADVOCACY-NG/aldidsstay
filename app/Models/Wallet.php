@@ -14,7 +14,7 @@ class Wallet extends Model
     use BelongsToHotel, HasFactory;
 
     protected $fillable = [
-        'team_id', 'user_id', 'guest_id', 'currency', 'balance', 'status',
+        'team_id', 'user_id', 'guest_id', 'currency', 'balance', 'status', 'freeze_reason',
         'pin_hash', 'pin_attempts', 'locked_until',
     ];
 
@@ -36,6 +36,16 @@ class Wallet extends Model
         return $this->hasMany(WalletTransaction::class);
     }
 
+    public function topups(): HasMany
+    {
+        return $this->hasMany(WalletTopup::class);
+    }
+
+    public function adjustments(): HasMany
+    {
+        return $this->hasMany(WalletAdjustment::class);
+    }
+
     public function isActive(): bool
     {
         return $this->status === WalletStatus::Active;
@@ -46,6 +56,7 @@ class Wallet extends Model
         return [
             'status' => WalletStatus::class,
             'balance' => 'decimal:2',
+            'pin_attempts' => 'integer',
             'locked_until' => 'datetime',
         ];
     }

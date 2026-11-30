@@ -8,18 +8,27 @@ use App\Data\WebhookPaymentEvent;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentProvider;
 use App\Enums\PaymentStatus;
+use App\Enums\RefundDestination;
 use App\Enums\RefundStatus;
+use App\Enums\WalletTopupStatus;
+use App\Enums\WalletTransactionCategory;
 use App\Exceptions\PaymentGatewayException;
 use App\Models\AuditLog;
 use App\Models\Booking;
+use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PaymentWebhookEvent;
 use App\Models\Refund;
 use App\Models\Setting;
 use App\Models\Team;
 use App\Models\User;
+use App\Models\Wallet;
+use App\Models\WalletTopup;
 use App\Notifications\PaymentReceived;
 use App\Notifications\PaymentRefunded;
+use App\Services\Wallets\WalletService;
+use App\Services\Wallets\WalletSettings;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -30,7 +39,11 @@ use Illuminate\Support\Str;
  */
 class PaymentService
 {
-    public function __construct(private readonly PaymentManager $manager) {}
+    public function __construct(
+        private readonly PaymentManager $manager,
+        private readonly WalletService $wallets,
+        private readonly WalletSettings $walletSettings,
+    ) {}
 
     public function generateReference(): string
     {
@@ -90,6 +103,277 @@ class PaymentService
             'channel' => 'online',
             'created_by' => $createdBy?->id,
         ]);
+    }
+
+    /**
+     * Record a front-desk settlement (cash, card terminal or bank transfer).
+     * The amount is capped at the booking's live outstanding balance so a
+     * stale form cannot overpay a folio.
+     */
+    public function recordOfflineBookingPayment(
+        Booking $booking,
+        PaymentProvider $provider,
+        float $amount,
+        ?User $createdBy = null,
+        ?string $reference = null,
+    ): Payment {
+        abort_if($provider->isOnline() || $provider === PaymentProvider::Wallet, 422, 'Choose an offline payment method.');
+
+        $hotel = $booking->hotel ?? currentHotel();
+
+        if ($hotel === null) {
+            throw new PaymentGatewayException('This booking has no hotel.');
+        }
+
+        $payment = DB::transaction(function () use (
+            $booking, $provider, $amount, $createdBy, $reference, $hotel,
+        ): Payment {
+            /** @var Booking $locked */
+            $locked = Booking::withoutHotelScope()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
+            $outstanding = $locked->outstandingAmount();
+
+            if ($amount <= 0 || $amount > $outstanding + 0.01) {
+                throw new PaymentGatewayException('The payment amount must be between 0.01 and '.number_format(max(0, $outstanding), 2).'.');
+            }
+
+            $recordReference = $reference ?: $this->generateReference();
+
+            $payment = Payment::create([
+                'team_id' => $hotel->id,
+                'reference' => $recordReference,
+                'payable_type' => $locked->getMorphClass(),
+                'payable_id' => $locked->id,
+                'provider' => $provider,
+                'amount' => min($amount, $outstanding),
+                'fee' => 0,
+                'currency' => $hotel->currency ?: config('hotel.currency', 'NGN'),
+                'status' => PaymentStatus::Successful,
+                'channel' => 'offline',
+                'method' => $provider->value,
+                'paid_at' => now(),
+                'created_by' => $createdBy?->id,
+            ]);
+
+            $this->applyToBooking($locked, (float) $payment->amount);
+
+            return $payment;
+        });
+
+        $this->notifyPayer($payment);
+
+        return $payment;
+    }
+
+    public function createWalletTopupPayment(
+        WalletTopup $topup,
+        PaymentProvider $provider,
+        ?User $createdBy = null,
+    ): Payment {
+        $wallet = $topup->wallet;
+        $hotel = $wallet?->hotel ?? currentHotel();
+
+        if ($wallet === null || $hotel === null) {
+            throw new PaymentGatewayException('This wallet top-up has no hotel.');
+        }
+
+        abort_unless($provider->isOnline(), 422, 'Choose an online payment method.');
+        abort_if($topup->status !== WalletTopupStatus::Pending, 422, 'This top-up is no longer pending.');
+
+        $config = $this->manager->gateway($provider, $hotel)->config();
+
+        return Payment::create([
+            'team_id' => $hotel->id,
+            'reference' => $this->generateReference(),
+            'payable_type' => $topup->getMorphClass(),
+            'payable_id' => $topup->id,
+            'payment_gateway_id' => $config->id,
+            'provider' => $provider,
+            'amount' => $topup->amount,
+            'fee' => 0,
+            'currency' => $wallet->currency ?: ($hotel->currency ?: config('hotel.currency', 'NGN')),
+            'status' => PaymentStatus::Pending,
+            'channel' => 'online',
+            'created_by' => $createdBy?->id,
+        ]);
+    }
+
+    /**
+     * Settle a booking with the guest's wallet. The ledger debit and the payment
+     * row are created in one transaction and share an idempotency reference.
+     */
+    public function payBookingWithWallet(
+        Booking $booking,
+        int|float|string $amount,
+        ?User $actor = null,
+        ?string $pin = null,
+    ): Payment {
+        $hotel = $booking->hotel ?? currentHotel();
+
+        if ($hotel === null) {
+            throw new PaymentGatewayException('This booking has no hotel.');
+        }
+
+        $minor = Money::minor($amount);
+
+        if ($minor <= 0 || $minor > Money::minor((string) $booking->outstandingAmount())) {
+            throw new PaymentGatewayException('The wallet amount must match the outstanding booking balance.');
+        }
+
+        $wallet = $this->wallets->findForOwner($hotel, $booking->user, $booking->guest);
+
+        if ($wallet === null) {
+            throw new PaymentGatewayException('No wallet is available for this guest.');
+        }
+
+        $reference = 'WALLET-BOOKING-'.$booking->id.'-'.$minor;
+
+        $payment = Payment::withoutHotelScope()
+            ->where('team_id', $hotel->id)
+            ->where('reference', $reference)
+            ->first();
+
+        if ($payment !== null) {
+            return $payment;
+        }
+
+        $this->wallets->assertPin($wallet, $pin);
+
+        $payment = DB::transaction(function () use (
+            $hotel,
+            $booking,
+            $wallet,
+            $minor,
+            $actor,
+            $reference,
+        ): Payment {
+            $this->wallets->debit(
+                wallet: $wallet,
+                amount: $minor,
+                category: WalletTransactionCategory::Payment,
+                reference: 'WTX-'.$reference,
+                source: $booking,
+                description: 'Wallet payment for booking '.$booking->reference,
+                createdBy: $actor,
+                meta: ['payment_reference' => $reference],
+            );
+
+            $record = Payment::create([
+                'team_id' => $hotel->id,
+                'reference' => $reference,
+                'payable_type' => $booking->getMorphClass(),
+                'payable_id' => $booking->id,
+                'provider' => PaymentProvider::Wallet,
+                'amount' => Money::format($minor),
+                'fee' => 0,
+                'currency' => $wallet->currency ?: ($hotel->currency ?: config('hotel.currency', 'NGN')),
+                'status' => PaymentStatus::Successful,
+                'channel' => 'wallet',
+                'method' => 'wallet',
+                'paid_at' => now(),
+                'created_by' => $actor?->id,
+                'raw_response' => ['wallet_id' => $wallet->id],
+            ]);
+
+            $this->applyToBooking($booking, Money::major($minor));
+
+            return $record;
+        });
+
+        $this->notifyPayer($payment);
+
+        return $payment;
+    }
+
+    /**
+     * Settle an order from a hotel wallet. The wallet debit and payment record
+     * are atomic and share an idempotent reference, like booking payments.
+     */
+    public function payOrderWithWallet(
+        Order $order,
+        int|float|string $amount,
+        ?User $actor = null,
+        ?string $pin = null,
+        ?Wallet $wallet = null,
+        ?string $reference = null,
+    ): Payment {
+        $hotel = $order->hotel ?? currentHotel();
+
+        if ($hotel === null) {
+            throw new PaymentGatewayException('This order has no hotel.');
+        }
+
+        $minor = Money::minor($amount);
+
+        if ($minor <= 0 || $minor > Money::minor((string) $order->outstandingAmount())) {
+            throw new PaymentGatewayException('The wallet amount must match the outstanding order balance.');
+        }
+
+        $wallet ??= $this->wallets->findForOwner($hotel, $order->user, $order->guest);
+
+        if ($wallet === null || $wallet->team_id !== $hotel->id) {
+            throw new PaymentGatewayException('No valid wallet is available for this order.');
+        }
+
+        $reference ??= 'WALLET-ORDER-'.$order->id.'-'.Str::upper(Str::random(6));
+
+        $existing = Payment::withoutHotelScope()
+            ->where('team_id', $hotel->id)
+            ->where('reference', $reference)
+            ->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $this->wallets->assertPin($wallet, $pin);
+
+        $payment = DB::transaction(function () use (
+            $hotel,
+            $order,
+            $wallet,
+            $minor,
+            $actor,
+            $reference,
+        ): Payment {
+            $this->wallets->debit(
+                wallet: $wallet,
+                amount: $minor,
+                category: WalletTransactionCategory::Payment,
+                reference: 'WTX-'.$reference,
+                source: $order,
+                description: 'Wallet payment for order '.$order->order_number,
+                createdBy: $actor,
+                meta: ['payment_reference' => $reference],
+            );
+
+            return Payment::create([
+                'team_id' => $hotel->id,
+                'reference' => $reference,
+                'payable_type' => $order->getMorphClass(),
+                'payable_id' => $order->id,
+                'provider' => PaymentProvider::Wallet,
+                'amount' => Money::format($minor),
+                'fee' => 0,
+                'currency' => $wallet->currency ?: ($hotel->currency ?: config('hotel.currency', 'NGN')),
+                'status' => PaymentStatus::Successful,
+                'channel' => 'wallet',
+                'method' => 'wallet',
+                'paid_at' => now(),
+                'created_by' => $actor?->id,
+                'raw_response' => ['wallet_id' => $wallet->id],
+            ]);
+        });
+
+        AuditLog::create([
+            'team_id' => $hotel->id,
+            'user_id' => $actor?->id,
+            'action' => 'orders.wallet_payment',
+            'description' => 'Order '.$order->order_number.' paid from wallet '.$wallet->id.'.',
+            'meta' => ['order_id' => $order->id, 'payment_reference' => $payment->reference],
+            'ip' => request()->ip(),
+        ]);
+
+        return $payment;
     }
 
     /**
@@ -286,14 +570,94 @@ class PaymentService
                 'paid_at' => now(),
             ])->save();
 
-            $booking = $locked->payable;
+            $payable = $locked->payable;
 
-            if ($booking instanceof Booking) {
-                $this->applyToBooking($booking, (float) $locked->amount);
+            if ($payable instanceof Booking) {
+                $this->applyToBooking($payable, (float) $locked->amount);
+            } elseif ($payable instanceof WalletTopup) {
+                $this->applyToWalletTopup($payable, $locked);
             }
         });
 
         return ['ok' => true, 'newly_paid' => $newlyPaid, 'error' => null];
+    }
+
+    private function applyToWalletTopup(WalletTopup $topup, Payment $payment): void
+    {
+        /** @var WalletTopup $locked */
+        $locked = WalletTopup::withoutHotelScope()->whereKey($topup->id)->lockForUpdate()->firstOrFail();
+
+        if ($locked->status === WalletTopupStatus::Successful) {
+            return;
+        }
+
+        $wallet = $locked->wallet;
+
+        if ($wallet === null) {
+            return;
+        }
+
+        $hotel = $wallet->hotel;
+
+        if ($hotel === null) {
+            return;
+        }
+
+        $amount = Money::minor((string) $payment->amount);
+        $bonus = $this->walletSettings->bonusFor($hotel, $amount);
+        $maxBalance = $this->walletSettings->maxBalance($hotel);
+        $currentBalance = Money::minor((string) $wallet->balance);
+        $headroom = max(0, $maxBalance - $currentBalance);
+        $creditedAmount = min($amount, $headroom);
+        $creditedBonus = min($bonus, max(0, $headroom - $creditedAmount));
+
+        if ($creditedAmount > 0) {
+            $this->wallets->credit(
+                wallet: $wallet,
+                amount: $creditedAmount,
+                category: WalletTransactionCategory::Topup,
+                reference: 'TOPUP-'.$locked->id.'-PAYMENT',
+                source: $payment,
+                description: 'Online wallet top-up',
+                meta: ['payment_reference' => $payment->reference],
+            );
+        }
+
+        if ($creditedBonus > 0) {
+            $this->wallets->credit(
+                wallet: $wallet,
+                amount: $creditedBonus,
+                category: WalletTransactionCategory::Bonus,
+                reference: 'TOPUP-'.$locked->id.'-BONUS',
+                source: $payment,
+                description: 'Top-up bonus',
+                meta: ['payment_reference' => $payment->reference],
+            );
+        }
+
+        $locked->forceFill([
+            'payment_id' => $payment->id,
+            'bonus_amount' => Money::format($creditedBonus),
+            'status' => WalletTopupStatus::Successful,
+        ])->save();
+
+        if ($creditedAmount < $amount || $creditedBonus < $bonus) {
+            AuditLog::create([
+                'team_id' => $hotel->id,
+                'user_id' => null,
+                'action' => 'wallet.topup.capped',
+                'description' => 'Top-up credited up to the maximum wallet balance.',
+                'meta' => [
+                    'payment_reference' => $payment->reference,
+                    'wallet_id' => $wallet->id,
+                    'requested_amount' => Money::format($amount),
+                    'credited_amount' => Money::format($creditedAmount),
+                    'requested_bonus' => Money::format($bonus),
+                    'credited_bonus' => Money::format($creditedBonus),
+                ],
+                'ip' => request()->ip(),
+            ]);
+        }
     }
 
     private function applyToBooking(Booking $booking, float $amount): void
@@ -311,19 +675,36 @@ class PaymentService
     }
 
     /**
-     * Refund part or all of a settled payment through the hotel's gateway.
+     * Refund part or all of a settled payment, either to the original gateway
+     * or back into the guest's hotel wallet.
      */
-    public function refund(Payment $payment, float $amount, string $reason, ?User $processedBy = null): Refund
-    {
+    public function refund(
+        Payment $payment,
+        float $amount,
+        string $reason,
+        ?User $processedBy = null,
+        RefundDestination $destination = RefundDestination::Original,
+    ): Refund {
         if (! $payment->isSuccessful()) {
             throw new PaymentGatewayException('Only a successful payment can be refunded.');
         }
 
         $provider = $payment->provider;
         $hotel = $payment->hotel;
+        $toWallet = $destination === RefundDestination::Wallet;
 
-        if ($provider === null || ! $provider->isOnline() || $hotel === null) {
+        if ($hotel === null || $provider === null) {
+            throw new PaymentGatewayException('This payment cannot be refunded.');
+        }
+
+        if (! $toWallet && ! $provider->isOnline()) {
             throw new PaymentGatewayException('This payment cannot be refunded online.');
+        }
+
+        $wallet = $toWallet ? $this->walletForPayment($payment) : null;
+
+        if ($toWallet && $wallet === null) {
+            throw new PaymentGatewayException('No wallet is available for this refund.');
         }
 
         $alreadyRefunded = (float) $payment->refunds()
@@ -340,30 +721,47 @@ class PaymentService
             'payment_id' => $payment->id,
             'amount' => $amount,
             'reason' => $reason,
+            'destination' => $destination,
+            'wallet_id' => $wallet?->id,
             'status' => RefundStatus::Pending,
             'processed_by' => $processedBy?->id,
         ]);
 
-        try {
-            $result = $this->manager
-                ->gateway($provider, $hotel, requireEnabled: false)
-                ->refund($payment, $amount, $reason);
-        } catch (PaymentGatewayException $exception) {
-            $refund->update(['status' => RefundStatus::Failed]);
+        $gatewayReference = null;
 
-            throw $exception;
+        if (! $toWallet) {
+            try {
+                $result = $this->manager
+                    ->gateway($provider, $hotel, requireEnabled: false)
+                    ->refund($payment, $amount, $reason);
+            } catch (PaymentGatewayException $exception) {
+                $refund->update(['status' => RefundStatus::Failed]);
+
+                throw $exception;
+            }
+
+            if (! $result->successful) {
+                $refund->update([
+                    'status' => RefundStatus::Failed,
+                    'gateway_reference' => $result->gatewayReference,
+                ]);
+
+                throw new PaymentGatewayException('The gateway declined the refund.');
+            }
+
+            $gatewayReference = $result->gatewayReference;
         }
 
-        if (! $result->successful) {
-            $refund->update([
-                'status' => RefundStatus::Failed,
-                'gateway_reference' => $result->gatewayReference,
-            ]);
-
-            throw new PaymentGatewayException('The gateway declined the refund.');
-        }
-
-        DB::transaction(function () use ($refund, $payment, $amount, $hotel, $processedBy, $result) {
+        DB::transaction(function () use (
+            $refund,
+            $payment,
+            $amount,
+            $hotel,
+            $processedBy,
+            $wallet,
+            $destination,
+            $gatewayReference,
+        ): void {
             /** @var Refund $locked */
             $locked = Refund::withoutHotelScope()->whereKey($refund->id)->lockForUpdate()->firstOrFail();
 
@@ -371,9 +769,22 @@ class PaymentService
                 return;
             }
 
+            if ($wallet !== null) {
+                $this->wallets->credit(
+                    wallet: $wallet,
+                    amount: $amount,
+                    category: WalletTransactionCategory::Refund,
+                    reference: 'REFUND-'.$locked->id.'-WALLET',
+                    source: $locked,
+                    description: 'Refund to wallet for '.$payment->reference,
+                    createdBy: $processedBy,
+                    meta: ['refund_id' => $locked->id, 'payment_reference' => $payment->reference],
+                );
+            }
+
             $locked->forceFill([
                 'status' => RefundStatus::Completed,
-                'gateway_reference' => $result->gatewayReference,
+                'gateway_reference' => $gatewayReference,
                 'processed_at' => now(),
             ])->save();
 
@@ -401,11 +812,13 @@ class PaymentService
                 'team_id' => $hotel->id,
                 'user_id' => $processedBy?->id,
                 'action' => 'payments.refund.completed',
-                'description' => 'Issued a refund of '.number_format($amount, 2).' '.$freshPayment->currency.'.',
+                'description' => 'Issued a '.($destination === RefundDestination::Wallet ? 'wallet' : 'gateway')
+                    .' refund of '.number_format($amount, 2).' '.$freshPayment->currency.'.',
                 'meta' => [
                     'payment_reference' => $freshPayment->reference,
                     'refund_id' => $locked->id,
                     'amount' => $amount,
+                    'destination' => $destination->value,
                 ],
                 'ip' => request()->ip(),
             ]);
@@ -415,6 +828,27 @@ class PaymentService
         $this->notifyRefund($fresh, $amount);
 
         return $refund->fresh() ?? $refund;
+    }
+
+    private function walletForPayment(Payment $payment): ?Wallet
+    {
+        $payable = $payment->payable;
+
+        if ($payable instanceof WalletTopup) {
+            return $payable->wallet;
+        }
+
+        if (! $payable instanceof Booking) {
+            return null;
+        }
+
+        $hotel = $payment->hotel ?? $payable->hotel;
+
+        if ($hotel === null) {
+            return null;
+        }
+
+        return $this->wallets->findForOwner($hotel, $payable->user, $payable->guest);
     }
 
     private function notifyRefund(Payment $payment, float $amount): void

@@ -4,11 +4,17 @@ namespace App\Http\Controllers\Booking;
 
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
+use App\Enums\PaymentProvider;
+use App\Enums\PaymentStatus;
+use App\Enums\RefundDestination;
 use App\Enums\TeamPermission;
 use App\Enums\TeamRole;
+use App\Exceptions\PaymentGatewayException;
+use App\Exceptions\WalletException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreBookingRequest;
 use App\Models\Booking;
+use App\Models\Payment;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\Setting;
@@ -19,8 +25,11 @@ use App\Notifications\BookingConfirmed;
 use App\Notifications\NewBookingForStaff;
 use App\Services\AvailabilityService;
 use App\Services\BookingService;
+use App\Services\Payments\PaymentService;
 use App\Services\Payments\PaymentSettings;
 use App\Services\PriceCalculator;
+use App\Services\Wallets\WalletService;
+use App\Services\Wallets\WalletSettings;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,6 +47,9 @@ class BookingController extends Controller
         private readonly BookingService $bookings,
         private readonly PriceCalculator $prices,
         private readonly PaymentSettings $paymentSettings,
+        private readonly PaymentService $payments,
+        private readonly WalletService $wallets,
+        private readonly WalletSettings $walletSettings,
     ) {}
 
     private function hotel(): Team
@@ -161,6 +173,12 @@ class BookingController extends Controller
 
         $this->notifyStaff($hotel, $booking);
 
+        if ($user !== null) {
+            $this->wallets->walletForUser($hotel, $user);
+        } elseif ($booking->guest !== null) {
+            $this->wallets->walletForGuest($hotel, $booking->guest);
+        }
+
         return redirect()->to(URL::temporarySignedRoute(
             'public.booking.confirmation',
             now()->addDays(7),
@@ -189,6 +207,7 @@ class BookingController extends Controller
                 ['hotel' => $hotel->slug, 'booking' => $booking->reference],
             ),
             'payment' => $this->paymentOption($hotel, $booking),
+            'walletPayment' => $this->walletPaymentOption($hotel, $booking),
         ]);
     }
 
@@ -248,6 +267,29 @@ class BookingController extends Controller
             'status' => BookingStatus::Cancelled,
             'cancelled_at' => now(),
         ]);
+
+        // Return any wallet-funded payments so a cancelled stay leaves no
+        // stale stored value tied to the reservation.
+        Payment::query()
+            ->where('payable_type', $booking->getMorphClass())
+            ->where('payable_id', $booking->id)
+            ->where('provider', PaymentProvider::Wallet)
+            ->whereIn('status', [PaymentStatus::Successful, PaymentStatus::PartiallyRefunded])
+            ->get()
+            ->each(function (Payment $payment) use ($request): void {
+                try {
+                    $this->payments->refund(
+                        payment: $payment,
+                        amount: (float) $payment->amount,
+                        reason: 'Booking cancelled — wallet payment reversed.',
+                        processedBy: $request->user(),
+                        destination: RefundDestination::Wallet,
+                    );
+                } catch (PaymentGatewayException|WalletException) {
+                    // The booking still cancels; staff can resolve the refund
+                    // from the payment admin page.
+                }
+            });
 
         $guestEmail = $booking->guest?->email ?? $booking->user?->email;
 
@@ -317,6 +359,45 @@ class BookingController extends Controller
             'provider' => $gateway->provider->value,
             'providerLabel' => $gateway->provider->label(),
             'type' => 'deposit',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function walletPaymentOption(Team $hotel, Booking $booking): ?array
+    {
+        if (! $this->walletSettings->enabled($hotel)
+            || $booking->status->isCancelled()
+            || $booking->status === BookingStatus::CheckedOut) {
+            return null;
+        }
+
+        $outstanding = $booking->outstandingAmount();
+
+        if ($outstanding <= 0) {
+            return null;
+        }
+
+        $wallet = $this->wallets->findForOwner($hotel, $booking->user, $booking->guest);
+
+        if ($wallet === null || ! $wallet->isActive() || (float) $wallet->balance <= 0) {
+            return null;
+        }
+
+        return [
+            'balance' => (float) $wallet->balance,
+            'currency' => $wallet->currency,
+            'maxAmount' => round(min($outstanding, (float) $wallet->balance), 2),
+            'url' => URL::temporarySignedRoute(
+                'public.payments.booking.wallet',
+                now()->addDays(7),
+                ['hotel' => $hotel->slug, 'booking' => $booking->reference],
+            ),
+            'csrfToken' => csrf_token(),
+            'walletUrl' => route('public.wallet.index', $hotel->slug),
+            'requiresPin' => $this->walletSettings->requiresPin($hotel),
+            'hasPin' => $wallet->pin_hash !== null,
         ];
     }
 

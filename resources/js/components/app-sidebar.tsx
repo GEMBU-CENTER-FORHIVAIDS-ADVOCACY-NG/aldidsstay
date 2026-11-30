@@ -2,12 +2,25 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     BedDouble,
     BookOpen,
+    CalendarCheck,
+    CalendarDays,
+    ChartColumn,
     CreditCard,
+    DoorOpen,
     FolderGit2,
     LayoutGrid,
     LayoutList,
+    MessageSquare,
+    Receipt,
+    ScrollText,
     Soup,
+    Star,
+    Store,
+    Table2,
+    UserRound,
+    Users,
     UtensilsCrossed,
+    Wallet,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
@@ -24,16 +37,32 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as bookings } from '@/routes/admin/bookings';
+import { index as contactMessages } from '@/routes/admin/contact-messages';
+import { index as guests } from '@/routes/admin/guests';
 import { index as menuCategories } from '@/routes/admin/menu-categories';
 import { index as menuItems } from '@/routes/admin/menu-items';
+import { index as orders } from '@/routes/admin/orders';
 import { index as payments } from '@/routes/admin/payments';
+import { index as pos } from '@/routes/admin/pos';
+import { index as reservations } from '@/routes/admin/reservations';
+import { index as reviews } from '@/routes/admin/reviews';
 import { index as rooms } from '@/routes/admin/rooms';
 import { index as roomTypes } from '@/routes/admin/room-types';
+import { index as wallets } from '@/routes/admin/wallets';
+import { index as auditLogs } from '@/routes/admin/audit-logs';
+import { index as reports } from '@/routes/admin/reports';
+import { index as restaurantTables } from '@/routes/admin/restaurant-tables';
+import { index as staff } from '@/routes/admin/staff';
+import { index as frontDesk } from '@/routes/front-desk';
+import { portfolio } from '@/routes';
 import type { NavItem } from '@/types';
 
 export function AppSidebar() {
     const page = usePage();
     const slug = page.props.currentTeam?.slug ?? '';
+    const permissions = (page.props.permissions ?? {}) as Record<string, boolean>;
+    const can = (permission: string): boolean => permissions[permission] === true;
     const dashboardUrl = page.props.currentTeam
         ? dashboard(page.props.currentTeam.slug)
         : '/';
@@ -45,29 +74,122 @@ export function AppSidebar() {
             icon: LayoutGrid,
         },
         {
+            title: 'Front desk',
+            href: frontDesk.url(slug),
+            icon: DoorOpen,
+            when: can('booking:manage') || can('booking:checkin'),
+        },
+        {
+            title: 'Bookings',
+            href: bookings.url(slug),
+            icon: CalendarDays,
+            when: can('booking:manage') || can('booking:checkin') || can('report:view'),
+        },
+        {
+            title: 'Guests',
+            href: guests.url(slug),
+            icon: UserRound,
+            when: can('booking:manage') || can('report:view'),
+        },
+        {
             title: 'Room types',
             href: roomTypes.url(slug),
             icon: BedDouble,
+            when: can('settings:update'),
         },
         {
             title: 'Rooms',
             href: rooms.url(slug),
             icon: LayoutList,
+            when: can('settings:update'),
         },
         {
             title: 'Menu categories',
             href: menuCategories.url(slug),
             icon: Soup,
+            when: can('settings:update'),
         },
         {
             title: 'Menu items',
             href: menuItems.url(slug),
             icon: UtensilsCrossed,
+            when: can('settings:update'),
+        },
+        {
+            title: 'Reservations',
+            href: reservations.url(slug),
+            icon: CalendarCheck,
+            when: can('order:take'),
+        },
+        {
+            title: 'Orders',
+            href: orders.url(slug),
+            icon: Receipt,
+            when: can('order:take') || can('order:prepare') || can('payment:take') || can('report:view'),
+        },
+        {
+            title: 'POS',
+            href: pos.url(slug),
+            icon: Store,
+            when: can('order:take') || can('payment:take') || can('shift:manage'),
         },
         {
             title: 'Payments',
             href: payments.url(slug),
             icon: CreditCard,
+            when: can('payment:take') || can('report:view'),
+        },
+        {
+            title: 'Tables',
+            href: restaurantTables.url(slug),
+            icon: Table2,
+            when: can('settings:update'),
+        },
+        {
+            title: 'Reports',
+            href: reports.url(slug),
+            icon: ChartColumn,
+            when: can('report:view'),
+        },
+        {
+            title: 'Reviews',
+            href: reviews.url(slug),
+            icon: Star,
+            when: can('settings:update'),
+        },
+        {
+            title: 'Contact inbox',
+            href: contactMessages.url(slug),
+            icon: MessageSquare,
+            when: can('settings:update'),
+        },
+        {
+            title: 'Audit logs',
+            href: auditLogs.url(slug),
+            icon: ScrollText,
+            when: can('report:view'),
+        },
+        {
+            title: 'Wallets',
+            href: wallets.url(slug),
+            icon: Wallet,
+            when: can('wallet:manage') || can('report:view'),
+        },
+        {
+            title: 'Portfolio',
+            href: portfolio.url(),
+            icon: FolderGit2,
+            when: page.props.isHotelOwner || page.props.isSuperAdmin,
+        },
+        {
+            title: 'Staff',
+            href: slug ? staff.url(slug) : '/',
+            icon: Users,
+            when:
+                can('member:add') ||
+                can('member:update') ||
+                can('member:remove') ||
+                can('invitation:create'),
         },
     ];
 

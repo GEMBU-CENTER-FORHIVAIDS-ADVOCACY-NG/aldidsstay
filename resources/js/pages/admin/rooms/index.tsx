@@ -3,7 +3,7 @@ import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
-import { create, destroy, edit, index as rooms } from '@/routes/admin/rooms';
+import { create, destroy, edit, index as rooms, status } from '@/routes/admin/rooms';
 import type { Option, RoomData } from '@/types/admin';
 
 type Props = {
@@ -55,9 +55,18 @@ export default function RoomsIndex({ rooms, statuses }: Props) {
                                         <td className="px-4 py-3">{room.roomType ?? '—'}</td>
                                         <td className="px-4 py-3">{room.floor ?? '—'}</td>
                                         <td className="px-4 py-3">
-                                            <Badge variant={room.status === 'available' ? 'default' : 'secondary'}>
-                                                {labels.get(room.status) ?? room.status}
-                                            </Badge>
+                                            <Form {...status.form([slug, room.id])} className="flex items-center gap-2">
+                                                {({ processing }) => (
+                                                    <>
+                                                        <select name="status" defaultValue={room.status} className="rounded-md border bg-background px-2 py-1 text-xs">
+                                                            {statuses.map((status) => (
+                                                                <option key={status.value} value={status.value}>{status.label}</option>
+                                                            ))}
+                                                        </select>
+                                                        <Button size="sm" variant="secondary" type="submit" disabled={processing}>Set</Button>
+                                                    </>
+                                                )}
+                                            </Form>
                                         </td>
                                         <td className="px-4 py-3">
                                             <div className="flex justify-end gap-2">

@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\Setting;
+use App\Models\WalletTopup;
 use App\Services\Payments\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -79,21 +80,25 @@ class PaymentController extends Controller
         $record = Payment::query()->where('reference', $payment)->firstOrFail();
         $verified = $this->payments->verify($record);
 
-        $booking = $record->payable;
-        $confirmation = URL::temporarySignedRoute(
-            'public.booking.confirmation',
-            now()->addDays(7),
-            ['hotel' => $hotelModel->slug, 'booking' => $booking->reference],
-        );
+        $payable = $record->payable;
+        $isTopup = $payable instanceof WalletTopup;
+
+        $destination = $isTopup
+            ? route('public.wallet.index', $hotelModel->slug)
+            : URL::temporarySignedRoute(
+                'public.booking.confirmation',
+                now()->addDays(7),
+                ['hotel' => $hotelModel->slug, 'booking' => $payable?->reference],
+            );
 
         Inertia::flash('toast', [
             'type' => $verified ? 'success' : 'error',
             'message' => $verified
-                ? 'Payment confirmed. Your booking is updated.'
+                ? ($isTopup ? 'Wallet funded successfully.' : 'Payment confirmed. Your booking is updated.')
                 : 'We could not confirm that payment. Please try again or contact the hotel.',
         ]);
 
-        return redirect()->to($confirmation);
+        return redirect()->to($destination);
     }
 
     private function canAccess(Request $request, Booking $booking): bool

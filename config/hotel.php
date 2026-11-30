@@ -34,6 +34,16 @@ return [
 
     'daily_spend_limit' => 1000000,
 
+    'wallet' => [
+        'enabled' => true,
+        'per_transaction_limit' => 500000,
+        'requires_pin' => false,
+        'pin_attempts' => 3,
+        'pin_lock_minutes' => 15,
+        'refund_to_wallet_default' => true,
+        'bonus_rules' => [],
+    ],
+
     'payments' => [
         // Pending payments are re-verified this many minutes after creation.
         'stale_verification_minutes' => 30,

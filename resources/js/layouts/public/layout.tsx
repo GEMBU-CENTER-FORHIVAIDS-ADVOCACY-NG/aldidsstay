@@ -3,6 +3,7 @@ import { Menu as MenuIcon, Star, X } from 'lucide-react';
 import { useState, type PropsWithChildren } from 'react';
 import { dashboard } from '@/routes';
 import * as publicRoutes from '@/routes/public';
+import { index as wallet } from '@/routes/public/wallet';
 
 type Props = PropsWithChildren<{
     title?: string;
@@ -81,12 +82,20 @@ export default function PublicLayout({ children, title, description }: Props) {
 
                         <div className="flex items-center gap-2">
                             {auth.user ? (
-                                <Link
-                                    href={dashboard(hotel.slug)}
-                                    className="hidden rounded-md border px-3 py-2 text-sm font-medium sm:inline-block"
-                                >
-                                    Dashboard
-                                </Link>
+                                <>
+                                    <Link
+                                        href={wallet.url(slug)}
+                                        className="hidden rounded-md border px-3 py-2 text-sm font-medium sm:inline-block"
+                                    >
+                                        My wallet
+                                    </Link>
+                                    <Link
+                                        href={dashboard(hotel.slug)}
+                                        className="hidden rounded-md border px-3 py-2 text-sm font-medium sm:inline-block"
+                                    >
+                                        Dashboard
+                                    </Link>
+                                </>
                             ) : null}
                             <Link
                                 href={publicRoutes.rooms(slug)}
@@ -118,6 +127,24 @@ export default function PublicLayout({ children, title, description }: Props) {
                                         {link.label}
                                     </Link>
                                 ))}
+                                {auth.user ? (
+                                    <>
+                                        <Link
+                                            href={wallet.url(slug)}
+                                            onClick={() => setOpen(false)}
+                                            className="rounded-md px-3 py-2 text-sm hover:bg-muted"
+                                        >
+                                            My wallet
+                                        </Link>
+                                        <Link
+                                            href={dashboard(hotel.slug)}
+                                            onClick={() => setOpen(false)}
+                                            className="rounded-md px-3 py-2 text-sm hover:bg-muted"
+                                        >
+                                            Dashboard
+                                        </Link>
+                                    </>
+                                ) : null}
                             </div>
                         </nav>
                     ) : null}

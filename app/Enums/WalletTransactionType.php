@@ -6,4 +6,9 @@ enum WalletTransactionType: string
 {
     case Credit = 'credit';
     case Debit = 'debit';
+
+    public function label(): string
+    {
+        return ucfirst($this->value);
+    }
 }

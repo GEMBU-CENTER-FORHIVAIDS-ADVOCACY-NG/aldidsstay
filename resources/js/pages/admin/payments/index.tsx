@@ -22,6 +22,8 @@ type PaymentData = {
     paidAt: string | null;
     booking: string | null;
     refundable: boolean;
+    refundToWallet: boolean;
+    defaultRefundDestination: 'original' | 'wallet';
 };
 
 type Paginator<T> = {
@@ -201,6 +203,33 @@ export default function PaymentsIndex({
                                                                 <InputError
                                                                     message={errors.reason}
                                                                 />
+                                                                {payment.refundToWallet ? (
+                                                                    <>
+                                                                        <Label
+                                                                            htmlFor={`destination-${payment.id}`}
+                                                                        >
+                                                                            Refund to
+                                                                        </Label>
+                                                                        <select
+                                                                            id={`destination-${payment.id}`}
+                                                                            name="destination"
+                                                                            defaultValue={
+                                                                                payment.defaultRefundDestination
+                                                                            }
+                                                                            className="rounded-md border bg-background px-3 py-2 text-sm"
+                                                                        >
+                                                                            <option value="original">
+                                                                                Original payment method
+                                                                            </option>
+                                                                            <option value="wallet">
+                                                                                Guest wallet
+                                                                            </option>
+                                                                        </select>
+                                                                        <InputError
+                                                                            message={errors.destination}
+                                                                        />
+                                                                    </>
+                                                                ) : null}
                                                                 <InputError
                                                                     message={errors.refund}
                                                                 />

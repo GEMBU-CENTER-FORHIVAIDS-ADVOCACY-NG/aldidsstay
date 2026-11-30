@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\TeamPermission;
+use App\Enums\TeamRole;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -37,6 +39,8 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
+        $currentTeam = $user?->currentTeam;
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -44,10 +48,18 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
-            'currentTeam' => fn () => $user?->currentTeam ? $user->toUserTeam($user->currentTeam) : null,
+            'currentTeam' => fn () => $currentTeam ? $user?->toUserTeam($currentTeam) : null,
             'teams' => fn () => $user?->toUserTeams(includeCurrent: true) ?? [],
             'hotel' => fn () => currentHotel()?->toPublicArray() ?? null,
             'isSuperAdmin' => fn () => $user?->isSuperAdmin() ?? false,
+            'isHotelOwner' => fn () => $user && $currentTeam
+                ? $user->hotelRole($currentTeam)?->value === TeamRole::Owner->value
+                : false,
+            'permissions' => fn () => $user && $currentTeam
+                ? collect(TeamPermission::cases())
+                    ->mapWithKeys(fn ($permission) => [$permission->value => $user->hasHotelPermission($permission, $currentTeam)])
+                    ->all()
+                : [],
             'flash' => fn () => $request->session()->only(['status', 'error']),
         ];
     }

@@ -6,6 +6,7 @@ use App\Concerns\BelongsToHotel;
 use App\Enums\OrderChannel;
 use App\Enums\OrderStatus;
 use App\Enums\OrderType;
+use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -65,7 +66,22 @@ class Order extends Model
 
     public function paidAmount(): float
     {
-        return round((float) $this->payments()->sum('amount'), 2);
+        $offline = (float) $this->payments()->sum('amount');
+        $online = (float) $this->onlinePayments()
+            ->whereIn('status', [PaymentStatus::Successful, PaymentStatus::PartiallyRefunded])
+            ->sum('amount');
+
+        return round($offline + $online, 2);
+    }
+
+    public function outstandingAmount(): float
+    {
+        return max(0, round((float) $this->total - $this->paidAmount(), 2));
+    }
+
+    public function isFullyPaid(): bool
+    {
+        return $this->outstandingAmount() <= 0.01;
     }
 
     protected function casts(): array

@@ -13,8 +13,8 @@ class Review extends Model
     use BelongsToHotel, HasFactory;
 
     protected $fillable = [
-        'team_id', 'user_id', 'guest_id', 'reviewable_type', 'reviewable_id',
-        'rating', 'comment', 'is_approved',
+        'team_id', 'user_id', 'guest_id', 'author_name', 'reviewable_type',
+        'reviewable_id', 'rating', 'comment', 'is_approved',
     ];
 
     public function reviewable(): MorphTo

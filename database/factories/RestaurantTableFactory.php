@@ -7,7 +7,7 @@ use App\Models\Team;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\RestaurantTable>
+ * @extends Factory<RestaurantTable>
  */
 class RestaurantTableFactory extends Factory
 {

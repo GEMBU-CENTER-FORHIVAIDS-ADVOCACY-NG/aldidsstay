@@ -8,7 +8,9 @@ use App\Http\Requests\Admin\SaveRoomRequest;
 use App\Models\Room;
 use App\Models\RoomType;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -79,6 +81,22 @@ class RoomController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Room updated.')]);
 
         return to_route('admin.rooms.edit', [$currentTeam, $model->id]);
+    }
+
+    public function updateStatus(Request $request, string $currentTeam, string $room): RedirectResponse
+    {
+        $model = $this->find($room);
+        Gate::authorize('update', $model);
+
+        $data = $request->validate([
+            'status' => ['required', Rule::enum(RoomStatus::class)],
+        ]);
+
+        $model->update(['status' => $data['status']]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Room status updated.')]);
+
+        return back();
     }
 
     public function destroy(string $currentTeam, string $room): RedirectResponse

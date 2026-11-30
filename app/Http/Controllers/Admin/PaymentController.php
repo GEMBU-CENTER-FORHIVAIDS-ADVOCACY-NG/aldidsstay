@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\PaymentProvider;
 use App\Enums\PaymentStatus;
+use App\Enums\RefundDestination;
 use App\Enums\RefundStatus;
 use App\Exceptions\PaymentGatewayException;
+use App\Exceptions\WalletException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\RefundPaymentRequest;
 use App\Models\Payment;
 use App\Services\Payments\PaymentService;
+use App\Services\Wallets\WalletSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -18,6 +21,8 @@ use Inertia\Response;
 
 class PaymentController extends Controller
 {
+    public function __construct(private readonly WalletSettings $walletSettings) {}
+
     public function index(string $currentTeam, Request $request): Response
     {
         Gate::authorize('viewAny', Payment::class);
@@ -64,14 +69,19 @@ class PaymentController extends Controller
         $record = Payment::query()->where('reference', $payment)->firstOrFail();
         Gate::authorize('refund', $record);
 
+        $destination = $record->provider === PaymentProvider::Wallet
+            ? RefundDestination::Wallet
+            : RefundDestination::from((string) $request->input('destination', 'original'));
+
         try {
             app(PaymentService::class)->refund(
                 payment: $record,
                 amount: (float) $request->input('amount'),
                 reason: (string) $request->input('reason'),
                 processedBy: $request->user(),
+                destination: $destination,
             );
-        } catch (PaymentGatewayException $exception) {
+        } catch (PaymentGatewayException|WalletException $exception) {
             return back()->withErrors(['refund' => $exception->getMessage()])->withInput();
         }
 
@@ -98,10 +108,16 @@ class PaymentController extends Controller
                 ? (string) data_get($payment->payable, 'reference')
                 : null,
             'refundable' => $payment->isSuccessful()
-                && $payment->provider?->isOnline() === true
+                && ($payment->provider?->isOnline() === true || $payment->provider === PaymentProvider::Wallet)
                 && (float) $payment->amount > (float) $payment->refunds()
                     ->where('status', RefundStatus::Completed)
                     ->sum('amount'),
+            'refundToWallet' => $payment->provider === PaymentProvider::Wallet
+                || ($payment->hotel !== null && $this->walletSettings->enabled($payment->hotel)
+                    && $this->walletSettings->refundToWalletByDefault($payment->hotel)),
+            'defaultRefundDestination' => $payment->provider === PaymentProvider::Wallet
+                ? RefundDestination::Wallet->value
+                : RefundDestination::Original->value,
         ];
     }
 }

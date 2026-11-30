@@ -13,29 +13,26 @@ class WalletPolicy extends HotelPolicy
         return true;
     }
 
-    /**
-     * A user may see their own wallet; staff need the wallet permission.
-     */
     public function view(User $user, Wallet $wallet): bool
     {
-        if ($wallet->user_id !== null && $wallet->user_id === $user->id) {
+        if ($this->owns($user, $wallet)) {
             return true;
         }
 
-        if (! $this->inHotel($user, $wallet)) {
-            return false;
-        }
-
-        return $user->isSuperAdmin()
-            || ($wallet->hotel !== null && $user->hasTeamPermission($wallet->hotel, TeamPermission::ManageWallet));
-    }
-
-    public function create(User $user): bool
-    {
-        return $this->canCreateInCurrentHotel($user, TeamPermission::ManageWallet);
+        return $this->allowed($user, $wallet, TeamPermission::ManageWallet);
     }
 
     public function update(User $user, Wallet $wallet): bool
+    {
+        return $this->allowed($user, $wallet, TeamPermission::ManageWallet);
+    }
+
+    public function credit(User $user, Wallet $wallet): bool
+    {
+        return $this->allowed($user, $wallet, TeamPermission::ManageWallet);
+    }
+
+    public function debit(User $user, Wallet $wallet): bool
     {
         return $this->allowed($user, $wallet, TeamPermission::ManageWallet);
     }
@@ -45,8 +42,12 @@ class WalletPolicy extends HotelPolicy
         return $this->allowed($user, $wallet, TeamPermission::ManageWallet);
     }
 
-    public function adjust(User $user, Wallet $wallet): bool
+    private function owns(User $user, Wallet $wallet): bool
     {
-        return $this->allowed($user, $wallet, TeamPermission::ManageWallet);
+        if ($wallet->user_id === $user->id) {
+            return true;
+        }
+
+        return $wallet->guest?->user_id === $user->id;
     }
 }

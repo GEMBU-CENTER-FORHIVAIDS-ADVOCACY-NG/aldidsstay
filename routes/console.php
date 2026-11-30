@@ -24,3 +24,7 @@ Schedule::job(new SendBookingReminders)
 Schedule::job(new VerifyStalePayments)
     ->everyFifteenMinutes()
     ->description('Re-verify stale pending payments');
+
+Schedule::command('wallets:reconcile')
+    ->daily()
+    ->description('Report wallet ledger mismatches');
