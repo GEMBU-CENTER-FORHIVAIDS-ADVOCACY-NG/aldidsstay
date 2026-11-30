@@ -55,6 +55,7 @@ enum TeamRole: string
                 TeamPermission::ApproveRefunds,
                 TeamPermission::ApproveDiscounts,
                 TeamPermission::ApproveVoids,
+                TeamPermission::ManageGateways,
             ],
             self::Receptionist => [
                 TeamPermission::ManageBookings,

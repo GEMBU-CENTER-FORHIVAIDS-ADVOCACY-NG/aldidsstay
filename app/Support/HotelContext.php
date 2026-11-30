@@ -107,9 +107,11 @@ class HotelContext
      * A missing hotel is a hard error: silently falling back to a global key
      * would risk serving one hotel's cached data to another.
      */
-    public function cacheKey(string $key): string
+    public function cacheKey(string $key, ?Team $hotel = null): string
     {
-        return 'hotel:'.$this->require()->id.':'.ltrim($key, ':');
+        $hotel ??= $this->require();
+
+        return 'hotel:'.$hotel->id.':'.ltrim($key, ':');
     }
 
     /**
@@ -117,9 +119,11 @@ class HotelContext
      *
      * @return array<int, string>
      */
-    public function cacheTags(): array
+    public function cacheTags(?Team $hotel = null): array
     {
-        return ['hotel:'.$this->require()->id];
+        $hotel ??= $this->require();
+
+        return ['hotel:'.$hotel->id];
     }
 
     /**

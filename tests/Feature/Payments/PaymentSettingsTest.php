@@ -1,0 +1,194 @@
+<?php
+
+namespace Tests\Feature\Payments;
+
+use App\Enums\TeamRole;
+use App\Models\PaymentGateway;
+use App\Models\Team;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class PaymentSettingsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Team $hotel;
+
+    private User $owner;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->hotel = Team::factory()->create(['name' => 'Payments Hotel']);
+        $this->owner = User::factory()->create();
+        $this->owner->teams()->attach($this->hotel, ['role' => TeamRole::Owner->value]);
+    }
+
+    protected function tearDown(): void
+    {
+        hotelContext()->clear();
+
+        parent::tearDown();
+    }
+
+    public function test_owner_can_open_payment_settings(): void
+    {
+        $this->actingAs($this->owner)
+            ->get(route('settings.payments.edit', $this->hotel->slug))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('settings/payments')
+                ->where('team.slug', $this->hotel->slug)
+                ->where('gateways.paystack.modes.test.configured', false));
+    }
+
+    public function test_receptionists_cannot_manage_payment_keys(): void
+    {
+        $receptionist = User::factory()->create();
+        $receptionist->teams()->attach($this->hotel, ['role' => TeamRole::Receptionist->value]);
+
+        $this->actingAs($receptionist)
+            ->get(route('settings.payments.edit', $this->hotel->slug))
+            ->assertForbidden();
+
+        $this->actingAs($receptionist)
+            ->put(route('settings.payments.update', $this->hotel->slug), [])
+            ->assertForbidden();
+    }
+
+    public function test_secret_keys_are_encrypted_masked_and_audited(): void
+    {
+        $response = $this->actingAs($this->owner)
+            ->put(route('settings.payments.update', $this->hotel->slug), [
+                'currency' => 'NGN',
+                'min_amount' => 2000,
+                'deposit_percent' => 40,
+                'gateways' => [
+                    'paystack' => [
+                        'mode' => 'test',
+                        'is_enabled' => true,
+                        'is_default' => true,
+                        'public_key' => 'pk_test_abcdef123456',
+                        'secret_key' => 'sk_test_supersecret1234',
+                        'webhook_secret' => 'whsec_secretvalue1234',
+                    ],
+                ],
+            ]);
+
+        $response->assertRedirect()->assertSessionHasNoErrors();
+
+        $row = PaymentGateway::withoutHotelScope()
+            ->where('team_id', $this->hotel->id)
+            ->where('provider', 'paystack')
+            ->where('mode', 'test')
+            ->firstOrFail();
+
+        $this->assertSame('sk_test_supersecret1234', $row->secret_key);
+        $this->assertSame('whsec_secretvalue1234', $row->webhook_secret);
+        $this->assertTrue((bool) $row->is_enabled);
+        $this->assertTrue((bool) $row->is_default);
+        $this->assertDatabaseHas('audit_logs', [
+            'team_id' => $this->hotel->id,
+            'action' => 'payments.settings.updated',
+        ]);
+
+        $page = $this->actingAs($this->owner)
+            ->get(route('settings.payments.edit', $this->hotel->slug));
+
+        $page->assertOk()
+            ->assertDontSee('sk_test_supersecret1234')
+            ->assertDontSee('whsec_secretvalue1234')
+            ->assertInertia(fn (Assert $inertia) => $inertia
+                ->where('gateways.paystack.modes.test.configured', true)
+                ->where('gateways.paystack.modes.test.secretMasked', fn ($value) => str_starts_with($value, 'sk_test_') && str_contains($value, '••••'))
+                ->where('gateways.paystack.modes.test.webhookSecretMasked', fn ($value) => str_contains($value, '••••'))
+                ->where('depositPercent', 40));
+    }
+
+    public function test_gateway_cannot_be_enabled_without_complete_credentials(): void
+    {
+        $this->actingAs($this->owner)
+            ->put(route('settings.payments.update', $this->hotel->slug), [
+                'currency' => 'NGN',
+                'min_amount' => 1000,
+                'deposit_percent' => 30,
+                'gateways' => [
+                    'paystack' => [
+                        'mode' => 'test',
+                        'is_enabled' => true,
+                        'is_default' => false,
+                        'public_key' => 'pk_test_abcdef',
+                        'secret_key' => 'sk_test_abcdef',
+                    ],
+                ],
+            ])
+            ->assertSessionHasErrors('gateways.paystack.is_enabled');
+
+        $this->assertDatabaseMissing('payment_gateways', [
+            'team_id' => $this->hotel->id,
+            'provider' => 'paystack',
+            'mode' => 'test',
+        ]);
+    }
+
+    public function test_key_prefixes_are_validated(): void
+    {
+        $this->actingAs($this->owner)
+            ->put(route('settings.payments.update', $this->hotel->slug), [
+                'currency' => 'NGN',
+                'min_amount' => 1000,
+                'deposit_percent' => 30,
+                'gateways' => [
+                    'flutterwave' => [
+                        'mode' => 'test',
+                        'is_enabled' => false,
+                        'is_default' => false,
+                        'public_key' => 'pk_test_wrongprefix',
+                        'secret_key' => 'sk_test_wrongprefix',
+                    ],
+                ],
+            ])
+            ->assertSessionHasErrors([
+                'gateways.flutterwave.public_key',
+                'gateways.flutterwave.secret_key',
+            ]);
+    }
+
+    public function test_gateway_settings_are_scoped_to_their_hotel(): void
+    {
+        $otherHotel = Team::factory()->create(['name' => 'Other Hotel']);
+        $this->owner->teams()->attach($otherHotel, ['role' => TeamRole::Owner->value]);
+
+        $this->actingAs($this->owner)
+            ->put(route('settings.payments.update', $this->hotel->slug), [
+                'currency' => 'NGN',
+                'min_amount' => 1000,
+                'deposit_percent' => 30,
+                'gateways' => [
+                    'paystack' => [
+                        'mode' => 'live',
+                        'is_enabled' => true,
+                        'is_default' => true,
+                        'public_key' => 'pk_live_hotelone',
+                        'secret_key' => 'sk_live_hotelone1234',
+                        'webhook_secret' => 'whsec_hotelone1234',
+                    ],
+                ],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('payment_gateways', [
+            'team_id' => $otherHotel->id,
+            'provider' => 'paystack',
+        ]);
+
+        $this->actingAs($this->owner)
+            ->get(route('settings.payments.edit', $otherHotel->slug))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('gateways.paystack.modes.live.configured', false)
+                ->where('gateways.paystack.modes.live.secretMasked', null));
+    }
+}

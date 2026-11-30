@@ -2,6 +2,7 @@
 
 use App\Jobs\ExpirePendingBookings;
 use App\Jobs\SendBookingReminders;
+use App\Jobs\VerifyStalePayments;
 use App\Models\TeamInvitation;
 use Illuminate\Support\Facades\Schedule;
 
@@ -19,3 +20,7 @@ Schedule::job(new ExpirePendingBookings)
 Schedule::job(new SendBookingReminders)
     ->hourly()
     ->description('Send upcoming check-in reminders');
+
+Schedule::job(new VerifyStalePayments)
+    ->everyFifteenMinutes()
+    ->description('Re-verify stale pending payments');

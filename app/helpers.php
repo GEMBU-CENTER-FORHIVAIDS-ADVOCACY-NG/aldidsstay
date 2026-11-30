@@ -35,9 +35,9 @@ if (! function_exists('hotelCacheKey')) {
     /**
      * Get a cache key scoped to the active hotel.
      */
-    function hotelCacheKey(string $key): string
+    function hotelCacheKey(string $key, ?Team $hotel = null): string
     {
-        return hotelContext()->cacheKey($key);
+        return hotelContext()->cacheKey($key, $hotel);
     }
 }
 
@@ -47,9 +47,9 @@ if (! function_exists('hotelCacheTags')) {
      *
      * @return array<int, string>
      */
-    function hotelCacheTags(): array
+    function hotelCacheTags(?Team $hotel = null): array
     {
-        return hotelContext()->cacheTags();
+        return hotelContext()->cacheTags($hotel);
     }
 }
 

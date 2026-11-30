@@ -6,13 +6,24 @@ import { Button } from '@/components/ui/button';
 import * as bookingsRoute from '@/routes/public/bookings';
 import type { BookingData } from '@/types';
 
+type PaymentOption = {
+    url: string;
+    csrfToken: string;
+    amount: number;
+    currency: string;
+    provider: string;
+    providerLabel: string;
+    type: 'deposit' | 'full';
+};
+
 type Props = {
     booking: BookingData;
     canManage: boolean;
     printUrl: string;
+    payment: PaymentOption | null;
 };
 
-export default function BookingConfirmation({ booking, canManage, printUrl }: Props) {
+export default function BookingConfirmation({ booking, canManage, printUrl, payment }: Props) {
     const hotel = usePage().props.hotel!;
 
     return (
@@ -70,6 +81,24 @@ export default function BookingConfirmation({ booking, canManage, printUrl }: Pr
                         </div>
                     </dl>
                 </div>
+
+                {payment ? (
+                    <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-xl border bg-muted/30 p-5 sm:flex-row">
+                        <div>
+                            <p className="font-medium">Pay your {payment.type} online</p>
+                            <p className="text-sm text-muted-foreground">
+                                Secure checkout by {payment.providerLabel} ·{' '}
+                                {formatMoney(payment.amount, payment.currency)}
+                            </p>
+                        </div>
+                        <form action={payment.url} method="post">
+                            <input type="hidden" name="_token" value={payment.csrfToken} />
+                            <input type="hidden" name="provider" value={payment.provider} />
+                            <input type="hidden" name="payment_type" value={payment.type} />
+                            <Button type="submit">Pay now</Button>
+                        </form>
+                    </div>
+                ) : null}
 
                 <div className="mt-8 flex flex-wrap justify-center gap-3">
                     {canManage ? (

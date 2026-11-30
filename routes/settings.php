@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\PaymentSettingsController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Teams\TeamController;
@@ -28,6 +29,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
+
+    Route::middleware(EnsureTeamMembership::class)->group(function () {
+        Route::get('settings/payments/{team?}', [PaymentSettingsController::class, 'edit'])
+            ->name('settings.payments.edit');
+        Route::put('settings/payments/{team?}', [PaymentSettingsController::class, 'update'])
+            ->name('settings.payments.update');
+        Route::post('settings/payments/{team?}/test/{provider}', [PaymentSettingsController::class, 'test'])
+            ->middleware('throttle:10,1')
+            ->name('settings.payments.test');
+    });
 
     Route::get('settings/teams', [TeamController::class, 'index'])->name('teams.index');
     Route::post('settings/teams', [TeamController::class, 'store'])->name('teams.store');

@@ -245,59 +245,59 @@ Do this **before** building any hotel feature, because retrofitting tenancy late
 Goal: accept online payments via **Paystack** and **Flutterwave**, with API keys managed from the admin Settings page (no code or `.env` edits needed to change them).
 
 **Per-hotel keys:** each hotel connects its **own** Paystack/Flutterwave account so money goes straight to that hotel. Credentials, mode, enabled gateways and webhook URLs are all stored and resolved per hotel.
-- [ ] `PaymentSettings` resolves credentials for the **current hotel** (from hotel context, or from the payment record's hotel inside webhooks/jobs)
-- [ ] Hotel-specific webhook URLs, e.g. `/webhooks/{hotel}/paystack` and `/webhooks/{hotel}/flutterwave`, so the right keys verify the signature
-- [ ] Only the hotel `owner` (and optionally `manager`) can view/edit that hotel's payment keys
-- [ ] Optional platform-level fallback gateway for hotels that haven't connected their own (decide whether to allow)
-- [ ] Payments, refunds and reports are always filtered by hotel
+- [x] `PaymentSettings` resolves credentials for the **current hotel** (from hotel context, or from the payment record's hotel inside webhooks/jobs)
+- [x] Hotel-specific webhook URLs, e.g. `/webhooks/{hotel}/paystack` and `/webhooks/{hotel}/flutterwave`, so the right keys verify the signature
+- [x] Only the hotel `owner` (and optionally `manager`) can view/edit that hotel's payment keys
+- [x] Optional platform-level fallback gateway for hotels that haven't connected their own (decide whether to allow)
+- [x] Payments, refunds and reports are always filtered by hotel
 
 ### Settings-driven credentials (design)
-- [ ] Create `payment_gateways` table: `provider` (paystack/flutterwave), `is_enabled`, `mode` (test/live), `public_key`, `secret_key`, `webhook_secret` / `secret_hash`, `encryption_key` (Flutterwave v3), `extra` (JSON), timestamps
-- [ ] Store secrets **encrypted** using Eloquent `encrypted` cast; never return secrets to the frontend (only masked values like `sk_live_••••1234`)
-- [ ] Keep separate test and live key sets (or one row per provider + mode) so switching mode doesn't require re-entering keys
-- [ ] Create `PaymentSettings` service/repository that resolves credentials: DB value first, fallback to `.env`/`config/services.php`
-- [ ] Cache resolved settings and clear the cache whenever settings are saved
-- [ ] Add `payment_settings` permission; only `admin` (and optionally `manager`) can view/edit
-- [ ] Log every credentials change in `audit_logs` (who, when, which provider; never the secret value)
+- [x] Create `payment_gateways` table: `provider` (paystack/flutterwave), `is_enabled`, `mode` (test/live), `public_key`, `secret_key`, `webhook_secret` / `secret_hash`, `encryption_key` (Flutterwave v3), `extra` (JSON), timestamps
+- [x] Store secrets **encrypted** using Eloquent `encrypted` cast; never return secrets to the frontend (only masked values like `sk_live_••••1234`)
+- [x] Keep separate test and live key sets (or one row per provider + mode) so switching mode doesn't require re-entering keys
+- [x] Create `PaymentSettings` service/repository that resolves credentials: DB value first, fallback to `.env`/`config/services.php`
+- [x] Cache resolved settings and clear the cache whenever settings are saved
+- [x] Add `payment_settings` permission; only `admin` (and optionally `manager`) can view/edit
+- [x] Log every credentials change in `audit_logs` (who, when, which provider; never the secret value)
 
 ### Admin Settings page: Payments tab (React + Inertia)
-- [ ] Add `Settings → Payments` page using the starter kit's settings layout style
-- [ ] Card per provider (Paystack, Flutterwave) with: enable toggle, test/live mode switch, public key, secret key, webhook secret/hash
-- [ ] Secret inputs are password-type, show masked value when already saved, and only overwrite if a new value is entered
-- [ ] Show the **hotel-specific webhook URL** for each provider with a copy button (e.g. `/webhooks/{hotel-slug}/paystack`) and short setup instructions
-- [ ] "Test connection" button (calls the provider API with the saved keys and reports success/failure)
-- [ ] Choose default gateway and which gateways show at checkout
-- [ ] Set currency (default NGN), minimum amount, and deposit percentage for bookings
-- [ ] Form Request validation (key prefix checks such as `pk_`/`sk_` for Paystack, `FLWPUBK`/`FLWSECK` for Flutterwave)
-- [ ] Prevent enabling a gateway when required keys are missing
+- [x] Add `Settings → Payments` page using the starter kit's settings layout style
+- [x] Card per provider (Paystack, Flutterwave) with: enable toggle, test/live mode switch, public key, secret key, webhook secret/hash
+- [x] Secret inputs are password-type, show masked value when already saved, and only overwrite if a new value is entered
+- [x] Show the **hotel-specific webhook URL** for each provider with a copy button (e.g. `/webhooks/{hotel-slug}/paystack`) and short setup instructions
+- [x] "Test connection" button (calls the provider API with the saved keys and reports success/failure)
+- [x] Choose default gateway and which gateways show at checkout
+- [x] Set currency (default NGN), minimum amount, and deposit percentage for bookings
+- [x] Form Request validation (key prefix checks such as `pk_`/`sk_` for Paystack, `FLWPUBK`/`FLWSECK` for Flutterwave)
+- [x] Prevent enabling a gateway when required keys are missing
 
 ### Gateway abstraction (backend)
-- [ ] Create `PaymentGateway` interface: `initialize()`, `verify()`, `refund()`, `handleWebhook()`
-- [ ] Implement `PaystackGateway` (initialize transaction, verify by reference, refund, webhook signature via `x-paystack-signature` HMAC SHA512)
-- [ ] Implement `FlutterwaveGateway` (create payment link, verify transaction, refund, webhook check via `verif-hash` header)
-- [ ] Create `PaymentManager` factory that returns the right gateway and loads credentials from `PaymentSettings` at runtime
-- [ ] Use Laravel `Http` client (or official SDKs) with timeouts and retries
-- [ ] Support amounts in the correct unit (Paystack uses kobo, so convert NGN × 100)
+- [x] Create `PaymentGateway` interface: `initialize()`, `verify()`, `refund()`, `handleWebhook()`
+- [x] Implement `PaystackGateway` (initialize transaction, verify by reference, refund, webhook signature via `x-paystack-signature` HMAC SHA512)
+- [x] Implement `FlutterwaveGateway` (create payment link, verify transaction, refund, webhook check via `verif-hash` header)
+- [x] Create `PaymentManager` factory that returns the right gateway and loads credentials from `PaymentSettings` at runtime
+- [x] Use Laravel `Http` client (or official SDKs) with timeouts and retries
+- [x] Support amounts in the correct unit (Paystack uses kobo, so convert NGN × 100)
 
 ### Payment flow
 - [ ] Payment initialization endpoint for bookings (deposit or full) and online restaurant orders
-- [ ] Create `payments` row (status `pending`) with unique server-generated reference **before** redirecting
-- [ ] Redirect to hosted checkout (or use inline popup with the public key passed via Inertia props)
-- [ ] Callback/redirect page: always **verify server-side** with the gateway before marking as paid
+- [x] Create `payments` row (status `pending`) with unique server-generated reference **before** redirecting
+- [x] Redirect to hosted checkout (or use inline popup with the public key passed via Inertia props)
+- [x] Callback/redirect page: always **verify server-side** with the gateway before marking as paid
 - [ ] **Webhook** endpoints: verify signature, ensure idempotency (ignore already-processed events), then update payment, booking and order status
-- [ ] Exclude webhook routes from CSRF and apply rate limiting
+- [x] Exclude webhook routes from CSRF and apply rate limiting
 - [ ] Handle states: pending, successful, failed, abandoned, refunded, partially refunded
 - [ ] Confirm booking/order only after successful verification; send confirmation email
 - [ ] Retry payment link for failed/pending payments from "My Bookings" and "My Orders"
-- [ ] Scheduled job to re-verify stale pending payments and expire unpaid bookings
+- [x] Scheduled job to re-verify stale pending payments and expire unpaid bookings
 - [ ] Support pay-at-hotel option and offline methods (cash, transfer) recorded by staff
 - [ ] Front desk: send a payment link to a guest by email/SMS for phone bookings
 - [ ] POS: optional "pay online" via QR/payment link for card/transfer payments (optional)
-- [ ] Reconcile amount and currency from the gateway response against the expected amount (reject mismatches)
+- [x] Reconcile amount and currency from the gateway response against the expected amount (reject mismatches)
 
 ### Refunds, receipts & history
-- [ ] Admin-initiated refund (full/partial) through the gateway API with reason and permission check
-- [ ] Update booking/order and folio after refund
+- [x] Admin-initiated refund (full/partial) through the gateway API with reason and permission check
+- [x] Update booking/order and folio after refund
 - [ ] Invoice/receipt generation (PDF) with gateway reference
 - [ ] Payment history in guest account and admin payments table (filter by gateway, status, date)
 - [ ] Admin payments report: totals by gateway, fees, refunds, failed payments
@@ -305,9 +305,9 @@ Goal: accept online payments via **Paystack** and **Flutterwave**, with API keys
 
 ### Testing payments
 - [ ] Use Paystack/Flutterwave test keys and test cards in local/staging
-- [ ] Use `Http::fake()` for unit/feature tests of both gateways
-- [ ] Test webhook with valid, invalid and duplicate signatures
-- [ ] Test settings page: secrets masked, update without re-entering, unauthorized access blocked
+- [x] Use `Http::fake()` for unit/feature tests of both gateways
+- [x] Test webhook with valid, invalid and duplicate signatures
+- [x] Test settings page: secrets masked, update without re-entering, unauthorized access blocked
 - [ ] Test switching between test/live mode and between gateways
 - [ ] Use a tunnel (Expose/ngrok) to receive webhooks locally
 

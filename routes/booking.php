@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Booking\BookingController;
+use App\Http\Controllers\Payments\PaymentController;
 use Illuminate\Support\Facades\Route;
 
 $prefix = config('hotel.public_path_prefix', 'h').'/{hotel}';
@@ -14,6 +15,15 @@ Route::prefix($prefix)->group(function (): void {
     // an account), or by the booking owner / hotel staff.
     Route::get('my-bookings/{booking:reference}/print', [BookingController::class, 'print'])
         ->name('public.bookings.print');
+
+    // The initialize action is reached from a signed link on the confirmation
+    // page, so guests without accounts can pay too.
+    Route::post('bookings/{booking}/pay', [PaymentController::class, 'initializeBooking'])
+        ->middleware('throttle:10,1')
+        ->name('public.payments.booking.initialize');
+    Route::get('payments/{payment:reference}/callback', [PaymentController::class, 'callback'])
+        ->middleware('throttle:20,1')
+        ->name('public.payments.callback');
 
     Route::middleware('auth')->group(function (): void {
         Route::get('my-bookings', [BookingController::class, 'index'])->name('public.bookings.index');

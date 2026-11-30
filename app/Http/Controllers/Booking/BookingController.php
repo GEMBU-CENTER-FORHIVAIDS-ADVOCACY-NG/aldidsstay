@@ -11,6 +11,7 @@ use App\Http\Requests\StoreBookingRequest;
 use App\Models\Booking;
 use App\Models\Room;
 use App\Models\RoomType;
+use App\Models\Setting;
 use App\Models\Team;
 use App\Models\User;
 use App\Notifications\BookingCancelled;
@@ -18,6 +19,7 @@ use App\Notifications\BookingConfirmed;
 use App\Notifications\NewBookingForStaff;
 use App\Services\AvailabilityService;
 use App\Services\BookingService;
+use App\Services\Payments\PaymentSettings;
 use App\Services\PriceCalculator;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -35,6 +37,7 @@ class BookingController extends Controller
         private readonly AvailabilityService $availability,
         private readonly BookingService $bookings,
         private readonly PriceCalculator $prices,
+        private readonly PaymentSettings $paymentSettings,
     ) {}
 
     private function hotel(): Team
@@ -185,6 +188,7 @@ class BookingController extends Controller
                 now()->addDays(7),
                 ['hotel' => $hotel->slug, 'booking' => $booking->reference],
             ),
+            'payment' => $this->paymentOption($hotel, $booking),
         ]);
     }
 
@@ -270,6 +274,50 @@ class BookingController extends Controller
             $booking->user_id === $user->id
             || $user->hasHotelPermission(TeamPermission::ViewReports, currentHotel())
         );
+    }
+
+    /**
+     * A signed POST target lets even a guest without an account pay the deposit.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function paymentOption(Team $hotel, Booking $booking): ?array
+    {
+        if ($booking->status->isCancelled() || $booking->status === BookingStatus::CheckedOut) {
+            return null;
+        }
+
+        $gateway = $this->paymentSettings->default($hotel);
+        $outstanding = $booking->outstandingAmount();
+
+        if ($gateway === null || $outstanding <= 0) {
+            return null;
+        }
+
+        $depositPercent = (float) Setting::get(
+            'payments.deposit_percent',
+            config('hotel.booking.deposit_percent', 30),
+        );
+        $minimum = (float) Setting::get('payments.min_amount', config('hotel.min_topup_amount', 1000));
+        $amount = round(min($outstanding, ((float) $booking->total * $depositPercent) / 100), 2);
+
+        if ($amount <= 0 || $amount < $minimum) {
+            return null;
+        }
+
+        return [
+            'url' => URL::temporarySignedRoute(
+                'public.payments.booking.initialize',
+                now()->addDays(7),
+                ['hotel' => $hotel->slug, 'booking' => $booking->reference],
+            ),
+            'csrfToken' => csrf_token(),
+            'amount' => $amount,
+            'currency' => $hotel->currency ?: config('hotel.currency', 'NGN'),
+            'provider' => $gateway->provider->value,
+            'providerLabel' => $gateway->provider->label(),
+            'type' => 'deposit',
+        ];
     }
 
     private function notifyStaff(Team $hotel, Booking $booking): void

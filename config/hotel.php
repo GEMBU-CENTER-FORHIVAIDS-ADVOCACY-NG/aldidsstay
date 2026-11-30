@@ -34,6 +34,11 @@ return [
 
     'daily_spend_limit' => 1000000,
 
+    'payments' => [
+        // Pending payments are re-verified this many minutes after creation.
+        'stale_verification_minutes' => 30,
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Bookings
