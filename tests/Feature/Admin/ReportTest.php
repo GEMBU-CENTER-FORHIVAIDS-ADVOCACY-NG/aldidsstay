@@ -119,6 +119,22 @@ class ReportTest extends TestCase
             ->assertDownload();
     }
 
+    public function test_reports_can_export_excel(): void
+    {
+        $this->actingAs($this->manager)
+            ->get(route('admin.reports.index', [$this->hotel->slug, 'days' => 7, 'export' => 'xlsx']))
+            ->assertOk()
+            ->assertDownload();
+    }
+
+    public function test_reports_can_export_pdf(): void
+    {
+        $this->actingAs($this->manager)
+            ->get(route('admin.reports.index', [$this->hotel->slug, 'days' => 7, 'export' => 'pdf']))
+            ->assertOk()
+            ->assertDownload();
+    }
+
     public function test_reports_require_permission(): void
     {
         $waiter = User::factory()->create();

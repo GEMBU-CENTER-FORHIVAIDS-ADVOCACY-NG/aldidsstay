@@ -84,7 +84,8 @@ export default function ReportsIndex({
     restaurantSalesByChannel,
 }: Props) {
     const slug = useCurrentTeamSlug();
-    const exportUrl = `${reports.url(slug)}?days=${days}&from=${from}&to=${to}&export=1`;
+    const exportUrl = (format: 'csv' | 'xlsx' | 'pdf') =>
+        `${reports.url(slug)}?days=${days}&from=${from}&to=${to}&export=${format}`;
 
     return (
         <>
@@ -127,9 +128,21 @@ export default function ReportsIndex({
                             </Button>
                         </form>
                         <Button asChild variant="outline">
-                            <a href={exportUrl}>
+                            <a href={exportUrl('csv')}>
                                 <Download className="mr-1 size-4" />
-                                Export CSV
+                                CSV
+                            </a>
+                        </Button>
+                        <Button asChild variant="outline">
+                            <a href={exportUrl('xlsx')}>
+                                <Download className="mr-1 size-4" />
+                                Excel
+                            </a>
+                        </Button>
+                        <Button asChild variant="outline">
+                            <a href={exportUrl('pdf')}>
+                                <Download className="mr-1 size-4" />
+                                PDF
                             </a>
                         </Button>
                         <Button asChild variant="outline">

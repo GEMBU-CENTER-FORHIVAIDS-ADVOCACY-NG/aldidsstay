@@ -9,6 +9,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentProvider;
 use App\Enums\PaymentStatus;
 use App\Enums\RoomStatus;
+use App\Exports\ReportExport;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\MenuItem;
@@ -17,27 +18,49 @@ use App\Models\OrderPayment;
 use App\Models\Payment;
 use App\Models\PosShift;
 use App\Models\Room;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
-use Inertia\Response;
+use Inertia\Response as InertiaResponse;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
-    public function index(string $currentTeam, Request $request): Response|StreamedResponse
+    public function index(string $currentTeam, Request $request): InertiaResponse|HttpResponse
     {
         Gate::authorize('viewReports', currentHotel());
 
         [$since, $until, $days, $from, $to] = $this->range($request);
+        $data = $this->reportData($since, $until, $days);
 
-        if ($request->boolean('export')) {
-            return $this->exportCsv($since, $until, $days);
+        $format = strtolower($request->string('export')->toString());
+
+        if ($format !== '') {
+            return match ($format) {
+                'xlsx', 'excel' => $this->exportExcel($data, $since, $until, $days),
+                'pdf' => $this->exportPdf($data, $since, $until, $days),
+                default => $this->exportCsv($data, $since, $until, $days),
+            };
         }
 
+        return Inertia::render('admin/reports/index', [
+            'days' => $days,
+            'from' => $from,
+            'to' => $to,
+        ] + $data);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function reportData(CarbonInterface $since, CarbonInterface $until, int $days): array
+    {
         $dates = collect(range(0, $days - 1))
             ->map(fn (int $offset) => $since->copy()->addDays($offset)->toDateString());
 
@@ -189,10 +212,7 @@ class ReportController extends Controller
 
         $openShift = PosShift::query()->whereNull('closed_at')->latest('opened_at')->first();
 
-        return Inertia::render('admin/reports/index', [
-            'days' => $days,
-            'from' => $from,
-            'to' => $to,
+        return [
             'metrics' => [
                 'revenue' => round(array_sum(array_column($series, 'revenue')), 2),
                 'occupancyPercent' => $roomsTotal > 0 ? round(($roomsOccupied / $roomsTotal) * 100, 1) : 0,
@@ -210,7 +230,7 @@ class ReportController extends Controller
             'topMenuItems' => $topMenuItems,
             'restaurantSalesByCategory' => $restaurantSalesByCategory,
             'restaurantSalesByChannel' => $restaurantSalesByChannel,
-        ]);
+        ];
     }
 
     /**
@@ -237,60 +257,147 @@ class ReportController extends Controller
         return [$since, $until, $days, $since->toDateString(), $until->toDateString()];
     }
 
-    private function exportCsv(Carbon|CarbonInterface $since, Carbon|CarbonInterface $until, int $days): StreamedResponse
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function exportCsv(array $data, Carbon|CarbonInterface $since, Carbon|CarbonInterface $until, int $days): StreamedResponse
     {
         $filename = sprintf('hotel-report-%s-to-%s.csv', $since->toDateString(), $until->toDateString());
 
-        return response()->streamDownload(function () use ($since, $until, $days): void {
+        return response()->streamDownload(function () use ($data, $since, $until, $days): void {
             $out = fopen('php://output', 'w');
             if ($out === false) {
                 return;
             }
 
-            fputcsv($out, ['Hotel Report']);
-            fputcsv($out, ['Period', $since->toDateString(), $until->toDateString(), $days.' days']);
-            fputcsv($out, []);
-
-            fputcsv($out, ['Daily revenue']);
-            fputcsv($out, ['Date', 'Revenue', 'Orders']);
-            $successful = fn ($query) => $query->whereIn('status', [PaymentStatus::Successful, PaymentStatus::PartiallyRefunded]);
-            foreach (range(0, $days - 1) as $offset) {
-                $date = $since->copy()->addDays($offset)->toDateString();
-                $online = (float) Payment::query()->whereDate('paid_at', $date)->where($successful)->sum('amount');
-                $offline = (float) OrderPayment::query()->whereDate('paid_at', $date)->sum('amount');
-                $orders = Order::query()->whereDate('created_at', $date)->whereNotIn('status', [OrderStatus::Cancelled->value])->count();
-                fputcsv($out, [$date, round($online + $offline, 2), $orders]);
+            foreach ($this->exportRows($data, $since, $until, $days) as $row) {
+                fputcsv($out, $row);
             }
-
-            fputcsv($out, []);
-            fputcsv($out, ['Bookings by source']);
-            fputcsv($out, ['Source', 'Count', 'Revenue']);
-            foreach (BookingSource::cases() as $source) {
-                $count = Booking::query()->where('source', $source)->whereBetween('created_at', [$since, $until])->count();
-                $revenue = (float) Booking::query()->where('source', $source)
-                    ->whereNotIn('status', [BookingStatus::Cancelled->value, BookingStatus::NoShow->value])
-                    ->whereBetween('created_at', [$since, $until])->sum('total');
-                if ($count > 0 || $revenue > 0) {
-                    fputcsv($out, [$source->label(), $count, round($revenue, 2)]);
-                }
-            }
-
-            fputcsv($out, []);
-            fputcsv($out, ['Top menu items']);
-            fputcsv($out, ['Item', 'Qty', 'Revenue']);
-            MenuItem::query()
-                ->join('order_items', 'menu_items.id', '=', 'order_items.menu_item_id')
-                ->join('orders', 'orders.id', '=', 'order_items.order_id')
-                ->whereBetween('orders.created_at', [$since, $until])
-                ->whereNotIn('orders.status', [OrderStatus::Cancelled->value])
-                ->selectRaw('menu_items.name, SUM(order_items.quantity) as qty, SUM(order_items.quantity * order_items.unit_price) as total')
-                ->groupBy('menu_items.id', 'menu_items.name')
-                ->orderByDesc('qty')
-                ->limit(20)
-                ->get()
-                ->each(fn ($row) => fputcsv($out, [$row->name, (int) $row->qty, round((float) $row->total, 2)]));
 
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function exportExcel(array $data, Carbon|CarbonInterface $since, Carbon|CarbonInterface $until, int $days): HttpResponse
+    {
+        $filename = sprintf('hotel-report-%s-to-%s.xlsx', $since->toDateString(), $until->toDateString());
+
+        return Excel::download(
+            new ReportExport($this->exportRows($data, $since, $until, $days)),
+            $filename,
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function exportPdf(array $data, Carbon|CarbonInterface $since, Carbon|CarbonInterface $until, int $days): HttpResponse
+    {
+        $filename = sprintf('hotel-report-%s-to-%s.pdf', $since->toDateString(), $until->toDateString());
+
+        return Pdf::loadView('reports.pdf', [
+            'hotel' => currentHotel(),
+            'data' => $data,
+            'since' => $since->toDateString(),
+            'until' => $until->toDateString(),
+            'days' => $days,
+        ])->download($filename);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<int, array<int, mixed>>
+     */
+    private function exportRows(array $data, Carbon|CarbonInterface $since, Carbon|CarbonInterface $until, int $days): array
+    {
+        $rows = [
+            [currentHotel()->name.' - Hotel Report'],
+            ['Period', $since->toDateString(), $until->toDateString(), $days.' days'],
+            ['Generated', now()->toDateTimeString()],
+            [],
+            ['Summary'],
+            ['Metric', 'Value'],
+            ['Revenue', $data['metrics']['revenue']],
+            ['Occupancy now (%)', $data['metrics']['occupancyPercent']],
+            ['Bookings', $data['metrics']['bookings']],
+            ['Orders', $data['metrics']['orders']],
+            ['Room charges', $data['metrics']['roomCharges']],
+            [],
+            ['Daily revenue'],
+            ['Date', 'Revenue', 'Orders'],
+        ];
+
+        foreach ($data['series'] as $row) {
+            $rows[] = [$row['date'], $row['revenue'], $row['orders']];
+        }
+
+        $rows[] = [];
+        $rows[] = ['Occupancy'];
+        $rows[] = ['Date', 'Occupancy %', 'Occupied rooms'];
+
+        foreach ($data['occupancySeries'] as $row) {
+            $rows[] = [$row['date'], $row['occupancy'], $row['occupiedRooms']];
+        }
+
+        $rows[] = [];
+        $rows[] = ['Bookings by status'];
+        $rows[] = ['Status', 'Count'];
+
+        foreach ($data['bookingsByStatus'] as $row) {
+            $rows[] = [$row['status'], $row['count']];
+        }
+
+        $rows[] = [];
+        $rows[] = ['Bookings by source'];
+        $rows[] = ['Source', 'Count', 'Revenue'];
+
+        foreach ($data['bookingsBySource'] as $row) {
+            $rows[] = [$row['source'], $row['count'], $row['revenue']];
+        }
+
+        $rows[] = [];
+        $rows[] = ['Sales by payment method'];
+        $rows[] = ['Method', 'Total'];
+
+        foreach ($data['salesByMethod'] as $row) {
+            $rows[] = [$row['method'], $row['total']];
+        }
+
+        $rows[] = [];
+        $rows[] = ["Today's sales by hour"];
+        $rows[] = ['Hour', 'Total'];
+
+        foreach ($data['salesByHour'] as $row) {
+            $rows[] = [$row['hour'], $row['total']];
+        }
+
+        $rows[] = [];
+        $rows[] = ['Top menu items'];
+        $rows[] = ['Item', 'Qty', 'Revenue'];
+
+        foreach ($data['topMenuItems'] as $row) {
+            $rows[] = [$row['name'], $row['qty'], $row['total']];
+        }
+
+        $rows[] = [];
+        $rows[] = ['Restaurant sales by category'];
+        $rows[] = ['Category', 'Total'];
+
+        foreach ($data['restaurantSalesByCategory'] as $row) {
+            $rows[] = [$row['label'], $row['total']];
+        }
+
+        $rows[] = [];
+        $rows[] = ['Restaurant sales by channel'];
+        $rows[] = ['Channel', 'Total'];
+
+        foreach ($data['restaurantSalesByChannel'] as $row) {
+            $rows[] = [$row['label'], $row['total']];
+        }
+
+        return $rows;
     }
 }
