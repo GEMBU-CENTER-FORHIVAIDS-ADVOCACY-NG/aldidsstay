@@ -15,7 +15,7 @@ class ReportExport implements FromArray, ShouldAutoSize, WithEvents, WithTitle
     /**
      * @param  array<int, array<int, mixed>>  $rows
      */
-    public function __construct(private array $rows) {}
+    public function __construct(private array $rows, private string $title = 'Report') {}
 
     public function array(): array
     {
@@ -24,7 +24,7 @@ class ReportExport implements FromArray, ShouldAutoSize, WithEvents, WithTitle
 
     public function title(): string
     {
-        return 'Report';
+        return $this->title;
     }
 
     /**

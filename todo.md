@@ -559,7 +559,7 @@ Staff-only interface (`/pos`), optimized for tablet/touch and fast order entry. 
 
 ## Phase 8 – Reports & Extras
 
-- [x] Reports: occupancy, revenue by period, booking sources, restaurant sales, best sellers
+- [x] Reports: separate hotel and restaurant reports (occupancy, revenue by period, booking sources, restaurant sales, best sellers)
 - [x] Export to CSV/Excel/PDF
 - [x] Reviews & ratings submission by guests after checkout/order
 - [x] Promo codes / discounts

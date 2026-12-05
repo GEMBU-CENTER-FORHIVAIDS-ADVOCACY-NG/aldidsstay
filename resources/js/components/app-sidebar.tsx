@@ -59,7 +59,7 @@ import { index as restaurantTables } from '@/routes/admin/restaurant-tables';
 import { index as staff } from '@/routes/admin/staff';
 import { index as frontDesk } from '@/routes/front-desk';
 import { portfolio } from '@/routes';
-import type { NavItem } from '@/types';
+import type { NavItem, NavSection } from '@/types';
 
 export function AppSidebar() {
     const page = usePage();
@@ -74,7 +74,7 @@ export function AppSidebar() {
         ? dashboard(page.props.currentTeam.slug)
         : '/';
 
-    const mainNavItems: NavItem[] = [
+    const hotelNavItems: NavItem[] = [
         {
             title: 'Dashboard',
             href: dashboardUrl,
@@ -114,61 +114,14 @@ export function AppSidebar() {
             when: can('settings:update'),
         },
         {
-            title: 'Menu categories',
-            href: menuCategories.url(slug),
-            icon: Soup,
-            when: can('settings:update'),
-        },
-        {
-            title: 'Menu items',
-            href: menuItems.url(slug),
-            icon: UtensilsCrossed,
-            when: can('settings:update'),
-        },
-        {
-            title: 'Reservations',
-            href: reservations.url(slug),
-            icon: CalendarCheck,
-            when: can('order:take'),
-        },
-        {
-            title: 'Orders',
-            href: orders.url(slug),
-            icon: Receipt,
-            when:
-                can('order:take') ||
-                can('order:prepare') ||
-                can('payment:take') ||
-                can('report:view'),
-        },
-        {
-            title: 'POS',
-            href: pos.url(slug),
-            icon: Store,
-            when:
-                can('order:take') || can('payment:take') || can('shift:manage'),
-        },
-        {
-            title: 'Kitchen board',
-            href: kitchen.url(slug),
-            icon: ChefHat,
-            when: can('order:prepare') || can('order:take'),
-        },
-        {
             title: 'Payments',
             href: payments.url(slug),
             icon: CreditCard,
             when: can('payment:take') || can('report:view'),
         },
         {
-            title: 'Tables',
-            href: restaurantTables.url(slug),
-            icon: Table2,
-            when: can('settings:update'),
-        },
-        {
-            title: 'Reports',
-            href: reports.url(slug),
+            title: 'Hotel report',
+            href: reports.url(slug, { query: { scope: 'hotel' } }),
             icon: ChartColumn,
             when: can('report:view'),
         },
@@ -203,12 +156,6 @@ export function AppSidebar() {
             when: can('wallet:manage') || can('report:view'),
         },
         {
-            title: 'Portfolio',
-            href: portfolio.url(),
-            icon: FolderGit2,
-            when: page.props.isHotelOwner || page.props.isSuperAdmin,
-        },
-        {
             title: 'Staff',
             href: slug ? staff.url(slug) : '/',
             icon: Users,
@@ -218,6 +165,73 @@ export function AppSidebar() {
                 can('member:remove') ||
                 can('invitation:create'),
         },
+        {
+            title: 'Portfolio',
+            href: portfolio.url(),
+            icon: FolderGit2,
+            when: page.props.isHotelOwner || page.props.isSuperAdmin,
+        },
+    ];
+
+    const restaurantNavItems: NavItem[] = [
+        {
+            title: 'Reservations',
+            href: reservations.url(slug),
+            icon: CalendarCheck,
+            when: can('order:take'),
+        },
+        {
+            title: 'Orders',
+            href: orders.url(slug),
+            icon: Receipt,
+            when:
+                can('order:take') ||
+                can('order:prepare') ||
+                can('payment:take') ||
+                can('report:view'),
+        },
+        {
+            title: 'POS',
+            href: pos.url(slug),
+            icon: Store,
+            when:
+                can('order:take') || can('payment:take') || can('shift:manage'),
+        },
+        {
+            title: 'Kitchen board',
+            href: kitchen.url(slug),
+            icon: ChefHat,
+            when: can('order:prepare') || can('order:take'),
+        },
+        {
+            title: 'Tables',
+            href: restaurantTables.url(slug),
+            icon: Table2,
+            when: can('settings:update'),
+        },
+        {
+            title: 'Menu categories',
+            href: menuCategories.url(slug),
+            icon: Soup,
+            when: can('settings:update'),
+        },
+        {
+            title: 'Menu items',
+            href: menuItems.url(slug),
+            icon: UtensilsCrossed,
+            when: can('settings:update'),
+        },
+        {
+            title: 'Restaurant report',
+            href: reports.url(slug, { query: { scope: 'restaurant' } }),
+            icon: ChartColumn,
+            when: can('report:view'),
+        },
+    ];
+
+    const navSections: NavSection[] = [
+        { title: 'Hotel', items: hotelNavItems },
+        { title: 'Restaurant', items: restaurantNavItems },
     ];
 
     const footerNavItems: NavItem[] = [
@@ -253,7 +267,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <NavMain sections={navSections} />
             </SidebarContent>
 
             <SidebarFooter>

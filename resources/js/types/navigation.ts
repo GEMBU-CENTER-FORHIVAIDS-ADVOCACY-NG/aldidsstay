@@ -13,3 +13,8 @@ export type NavItem = {
     isActive?: boolean;
     when?: boolean;
 };
+
+export type NavSection = {
+    title: string;
+    items: NavItem[];
+};

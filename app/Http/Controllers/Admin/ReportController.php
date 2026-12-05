@@ -22,6 +22,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -37,51 +38,65 @@ class ReportController extends Controller
         Gate::authorize('viewReports', currentHotel());
 
         [$since, $until, $days, $from, $to] = $this->range($request);
-        $data = $this->reportData($since, $until, $days);
-
+        $scope = $this->scope($request);
+        $data = $this->reportData($scope, $since, $until, $days);
         $format = strtolower($request->string('export')->toString());
 
         if ($format !== '') {
             return match ($format) {
-                'xlsx', 'excel' => $this->exportExcel($data, $since, $until, $days),
-                'pdf' => $this->exportPdf($data, $since, $until, $days),
-                default => $this->exportCsv($data, $since, $until, $days),
+                'xlsx', 'excel' => $this->exportExcel($scope, $data, $since, $until, $days),
+                'pdf' => $this->exportPdf($scope, $data, $since, $until, $days),
+                default => $this->exportCsv($scope, $data, $since, $until, $days),
             };
         }
 
         return Inertia::render('admin/reports/index', [
+            'scope' => $scope,
             'days' => $days,
             'from' => $from,
             'to' => $to,
-        ] + $data);
+            'report' => $data,
+        ]);
+    }
+
+    private function scope(Request $request): string
+    {
+        return strtolower($request->string('scope')->toString()) === 'restaurant'
+            ? 'restaurant'
+            : 'hotel';
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function reportData(CarbonInterface $since, CarbonInterface $until, int $days): array
+    private function reportData(string $scope, CarbonInterface $since, CarbonInterface $until, int $days): array
     {
-        $dates = collect(range(0, $days - 1))
-            ->map(fn (int $offset) => $since->copy()->addDays($offset)->toDateString());
+        return $scope === 'restaurant'
+            ? $this->restaurantReport($since, $until, $days)
+            : $this->hotelReport($since, $until, $days);
+    }
 
-        $successfulPayments = fn ($query) => $query
-            ->whereIn('status', [PaymentStatus::Successful, PaymentStatus::PartiallyRefunded]);
+    /**
+     * @return array<string, mixed>
+     */
+    private function hotelReport(CarbonInterface $since, CarbonInterface $until, int $days): array
+    {
+        $dates = $this->dates($since, $days);
+        $bookingType = (new Booking)->getMorphClass();
+        $statuses = $this->successfulStatuses();
 
-        $series = $dates->map(function (string $date) use ($successfulPayments): array {
-            $online = (float) Payment::query()
+        $series = $dates->map(function (string $date) use ($bookingType, $statuses): array {
+            $revenue = (float) Payment::query()
+                ->where('payable_type', $bookingType)
                 ->whereDate('paid_at', $date)
-                ->where($successfulPayments)
-                ->sum('amount');
-            $offline = (float) OrderPayment::query()
-                ->whereDate('paid_at', $date)
+                ->whereIn('status', $statuses)
                 ->sum('amount');
 
             return [
                 'date' => $date,
-                'revenue' => round($online + $offline, 2),
-                'orders' => Order::query()
+                'revenue' => round($revenue, 2),
+                'bookings' => Booking::query()
                     ->whereDate('created_at', $date)
-                    ->whereNotIn('status', [OrderStatus::Cancelled->value])
                     ->count(),
             ];
         })->values()->all();
@@ -111,9 +126,111 @@ class ReportController extends Controller
         ])->filter(fn (array $row) => $row['count'] > 0 || $row['revenue'] > 0)
             ->values()->all();
 
-        $onlineByMethod = Payment::query()
+        $occupancySeries = $dates->map(function (string $date) use ($roomsTotal): array {
+            $occupiedRooms = Booking::query()
+                ->whereNotIn('status', [BookingStatus::Cancelled->value, BookingStatus::NoShow->value])
+                ->where('check_in', '<=', $date)
+                ->where('check_out', '>', $date)
+                ->distinct('room_id')
+                ->count('room_id');
+
+            return [
+                'date' => $date,
+                'occupancy' => $roomsTotal > 0 ? round(($occupiedRooms / $roomsTotal) * 100, 1) : 0,
+                'occupiedRooms' => $occupiedRooms,
+            ];
+        })->values()->all();
+
+        $paymentsByMethod = Payment::query()
+            ->where('payable_type', $bookingType)
             ->whereBetween('paid_at', [$since, $until])
-            ->where($successfulPayments)
+            ->whereIn('status', $statuses)
+            ->selectRaw('provider, SUM(amount) as total')
+            ->groupBy('provider')
+            ->pluck('total', 'provider');
+
+        $salesByMethod = collect(PaymentProvider::cases())
+            ->map(fn (PaymentProvider $provider) => [
+                'method' => $provider->label(),
+                'total' => round((float) $paymentsByMethod->get($provider->value, 0), 2),
+            ])
+            ->filter(fn (array $row) => $row['total'] > 0)
+            ->values()
+            ->all();
+
+        $roomCharges = (float) OrderPayment::query()
+            ->where('method', 'room')
+            ->whereBetween('paid_at', [$since, $until])
+            ->sum('amount');
+
+        if ($roomCharges > 0) {
+            $salesByMethod[] = ['method' => 'Room charge', 'total' => round($roomCharges, 2)];
+        }
+
+        return [
+            'metrics' => [
+                'revenue' => round(array_sum(array_column($series, 'revenue')), 2),
+                'occupancyPercent' => $roomsTotal > 0 ? round(($roomsOccupied / $roomsTotal) * 100, 1) : 0,
+                'bookings' => Booking::query()->whereBetween('created_at', [$since, $until])->count(),
+                'orders' => 0,
+                'roomCharges' => round($roomCharges, 2),
+                'averageOrder' => 0,
+                'openShiftId' => null,
+            ],
+            'series' => $series,
+            'occupancySeries' => $occupancySeries,
+            'bookingsByStatus' => $bookingsByStatus,
+            'bookingsBySource' => $bookingsBySource,
+            'salesByMethod' => $salesByMethod,
+            'salesByHour' => [],
+            'topMenuItems' => [],
+            'restaurantSalesByCategory' => [],
+            'restaurantSalesByChannel' => [],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function restaurantReport(CarbonInterface $since, CarbonInterface $until, int $days): array
+    {
+        $dates = $this->dates($since, $days);
+        $orderType = (new Order)->getMorphClass();
+        $statuses = $this->successfulStatuses();
+
+        $series = $dates->map(function (string $date) use ($orderType, $statuses): array {
+            $online = (float) Payment::query()
+                ->where('payable_type', $orderType)
+                ->whereDate('paid_at', $date)
+                ->whereIn('status', $statuses)
+                ->sum('amount');
+            $offline = (float) OrderPayment::query()
+                ->whereDate('paid_at', $date)
+                ->sum('amount');
+
+            return [
+                'date' => $date,
+                'revenue' => round($online + $offline, 2),
+                'orders' => Order::query()
+                    ->whereDate('created_at', $date)
+                    ->whereNotIn('status', [OrderStatus::Cancelled->value])
+                    ->count(),
+            ];
+        })->values()->all();
+
+        $orders = Order::query()
+            ->whereBetween('created_at', [$since, $until])
+            ->whereNotIn('status', [OrderStatus::Cancelled->value])
+            ->count();
+        $orderTotal = (float) Order::query()
+            ->whereBetween('created_at', [$since, $until])
+            ->whereNotIn('status', [OrderStatus::Cancelled->value])
+            ->sum('total');
+
+        $onlineByMethod = Payment::query()
+            ->where('payable_type', $orderType)
+            ->whereBetween('paid_at', [$since, $until])
+            ->whereIn('status', $statuses)
             ->selectRaw('provider, SUM(amount) as total')
             ->groupBy('provider')
             ->pluck('total', 'provider');
@@ -139,15 +256,20 @@ class ReportController extends Controller
 
         $roomCharges = (float) $offlineByMethod->get('room', 0);
 
+        if ($roomCharges > 0) {
+            $salesByMethod[] = ['method' => 'Room charge', 'total' => round($roomCharges, 2)];
+        }
+
         $hourExpr = DB::connection()->getDriverName() === 'sqlite'
             ? "CAST(strftime('%H', paid_at) AS INTEGER)"
             : 'HOUR(paid_at)';
 
-        $salesByHour = collect(range(0, 23))->map(function (int $hour) use ($hourExpr): array {
+        $salesByHour = collect(range(0, 23))->map(function (int $hour) use ($orderType, $statuses, $hourExpr): array {
             $online = (float) Payment::query()
+                ->where('payable_type', $orderType)
                 ->whereDate('paid_at', today())
                 ->whereRaw($hourExpr.' = ?', [$hour])
-                ->whereIn('status', [PaymentStatus::Successful, PaymentStatus::PartiallyRefunded])
+                ->whereIn('status', $statuses)
                 ->sum('amount');
             $offline = (float) OrderPayment::query()
                 ->whereDate('paid_at', today())
@@ -195,36 +317,22 @@ class ReportController extends Controller
                 ->sum('total'), 2),
         ])->filter(fn (array $row) => $row['total'] > 0)->values()->all();
 
-        $occupancySeries = $dates->map(function (string $date) use ($roomsTotal): array {
-            $occupiedRooms = Booking::query()
-                ->whereNotIn('status', [BookingStatus::Cancelled->value, BookingStatus::NoShow->value])
-                ->where('check_in', '<=', $date)
-                ->where('check_out', '>', $date)
-                ->distinct('room_id')
-                ->count('room_id');
-
-            return [
-                'date' => $date,
-                'occupancy' => $roomsTotal > 0 ? round(($occupiedRooms / $roomsTotal) * 100, 1) : 0,
-                'occupiedRooms' => $occupiedRooms,
-            ];
-        })->values()->all();
-
         $openShift = PosShift::query()->whereNull('closed_at')->latest('opened_at')->first();
 
         return [
             'metrics' => [
                 'revenue' => round(array_sum(array_column($series, 'revenue')), 2),
-                'occupancyPercent' => $roomsTotal > 0 ? round(($roomsOccupied / $roomsTotal) * 100, 1) : 0,
-                'bookings' => Booking::query()->whereBetween('created_at', [$since, $until])->count(),
-                'orders' => Order::query()->whereBetween('created_at', [$since, $until])->whereNotIn('status', [OrderStatus::Cancelled->value])->count(),
-                'roomCharges' => $roomCharges,
+                'occupancyPercent' => 0,
+                'bookings' => 0,
+                'orders' => $orders,
+                'roomCharges' => round($roomCharges, 2),
+                'averageOrder' => $orders > 0 ? round($orderTotal / $orders, 2) : 0,
                 'openShiftId' => $openShift?->id,
             ],
             'series' => $series,
-            'occupancySeries' => $occupancySeries,
-            'bookingsByStatus' => $bookingsByStatus,
-            'bookingsBySource' => $bookingsBySource,
+            'occupancySeries' => [],
+            'bookingsByStatus' => [],
+            'bookingsBySource' => [],
             'salesByMethod' => $salesByMethod,
             'salesByHour' => $salesByHour,
             'topMenuItems' => $topMenuItems,
@@ -258,19 +366,36 @@ class ReportController extends Controller
     }
 
     /**
+     * @return Collection<int, string>
+     */
+    private function dates(CarbonInterface $since, int $days): Collection
+    {
+        return collect(range(0, $days - 1))
+            ->map(fn (int $offset) => $since->copy()->addDays($offset)->toDateString());
+    }
+
+    /**
+     * @return array<int, PaymentStatus>
+     */
+    private function successfulStatuses(): array
+    {
+        return [PaymentStatus::Successful, PaymentStatus::PartiallyRefunded];
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      */
-    private function exportCsv(array $data, Carbon|CarbonInterface $since, Carbon|CarbonInterface $until, int $days): StreamedResponse
+    private function exportCsv(string $scope, array $data, CarbonInterface $since, CarbonInterface $until, int $days): StreamedResponse
     {
-        $filename = sprintf('hotel-report-%s-to-%s.csv', $since->toDateString(), $until->toDateString());
+        $filename = $this->filename($scope, $since, $until, 'csv');
 
-        return response()->streamDownload(function () use ($data, $since, $until, $days): void {
+        return response()->streamDownload(function () use ($scope, $data, $since, $until, $days): void {
             $out = fopen('php://output', 'w');
             if ($out === false) {
                 return;
             }
 
-            foreach ($this->exportRows($data, $since, $until, $days) as $row) {
+            foreach ($this->exportRows($scope, $data, $since, $until, $days) as $row) {
                 fputcsv($out, $row);
             }
 
@@ -281,57 +406,88 @@ class ReportController extends Controller
     /**
      * @param  array<string, mixed>  $data
      */
-    private function exportExcel(array $data, Carbon|CarbonInterface $since, Carbon|CarbonInterface $until, int $days): HttpResponse
+    private function exportExcel(string $scope, array $data, CarbonInterface $since, CarbonInterface $until, int $days): HttpResponse
     {
-        $filename = sprintf('hotel-report-%s-to-%s.xlsx', $since->toDateString(), $until->toDateString());
-
         return Excel::download(
-            new ReportExport($this->exportRows($data, $since, $until, $days)),
-            $filename,
+            new ReportExport(
+                $this->exportRows($scope, $data, $since, $until, $days),
+                $this->reportTitle($scope),
+            ),
+            $this->filename($scope, $since, $until, 'xlsx'),
         );
     }
 
     /**
      * @param  array<string, mixed>  $data
      */
-    private function exportPdf(array $data, Carbon|CarbonInterface $since, Carbon|CarbonInterface $until, int $days): HttpResponse
+    private function exportPdf(string $scope, array $data, CarbonInterface $since, CarbonInterface $until, int $days): HttpResponse
     {
-        $filename = sprintf('hotel-report-%s-to-%s.pdf', $since->toDateString(), $until->toDateString());
-
         return Pdf::loadView('reports.pdf', [
             'hotel' => currentHotel(),
-            'data' => $data,
+            'scope' => $scope,
+            'report' => $data,
             'since' => $since->toDateString(),
             'until' => $until->toDateString(),
             'days' => $days,
-        ])->download($filename);
+        ])->download($this->filename($scope, $since, $until, 'pdf'));
+    }
+
+    private function filename(string $scope, CarbonInterface $since, CarbonInterface $until, string $extension): string
+    {
+        return sprintf(
+            '%s-report-%s-to-%s.%s',
+            $scope,
+            $since->toDateString(),
+            $until->toDateString(),
+            $extension,
+        );
+    }
+
+    private function reportTitle(string $scope): string
+    {
+        return $scope === 'restaurant' ? 'Restaurant Report' : 'Hotel Report';
     }
 
     /**
      * @param  array<string, mixed>  $data
      * @return array<int, array<int, mixed>>
      */
-    private function exportRows(array $data, Carbon|CarbonInterface $since, Carbon|CarbonInterface $until, int $days): array
+    private function exportRows(string $scope, array $data, CarbonInterface $since, CarbonInterface $until, int $days): array
     {
         $rows = [
-            [currentHotel()->name.' - Hotel Report'],
+            [currentHotel()->name.' - '.$this->reportTitle($scope)],
             ['Period', $since->toDateString(), $until->toDateString(), $days.' days'],
             ['Generated', now()->toDateTimeString()],
             [],
+        ];
+
+        if ($scope === 'restaurant') {
+            return array_merge($rows, $this->restaurantExportRows($data));
+        }
+
+        return array_merge($rows, $this->hotelExportRows($data));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<int, array<int, mixed>>
+     */
+    private function hotelExportRows(array $data): array
+    {
+        $rows = [
             ['Summary'],
             ['Metric', 'Value'],
             ['Revenue', $data['metrics']['revenue']],
             ['Occupancy now (%)', $data['metrics']['occupancyPercent']],
             ['Bookings', $data['metrics']['bookings']],
-            ['Orders', $data['metrics']['orders']],
             ['Room charges', $data['metrics']['roomCharges']],
             [],
             ['Daily revenue'],
-            ['Date', 'Revenue', 'Orders'],
+            ['Date', 'Revenue', 'Bookings'],
         ];
 
         foreach ($data['series'] as $row) {
-            $rows[] = [$row['date'], $row['revenue'], $row['orders']];
+            $rows[] = [$row['date'], $row['revenue'], $row['bookings']];
         }
 
         $rows[] = [];
@@ -356,6 +512,39 @@ class ReportController extends Controller
 
         foreach ($data['bookingsBySource'] as $row) {
             $rows[] = [$row['source'], $row['count'], $row['revenue']];
+        }
+
+        $rows[] = [];
+        $rows[] = ['Sales by payment method'];
+        $rows[] = ['Method', 'Total'];
+
+        foreach ($data['salesByMethod'] as $row) {
+            $rows[] = [$row['method'], $row['total']];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<int, array<int, mixed>>
+     */
+    private function restaurantExportRows(array $data): array
+    {
+        $rows = [
+            ['Summary'],
+            ['Metric', 'Value'],
+            ['Revenue', $data['metrics']['revenue']],
+            ['Orders', $data['metrics']['orders']],
+            ['Average order', $data['metrics']['averageOrder']],
+            ['Room charges', $data['metrics']['roomCharges']],
+            [],
+            ['Daily revenue'],
+            ['Date', 'Revenue', 'Orders'],
+        ];
+
+        foreach ($data['series'] as $row) {
+            $rows[] = [$row['date'], $row['revenue'], $row['orders']];
         }
 
         $rows[] = [];
