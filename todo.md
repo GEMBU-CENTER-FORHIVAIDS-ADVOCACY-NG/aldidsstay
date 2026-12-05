@@ -10,12 +10,12 @@ Legend: `[ ]` to do · `[x]` done · **(MVP)** = needed for first launch
 ## Phase 0 – Project Setup & Foundations
 
 - [ ] **Local environment: Lerd** (Podman-based Herd-like setup for Linux/macOS/WSL2)
-  - [ ] Park the projects folder (`lerd park ~/Projects`) or link the project so it is served at `http://<project>.test`
-  - [ ] Pick the PHP version for this project and enable HTTPS for the `.test` domain (needed for secure cookies and gateway callbacks)
-  - [ ] Start the database (MySQL/PostgreSQL), Redis and Mailpit from Lerd's services and match the credentials in `.env`
-  - [ ] Check how Lerd handles subdomains (for `{hotel-slug}.project.test`); if wildcard subdomains aren't supported, start with path-based hotel URLs (`/h/{slug}`) or add extra site aliases
-  - [ ] Run queue workers and the scheduler locally (via Lerd's worker support if available, otherwise `php artisan queue:work` and `php artisan schedule:work`), since emails are queued
-  - [ ] Add a webhook tunnel (Expose/ngrok/Cloudflare Tunnel) for testing Paystack/Flutterwave callbacks against the local `.test` site
+    - [ ] Park the projects folder (`lerd park ~/Projects`) or link the project so it is served at `http://<project>.test`
+    - [ ] Pick the PHP version for this project and enable HTTPS for the `.test` domain (needed for secure cookies and gateway callbacks)
+    - [ ] Start the database (MySQL/PostgreSQL), Redis and Mailpit from Lerd's services and match the credentials in `.env`
+    - [ ] Check how Lerd handles subdomains (for `{hotel-slug}.project.test`); if wildcard subdomains aren't supported, start with path-based hotel URLs (`/h/{slug}`) or add extra site aliases
+    - [ ] Run queue workers and the scheduler locally (via Lerd's worker support if available, otherwise `php artisan queue:work` and `php artisan schedule:work`), since emails are queued
+    - [ ] Add a webhook tunnel (Expose/ngrok/Cloudflare Tunnel) for testing Paystack/Flutterwave callbacks against the local `.test` site
 - [ ] Confirm starter kit runs: `composer install`, `npm install`, `cp .env.example .env`, `php artisan key:generate`
 - [ ] Configure database in `.env` (MySQL/PostgreSQL) and run `php artisan migrate`
 - [ ] Run `composer run dev` and verify register/login/dashboard pages work
@@ -24,13 +24,13 @@ Legend: `[ ]` to do · `[x]` done · **(MVP)** = needed for first launch
 - [ ] Install dev tooling: Pest/PHPUnit, Laravel Pint, ESLint/Prettier (check what the kit already ships)
 - [ ] Set up storage link: `php artisan storage:link`
 - [ ] **Local mail with Mailpit (via Lerd):**
-  - [ ] Start Mailpit from Lerd (Services tab in the Lerd dashboard, or the `lerd` CLI service commands; check `lerd --help` for the exact syntax in your version)
-  - [ ] Set `.env`: `MAIL_MAILER=smtp`, `MAIL_PORT=1025`, `MAIL_USERNAME=null`, `MAIL_PASSWORD=null`, `MAIL_ENCRYPTION=null`
-  - [ ] Set `MAIL_HOST` to the host Lerd gives Mailpit (Lerd can write service settings into `.env`; check what it generates, as it may be the Mailpit container name rather than `localhost`)
-  - [ ] Set a per-hotel-friendly default sender: `MAIL_FROM_ADDRESS="hello@hotel.test"` and `MAIL_FROM_NAME="${APP_NAME}"` (overridden per hotel later)
-  - [ ] Open the Mailpit web inbox (default port 8025, or the link shown in Lerd) and send a test email (`php artisan tinker` → `Mail::raw('Test', fn($m) => $m->to('test@example.com')->subject('Mailpit test'));`)
-  - [ ] Verify the starter kit's emails land in Mailpit: registration/email verification, password reset, staff invitation
-  - [ ] Keep production mail settings out of `.env.example` defaults; use Mailpit values there for dev only
+    - [ ] Start Mailpit from Lerd (Services tab in the Lerd dashboard, or the `lerd` CLI service commands; check `lerd --help` for the exact syntax in your version)
+    - [ ] Set `.env`: `MAIL_MAILER=smtp`, `MAIL_PORT=1025`, `MAIL_USERNAME=null`, `MAIL_PASSWORD=null`, `MAIL_ENCRYPTION=null`
+    - [ ] Set `MAIL_HOST` to the host Lerd gives Mailpit (Lerd can write service settings into `.env`; check what it generates, as it may be the Mailpit container name rather than `localhost`)
+    - [ ] Set a per-hotel-friendly default sender: `MAIL_FROM_ADDRESS="hello@hotel.test"` and `MAIL_FROM_NAME="${APP_NAME}"` (overridden per hotel later)
+    - [ ] Open the Mailpit web inbox (default port 8025, or the link shown in Lerd) and send a test email (`php artisan tinker` → `Mail::raw('Test', fn($m) => $m->to('test@example.com')->subject('Mailpit test'));`)
+    - [ ] Verify the starter kit's emails land in Mailpit: registration/email verification, password reset, staff invitation
+    - [ ] Keep production mail settings out of `.env.example` defaults; use Mailpit values there for dev only
 - [ ] Configure queue driver (`database` or `redis`) and run a worker locally
 - [ ] Decide folder conventions (Actions/Services, Form Requests, Policies, Enums, Resources)
 - [ ] Write a short README with setup steps
@@ -42,6 +42,7 @@ Legend: `[ ]` to do · `[x]` done · **(MVP)** = needed for first launch
 Do this **before** building any hotel feature, because retrofitting tenancy later is painful.
 
 ### Audit the starter kit's teams support
+
 - [ ] Confirm the kit was installed with teams enabled (if not, enable/re-scaffold now while the project is empty)
 - [ ] Read the existing team code: Team model, membership pivot, invitations, roles, current-team switching, team settings pages, middleware, policies, tests
 - [ ] Decide naming: keep `Team` internally (easier starter-kit upgrades) and relabel to **"Hotel"** in all UI text, routes and emails, or rename classes fully
@@ -49,6 +50,7 @@ Do this **before** building any hotel feature, because retrofitting tenancy late
 - [ ] Add hotel-level defaults: tax %, service charge %, check-in/out times, policies
 
 ### Tenancy design
+
 - [ ] Use a **single database, shared schema** with `team_id` (hotel) on every tenant table
 - [ ] Create `BelongsToHotel` trait: auto-fills `team_id` on create and applies a global scope for the current hotel
 - [ ] Add `currentHotel()` helper and a `HotelContext` service as the one source of truth for the active hotel
@@ -59,12 +61,14 @@ Do this **before** building any hotel feature, because retrofitting tenancy late
 - [ ] Provide an explicit `withoutHotelScope()` escape hatch for platform admin and system reports only
 
 ### Staff vs guests (important)
+
 - [ ] **Staff** = team members with a role in that hotel. **Guests/customers** = ordinary users who are **not** team members
 - [ ] Guests must never appear in the hotel's team/staff list or gain admin access by booking
 - [ ] Link guests to hotels via the `guests` table (`team_id`, `user_id` nullable) so one login can book at many hotels with a separate profile, history and wallet per hotel
 - [ ] Optional platform-level `super_admin` role to manage all hotels and support
 
 ### Roles & permissions per hotel
+
 - [ ] Roles live on the **membership**, not the user: `owner`, `manager`, `receptionist`, `waiter`, `cashier`, `kitchen` (same person can be manager in Hotel A and waiter in Hotel B)
 - [ ] Extend the starter kit's membership roles, or use `spatie/laravel-permission` with its teams option, keyed by hotel
 - [ ] Policies and middleware always check role **in the current hotel**
@@ -73,6 +77,7 @@ Do this **before** building any hotel feature, because retrofitting tenancy late
 - [ ] Optional limit on number of hotels per owner (plans/subscriptions later)
 
 ### Hotel onboarding & switching
+
 - [ ] "Create hotel" wizard: name, slug, address, currency, timezone, logo, tax settings, optional starter data (sample room types/menu)
 - [ ] Hotel switcher in the sidebar (relabel the kit's team switcher); remember last used hotel
 - [ ] Post-login redirect: no hotel → create/join or guest area; one hotel → straight in; many → last used
@@ -80,6 +85,7 @@ Do this **before** building any hotel feature, because retrofitting tenancy late
 - [ ] Archive/delete hotel with confirmation, retention rules and data export
 
 ### Public site per hotel
+
 - [ ] Pick routing: path (`/h/{slug}`), subdomain (`{slug}.yourdomain.com`) or custom domain (start with path or subdomain)
 - [ ] Reserve system slugs (`admin`, `api`, `login`, etc.) and validate slug uniqueness
 - [ ] Optional platform landing page listing all hotels with search
@@ -112,6 +118,7 @@ Do this **before** building any hotel feature, because retrofitting tenancy late
 - [ ] `refunds` (payment_id, amount, reason, status, gateway_reference, processed_by)
 
 ### Wallet tables
+
 - [ ] `wallets` (`team_id`, user_id, optional `guest_id` for walk-in guests, currency, balance, status: active/frozen/closed, pin_hash nullable, timestamps; unique per hotel + user, so each hotel has its own wallet balance)
 - [ ] `wallet_transactions` (wallet_id, type: credit/debit, category: topup/payment/refund/adjustment/transfer/bonus/reversal, amount, balance_before, balance_after, reference unique, `source` morph (payment, booking, order, refund), description, meta JSON, created_by, created_at). Treat as append-only: never update or delete rows
 - [ ] `wallet_topups` (wallet_id, payment_id, amount, status) or reuse `payments` with a `wallet_funding` payable type
@@ -129,6 +136,7 @@ Do this **before** building any hotel feature, because retrofitting tenancy late
 - [ ] `gallery_images`, `offers/promotions` (optional)
 
 ### Additional tables for Front Desk & POS
+
 - [ ] `guests` (full_name, phone, email, ID type/number, address, nationality, notes; `user_id` nullable so walk-in guests don't need an account)
 - [ ] Update `bookings`: add `guest_id`, `source` (online/walk_in/phone/agent), `created_by` (staff user), `deposit_paid`, `internal_notes`
 - [ ] `booking_charges` / folio (booking_id, description, amount, source: room/restaurant/laundry/other, posted_by)
@@ -181,6 +189,7 @@ Do this **before** building any hotel feature, because retrofitting tenancy late
 ## Phase 4 – Room Booking Module **(MVP)**
 
 ### Availability & booking
+
 - [ ] Build availability query/service (rooms not overlapping with confirmed/pending bookings)
 - [ ] Availability search endpoint (check-in, check-out, guests)
 - [ ] Price calculation service (nights × rate, taxes, service charge, discounts)
@@ -192,6 +201,7 @@ Do this **before** building any hotel feature, because retrofitting tenancy late
 - [ ] Auto-expire unpaid pending bookings (scheduled job)
 
 ### Guest account area
+
 - [ ] "My Bookings" list and detail page
 - [ ] Cancel booking (with cancellation policy rules)
 - [ ] Modify dates (optional, later)
@@ -199,6 +209,7 @@ Do this **before** building any hotel feature, because retrofitting tenancy late
 - [ ] Profile & password settings (starter kit settings pages – extend with phone/address)
 
 ### Notifications
+
 - [ ] Booking confirmation email (queued), branded per hotel (name, logo, address, reply-to)
 - [ ] Cancellation email
 - [ ] Reminder email 24h before check-in (scheduled)
@@ -209,6 +220,7 @@ Do this **before** building any hotel feature, because retrofitting tenancy late
 ## Phase 5 – Restaurant Module **(MVP)**
 
 ### Public menu
+
 - [ ] Restaurant landing page: story, hours, gallery, featured dishes, CTA
 - [ ] Menu page grouped by category with tabs/anchors
 - [ ] Search & filter (category, price, vegetarian/vegan/spicy/gluten-free tags)
@@ -216,6 +228,7 @@ Do this **before** building any hotel feature, because retrofitting tenancy late
 - [ ] Show unavailable items as "sold out" instead of hiding (configurable)
 
 ### Table reservations
+
 - [ ] Reservation form: date, time slot, party size, contact info, special requests
 - [ ] Table availability logic (capacity, time slots, turnover duration)
 - [ ] Reservation confirmation email/SMS
@@ -223,6 +236,7 @@ Do this **before** building any hotel feature, because retrofitting tenancy late
 - [ ] Block dates/time slots (holidays, private events)
 
 ### Ordering (room service / dine-in / takeaway)
+
 - [ ] Cart state (React context or Zustand) persisted to localStorage
 - [ ] Cart drawer/page with quantity edit, notes, subtotal
 - [ ] Checkout: order type, room number (link to active booking) or table number, payment method
@@ -233,6 +247,7 @@ Do this **before** building any hotel feature, because retrofitting tenancy late
 - [ ] Order confirmation email
 
 ### Kitchen / staff view
+
 - [ ] Live order board for restaurant staff (polling or Laravel Reverb broadcasting)
 - [ ] Change order status with one click
 - [ ] Sound/visual alert for new orders
@@ -245,6 +260,7 @@ Do this **before** building any hotel feature, because retrofitting tenancy late
 Goal: accept online payments via **Paystack** and **Flutterwave**, with API keys managed from the admin Settings page (no code or `.env` edits needed to change them).
 
 **Per-hotel keys:** each hotel connects its **own** Paystack/Flutterwave account so money goes straight to that hotel. Credentials, mode, enabled gateways and webhook URLs are all stored and resolved per hotel.
+
 - [x] `PaymentSettings` resolves credentials for the **current hotel** (from hotel context, or from the payment record's hotel inside webhooks/jobs)
 - [x] Hotel-specific webhook URLs, e.g. `/webhooks/{hotel}/paystack` and `/webhooks/{hotel}/flutterwave`, so the right keys verify the signature
 - [x] Only the hotel `owner` (and optionally `manager`) can view/edit that hotel's payment keys
@@ -252,6 +268,7 @@ Goal: accept online payments via **Paystack** and **Flutterwave**, with API keys
 - [x] Payments, refunds and reports are always filtered by hotel
 
 ### Settings-driven credentials (design)
+
 - [x] Create `payment_gateways` table: `provider` (paystack/flutterwave), `is_enabled`, `mode` (test/live), `public_key`, `secret_key`, `webhook_secret` / `secret_hash`, `encryption_key` (Flutterwave v3), `extra` (JSON), timestamps
 - [x] Store secrets **encrypted** using Eloquent `encrypted` cast; never return secrets to the frontend (only masked values like `sk_live_••••1234`)
 - [x] Keep separate test and live key sets (or one row per provider + mode) so switching mode doesn't require re-entering keys
@@ -261,6 +278,7 @@ Goal: accept online payments via **Paystack** and **Flutterwave**, with API keys
 - [x] Log every credentials change in `audit_logs` (who, when, which provider; never the secret value)
 
 ### Admin Settings page: Payments tab (React + Inertia)
+
 - [x] Add `Settings → Payments` page using the starter kit's settings layout style
 - [x] Card per provider (Paystack, Flutterwave) with: enable toggle, test/live mode switch, public key, secret key, webhook secret/hash
 - [x] Secret inputs are password-type, show masked value when already saved, and only overwrite if a new value is entered
@@ -272,6 +290,7 @@ Goal: accept online payments via **Paystack** and **Flutterwave**, with API keys
 - [x] Prevent enabling a gateway when required keys are missing
 
 ### Gateway abstraction (backend)
+
 - [x] Create `PaymentGateway` interface: `initialize()`, `verify()`, `refund()`, `handleWebhook()`
 - [x] Implement `PaystackGateway` (initialize transaction, verify by reference, refund, webhook signature via `x-paystack-signature` HMAC SHA512)
 - [x] Implement `FlutterwaveGateway` (create payment link, verify transaction, refund, webhook check via `verif-hash` header)
@@ -280,6 +299,7 @@ Goal: accept online payments via **Paystack** and **Flutterwave**, with API keys
 - [x] Support amounts in the correct unit (Paystack uses kobo, so convert NGN × 100)
 
 ### Payment flow
+
 - [ ] Payment initialization endpoint for bookings (deposit or full) and online restaurant orders
 - [x] Create `payments` row (status `pending`) with unique server-generated reference **before** redirecting
 - [x] Redirect to hosted checkout (or use inline popup with the public key passed via Inertia props)
@@ -296,6 +316,7 @@ Goal: accept online payments via **Paystack** and **Flutterwave**, with API keys
 - [x] Reconcile amount and currency from the gateway response against the expected amount (reject mismatches)
 
 ### Refunds, receipts & history
+
 - [x] Admin-initiated refund (full/partial) through the gateway API with reason and permission check
 - [x] Update booking/order and folio after refund
 - [ ] Invoice/receipt generation (PDF) with gateway reference
@@ -304,6 +325,7 @@ Goal: accept online payments via **Paystack** and **Flutterwave**, with API keys
 - [ ] Export transactions to CSV/Excel
 
 ### Testing payments
+
 - [ ] Use Paystack/Flutterwave test keys and test cards in local/staging
 - [x] Use `Http::fake()` for unit/feature tests of both gateways
 - [x] Test webhook with valid, invalid and duplicate signatures
@@ -318,6 +340,7 @@ Goal: accept online payments via **Paystack** and **Flutterwave**, with API keys
 Goal: every guest/customer has a wallet they can fund online (Paystack/Flutterwave) or at the front desk, and spend on room bookings, restaurant orders, POS bills and folio charges. Refunds can go back to the wallet.
 
 ### Core wallet engine (backend)
+
 - [ ] Wallets are **per hotel**: create a guest's wallet for a hotel the first time they register/book/fund there (not globally at sign-up); funds in Hotel A can't be spent at Hotel B
 - [ ] Decide handling for walk-in guests: wallet attached to `guests` record, then **merged into the user's wallet** when they later create an account (match by verified email/phone)
 - [ ] Build `WalletService` as the **only** place that changes balances: `credit()`, `debit()`, `transfer()`, `freeze()`, `reverse()`
@@ -331,6 +354,7 @@ Goal: every guest/customer has a wallet they can fund online (Paystack/Flutterwa
 - [ ] Artisan command/scheduled job to reconcile wallet balances against ledger and report mismatches
 
 ### Funding the wallet (top-up)
+
 - [ ] "Fund wallet" page with amount input, quick-amount buttons and gateway choice (Paystack/Flutterwave, whichever are enabled in Settings)
 - [ ] Reuse the Phase 6 gateway abstraction: initialize → redirect/popup → verify → **credit wallet only after verified success**
 - [ ] Webhook handler credits the wallet idempotently, even if the user closes the browser before the callback
@@ -340,6 +364,7 @@ Goal: every guest/customer has a wallet they can fund online (Paystack/Flutterwa
 - [ ] Optional bonuses/promos on top-up (e.g. fund ₦50,000 get ₦2,000 bonus) driven by Settings
 
 ### Spending from the wallet
+
 - [ ] "Pay with wallet" option at **online booking checkout**; support full or partial wallet payment with the balance paid via gateway
 - [ ] "Pay with wallet" for **online restaurant orders** and table-reservation deposits
 - [ ] **Front desk**: pay booking deposit/balance and folio settlement from guest wallet
@@ -350,6 +375,7 @@ Goal: every guest/customer has a wallet they can fund online (Paystack/Flutterwa
 - [ ] Send receipt/notification after each debit
 
 ### Refunds & adjustments
+
 - [ ] Cancellation/refund flow with choice: refund to original payment method or **refund to wallet** (instant)
 - [ ] Policy setting: refund to wallet only (e.g. for non-refundable rates)
 - [ ] Reversal of wallet payments when an order/booking is cancelled or a POS order is voided
@@ -359,6 +385,7 @@ Goal: every guest/customer has a wallet they can fund online (Paystack/Flutterwa
 - [ ] Withdrawal of wallet balance to bank (optional, with approval and gateway transfer API)
 
 ### Guest/customer wallet UI (React + Inertia)
+
 - [ ] Wallet dashboard: current balance, "Fund wallet" button, recent transactions, pending top-ups
 - [ ] Transaction history with filters (type, category, date range), pagination and CSV/PDF statement download
 - [ ] Transaction detail with linked booking/order and receipt
@@ -368,6 +395,7 @@ Goal: every guest/customer has a wallet they can fund online (Paystack/Flutterwa
 - [ ] Empty, loading and error states; skeletons for balance and history
 
 ### Staff/admin wallet management
+
 - [ ] Admin **Wallets** page: search users/guests, balances, status, total liabilities (sum of all wallet balances)
 - [ ] Wallet detail: full ledger, top-ups, adjustments, linked guest profile, freeze/unfreeze, manual credit/debit
 - [ ] Front desk quick view of a guest's wallet balance inside booking and folio screens
@@ -376,6 +404,7 @@ Goal: every guest/customer has a wallet they can fund online (Paystack/Flutterwa
 - [ ] Settings → **Wallet** tab: enable/disable wallet, min/max top-up, max balance, daily limit, PIN/OTP requirement, bonus rules, refund-to-wallet default
 
 ### Notifications & audit
+
 - [ ] Notifications: top-up success, payment from wallet, refund to wallet, adjustment, low balance, wallet frozen
 - [ ] Audit log for all staff actions (manual credit/debit, freeze, approvals) with who/why/when
 - [ ] Alerts to admin for suspicious activity (many failed PIN attempts, unusual top-up/spend patterns)
@@ -392,6 +421,7 @@ Goal: every guest/customer has a wallet they can fund online (Paystack/Flutterwa
 - [ ] Charts (Recharts): revenue, occupancy, top menu items
 
 ### Hotel management
+
 - [ ] CRUD room types (with multi-image upload, amenities)
 - [ ] CRUD rooms + status management (available, occupied, cleaning, maintenance)
 - [ ] Bookings table: search, filter by status/date, view detail
@@ -401,6 +431,7 @@ Goal: every guest/customer has a wallet they can fund online (Paystack/Flutterwa
 - [ ] Seasonal pricing / special rates (optional)
 
 ### Restaurant management
+
 - [ ] CRUD menu categories (drag-and-drop sorting)
 - [ ] CRUD menu items (image upload, tags, availability toggle)
 - [ ] Manage tables and time slots
@@ -408,6 +439,7 @@ Goal: every guest/customer has a wallet they can fund online (Paystack/Flutterwa
 - [ ] Orders list + detail + status updates
 
 ### General management
+
 - [ ] Guests/users management (list, view history, change role, deactivate)
 - [ ] Reviews moderation (approve/reject)
 - [ ] Contact messages inbox
@@ -424,6 +456,7 @@ Goal: every guest/customer has a wallet they can fund online (Paystack/Flutterwa
 Dedicated area (`/front-desk`) for receptionists, separate from the guest-facing booking flow.
 
 ### Guest handling
+
 - [ ] Front-desk dashboard: today's arrivals, departures, in-house guests, available rooms, pending payments
 - [ ] Guest search by name/phone/email/booking reference
 - [ ] Quick "New Guest" form (no account or password required)
@@ -432,6 +465,7 @@ Dedicated area (`/front-desk`) for receptionists, separate from the guest-facing
 - [ ] Option to invite guest to create an account later (send link by email/SMS)
 
 ### Create booking on behalf of guest
+
 - [ ] Booking wizard: dates → available rooms → guest details → rates → payment → confirm
 - [ ] Reuse the same availability and price services as online booking (single source of truth)
 - [ ] Room selection by specific room number (not just type), with room status shown
@@ -443,6 +477,7 @@ Dedicated area (`/front-desk`) for receptionists, separate from the guest-facing
 - [ ] Send confirmation by email/SMS if guest provides contact details
 
 ### Stay operations
+
 - [ ] Immediate check-in for walk-ins (create + check in in one action)
 - [ ] Check-in / check-out flow with room status updates (occupied → cleaning)
 - [ ] Extend stay, shorten stay, change room (with rate adjustment)
@@ -455,6 +490,7 @@ Dedicated area (`/front-desk`) for receptionists, separate from the guest-facing
 - [ ] Shift handover notes between receptionists
 
 ### Permissions & logs
+
 - [ ] `receptionist` role can create/edit bookings but not delete or edit past financial records
 - [ ] Log who created/modified each booking (`created_by`, activity log)
 
@@ -465,12 +501,14 @@ Dedicated area (`/front-desk`) for receptionists, separate from the guest-facing
 Staff-only interface (`/pos`), optimized for tablet/touch and fast order entry. Separate layout from the admin dashboard.
 
 ### POS setup
+
 - [ ] Create POS layout: full-screen, large touch targets, minimal navigation
 - [ ] Role-based access: `waiter`, `cashier`, `manager`; PIN login for quick staff switching (optional)
 - [ ] Open/close **shift** with opening float (cashier)
 - [ ] Block sales if no shift is open
 
 ### Order taking
+
 - [ ] Table map/grid with live status (free, occupied, bill requested, reserved)
 - [ ] Menu panel: category tabs, search, item grid with images/prices, unavailable items disabled
 - [ ] Add items to ticket with quantity, notes and modifiers
@@ -482,6 +520,7 @@ Staff-only interface (`/pos`), optimized for tablet/touch and fast order entry. 
 - [ ] Server-side price and total calculation (tax, service charge, discount)
 
 ### Kitchen & bar flow
+
 - [ ] Send to kitchen action generates tickets by station (kitchen/bar)
 - [ ] Kitchen display screen (KDS) with live updates (Laravel Reverb or polling)
 - [ ] Item/order status: new → preparing → ready → served
@@ -490,6 +529,7 @@ Staff-only interface (`/pos`), optimized for tablet/touch and fast order entry. 
 - [ ] Online orders and POS orders appear in the same queue (distinguished by channel)
 
 ### Billing & payment
+
 - [ ] Bill preview and print/share receipt (thermal-friendly 80mm layout)
 - [ ] Payment methods: cash (with change calculation), card terminal, bank transfer, **charge to room**
 - [ ] Split payments (e.g. part cash, part card)
@@ -500,6 +540,7 @@ Staff-only interface (`/pos`), optimized for tablet/touch and fast order entry. 
 - [ ] Auto-free table after payment
 
 ### Cash management & reporting
+
 - [ ] Pay-in / pay-out cash movements with reason
 - [ ] Close shift: expected vs counted cash, variance report
 - [ ] X-report (mid-shift) and Z-report (end of day)
@@ -508,6 +549,7 @@ Staff-only interface (`/pos`), optimized for tablet/touch and fast order entry. 
 - [ ] Export sales to CSV/Excel
 
 ### Extras
+
 - [ ] Offline resilience: queue orders locally if connection drops (optional, advanced)
 - [ ] Low-stock alerts and auto-deduct inventory on sale (optional)
 - [ ] Barcode/QR scanning for table or room (optional)
@@ -517,11 +559,11 @@ Staff-only interface (`/pos`), optimized for tablet/touch and fast order entry. 
 
 ## Phase 8 – Reports & Extras
 
-- [ ] Reports: occupancy, revenue by period, booking sources, restaurant sales, best sellers
-- [ ] Export to CSV/Excel/PDF
-- [ ] Reviews & ratings submission by guests after checkout/order
-- [ ] Promo codes / discounts
-- [ ] Newsletter signup
+- [x] Reports: occupancy, revenue by period, booking sources, restaurant sales, best sellers
+- [ ] Export to CSV/Excel/PDF (CSV done; Excel/PDF pending)
+- [x] Reviews & ratings submission by guests after checkout/order
+- [x] Promo codes / discounts
+- [x] Newsletter signup
 - [ ] Multi-language (optional)
 - [ ] Loyalty points (optional)
 - [ ] SMS/WhatsApp notifications (optional)
@@ -532,6 +574,7 @@ Staff-only interface (`/pos`), optimized for tablet/touch and fast order entry. 
 ## Phase 9 – Quality, Security & Performance
 
 ### Testing
+
 - [ ] Feature tests: auth, booking flow, availability, double-booking prevention
 - [ ] Feature tests: ordering, reservation, payment webhook
 - [ ] Feature tests: receptionist walk-in booking, immediate check-in, folio settlement, concurrent booking of same room
@@ -553,6 +596,7 @@ Staff-only interface (`/pos`), optimized for tablet/touch and fast order entry. 
 - [ ] Optional E2E tests (Playwright) for booking and ordering
 
 ### Security
+
 - [ ] Validate everything with Form Requests; never trust client prices
 - [ ] **Tenant isolation:** global scope on all tenant models, scoped route binding, and policies that check the hotel; review every raw query/`DB::table` call and every `withoutGlobalScopes()` use
 - [ ] Never accept `team_id`/`hotel_id` from the client for tenant writes; take it from the server-side hotel context
@@ -572,6 +616,7 @@ Staff-only interface (`/pos`), optimized for tablet/touch and fast order entry. 
 - [ ] Review mass assignment (`$fillable`) and authorization on every controller
 
 ### Performance
+
 - [ ] Eager load relationships (avoid N+1; use Telescope/Debugbar locally)
 - [ ] Add DB indexes (booking dates, room status, order status, slugs)
 - [ ] Cache menu, room types, settings (cache keys always include the hotel id)

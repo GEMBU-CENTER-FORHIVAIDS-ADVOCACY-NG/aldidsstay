@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import * as bookingsRoute from '@/routes/public/bookings';
+import { review } from '@/routes/public';
 import type { BookingData } from '@/types';
 
 type PaymentOption = {
@@ -52,7 +53,10 @@ export default function BookingConfirmation({
         walletPayment ? String(walletPayment.maxAmount) : '',
     );
     const numericWalletAmount = Number(walletAmount || 0);
-    const remainingAfterWallet = Math.max(0, booking.outstanding - numericWalletAmount);
+    const remainingAfterWallet = Math.max(
+        0,
+        booking.outstanding - numericWalletAmount,
+    );
 
     return (
         <PublicLayout title="Booking received">
@@ -61,18 +65,24 @@ export default function BookingConfirmation({
             <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6 lg:px-8">
                 <div className="text-center">
                     <CheckCircle2 className="mx-auto h-14 w-14 text-green-600" />
-                    <h1 className="mt-4 text-3xl font-bold tracking-tight">Booking received</h1>
+                    <h1 className="mt-4 text-3xl font-bold tracking-tight">
+                        Booking received
+                    </h1>
                     <p className="mt-3 text-muted-foreground">
-                        Thank you. We have emailed the details to you. Your booking is pending
-                        confirmation by {hotel.name}.
+                        Thank you. We have emailed the details to you. Your
+                        booking is pending confirmation by {hotel.name}.
                     </p>
                 </div>
 
                 <div className="mt-10 rounded-xl border bg-card p-6">
                     <div className="flex items-center justify-between border-b pb-4">
                         <div>
-                            <p className="text-xs text-muted-foreground">Booking reference</p>
-                            <p className="text-lg font-bold">{booking.reference}</p>
+                            <p className="text-xs text-muted-foreground">
+                                Booking reference
+                            </p>
+                            <p className="text-lg font-bold">
+                                {booking.reference}
+                            </p>
                         </div>
                         <span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
                             {booking.statusLabel}
@@ -101,6 +111,23 @@ export default function BookingConfirmation({
                             <dt className="text-muted-foreground">Nights</dt>
                             <dd className="font-medium">{booking.nights}</dd>
                         </div>
+                        {booking.discount > 0 ? (
+                            <div>
+                                <dt className="text-muted-foreground">
+                                    Discount
+                                    {booking.promoCode
+                                        ? ` (${booking.promoCode})`
+                                        : ''}
+                                </dt>
+                                <dd className="font-medium text-emerald-600">
+                                    -
+                                    {formatMoney(
+                                        booking.discount,
+                                        hotel.currency,
+                                    )}
+                                </dd>
+                            </div>
+                        ) : null}
                         <div>
                             <dt className="text-muted-foreground">Total</dt>
                             <dd className="font-medium">
@@ -115,23 +142,43 @@ export default function BookingConfirmation({
                         <div className="flex flex-wrap items-start justify-between gap-3">
                             <div>
                                 <p className="flex items-center gap-2 font-medium">
-                                    <Wallet className="h-4 w-4" /> Pay with your wallet
+                                    <Wallet className="h-4 w-4" /> Pay with your
+                                    wallet
                                 </p>
                                 <p className="mt-1 text-sm text-muted-foreground">
                                     Available balance{' '}
-                                    {formatMoney(walletPayment.balance, walletPayment.currency)} ·
-                                    outstanding {formatMoney(booking.outstanding, hotel.currency)}
+                                    {formatMoney(
+                                        walletPayment.balance,
+                                        walletPayment.currency,
+                                    )}{' '}
+                                    · outstanding{' '}
+                                    {formatMoney(
+                                        booking.outstanding,
+                                        hotel.currency,
+                                    )}
                                 </p>
                             </div>
                             <Button variant="link" size="sm" asChild>
-                                <Link href={walletPayment.walletUrl}>Manage wallet</Link>
+                                <Link href={walletPayment.walletUrl}>
+                                    Manage wallet
+                                </Link>
                             </Button>
                         </div>
 
-                        <form action={walletPayment.url} method="post" className="space-y-3">
-                            <input type="hidden" name="_token" value={walletPayment.csrfToken} />
+                        <form
+                            action={walletPayment.url}
+                            method="post"
+                            className="space-y-3"
+                        >
+                            <input
+                                type="hidden"
+                                name="_token"
+                                value={walletPayment.csrfToken}
+                            />
                             <div className="grid gap-2 sm:max-w-sm">
-                                <Label htmlFor="wallet-amount">Amount to pay from wallet</Label>
+                                <Label htmlFor="wallet-amount">
+                                    Amount to pay from wallet
+                                </Label>
                                 <Input
                                     id="wallet-amount"
                                     name="amount"
@@ -140,7 +187,9 @@ export default function BookingConfirmation({
                                     max={walletPayment.maxAmount}
                                     step="0.01"
                                     value={walletAmount}
-                                    onChange={(event) => setWalletAmount(event.target.value)}
+                                    onChange={(event) =>
+                                        setWalletAmount(event.target.value)
+                                    }
                                     required
                                 />
                                 <div className="flex flex-wrap gap-2">
@@ -148,18 +197,31 @@ export default function BookingConfirmation({
                                         type="button"
                                         size="sm"
                                         variant="outline"
-                                        onClick={() => setWalletAmount(String(walletPayment.maxAmount))}
+                                        onClick={() =>
+                                            setWalletAmount(
+                                                String(walletPayment.maxAmount),
+                                            )
+                                        }
                                     >
-                                        Use maximum ({formatMoney(walletPayment.maxAmount, walletPayment.currency)})
+                                        Use maximum (
+                                        {formatMoney(
+                                            walletPayment.maxAmount,
+                                            walletPayment.currency,
+                                        )}
+                                        )
                                     </Button>
                                     {remainingAfterWallet > 0 ? (
                                         <p className="self-center text-xs text-muted-foreground">
-                                            {formatMoney(remainingAfterWallet, hotel.currency)}{' '}
+                                            {formatMoney(
+                                                remainingAfterWallet,
+                                                hotel.currency,
+                                            )}{' '}
                                             will remain after this payment.
                                         </p>
                                     ) : (
                                         <p className="self-center text-xs text-green-600">
-                                            This covers the full outstanding balance.
+                                            This covers the full outstanding
+                                            balance.
                                         </p>
                                     )}
                                 </div>
@@ -167,7 +229,9 @@ export default function BookingConfirmation({
                                 {walletPayment.requiresPin ? (
                                     walletPayment.hasPin ? (
                                         <div className="grid gap-2">
-                                            <Label htmlFor="wallet-pin">Wallet PIN</Label>
+                                            <Label htmlFor="wallet-pin">
+                                                Wallet PIN
+                                            </Label>
                                             <Input
                                                 id="wallet-pin"
                                                 name="pin"
@@ -194,7 +258,10 @@ export default function BookingConfirmation({
                             </div>
                             <Button
                                 type="submit"
-                                disabled={walletPayment.requiresPin && ! walletPayment.hasPin}
+                                disabled={
+                                    walletPayment.requiresPin &&
+                                    !walletPayment.hasPin
+                                }
                             >
                                 Pay from wallet
                             </Button>
@@ -205,16 +272,30 @@ export default function BookingConfirmation({
                 {payment ? (
                     <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-xl border bg-muted/30 p-5 sm:flex-row">
                         <div>
-                            <p className="font-medium">Pay your {payment.type} online</p>
+                            <p className="font-medium">
+                                Pay your {payment.type} online
+                            </p>
                             <p className="text-sm text-muted-foreground">
                                 Secure checkout by {payment.providerLabel} ·{' '}
                                 {formatMoney(payment.amount, payment.currency)}
                             </p>
                         </div>
                         <form action={payment.url} method="post">
-                            <input type="hidden" name="_token" value={payment.csrfToken} />
-                            <input type="hidden" name="provider" value={payment.provider} />
-                            <input type="hidden" name="payment_type" value={payment.type} />
+                            <input
+                                type="hidden"
+                                name="_token"
+                                value={payment.csrfToken}
+                            />
+                            <input
+                                type="hidden"
+                                name="provider"
+                                value={payment.provider}
+                            />
+                            <input
+                                type="hidden"
+                                name="payment_type"
+                                value={payment.type}
+                            />
                             <Button type="submit">Pay now</Button>
                         </form>
                     </div>
@@ -223,7 +304,14 @@ export default function BookingConfirmation({
                 <div className="mt-8 flex flex-wrap justify-center gap-3">
                     {canManage ? (
                         <Button asChild>
-                            <Link href={bookingsRoute.show([hotel.slug, booking.reference]).url}>
+                            <Link
+                                href={
+                                    bookingsRoute.show([
+                                        hotel.slug,
+                                        booking.reference,
+                                    ]).url
+                                }
+                            >
                                 View booking
                             </Link>
                         </Button>
@@ -233,10 +321,20 @@ export default function BookingConfirmation({
                             <Download className="h-4 w-4" /> Print confirmation
                         </Link>
                     </Button>
+                    <Button variant="outline" asChild>
+                        <Link
+                            href={review.url(hotel.slug, {
+                                query: { booking: booking.reference },
+                            })}
+                        >
+                            Leave a review
+                        </Link>
+                    </Button>
                 </div>
 
                 <p className="mt-8 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                    <Mail className="h-4 w-4" /> Keep your reference handy for check-in.
+                    <Mail className="h-4 w-4" /> Keep your reference handy for
+                    check-in.
                 </p>
             </div>
         </PublicLayout>

@@ -16,8 +16,8 @@ class Booking extends Model
     use BelongsToHotel, HasFactory;
 
     protected $fillable = [
-        'team_id', 'reference', 'guest_id', 'user_id', 'room_id', 'check_in',
-        'check_out', 'adults', 'children', 'subtotal', 'discount', 'tax',
+        'team_id', 'reference', 'guest_id', 'user_id', 'room_id', 'offer_id', 'check_in',
+        'check_out', 'adults', 'children', 'subtotal', 'discount', 'promo_code', 'tax',
         'service_charge', 'total', 'deposit_paid', 'status', 'source', 'notes',
         'internal_notes', 'created_by', 'checked_in_at', 'checked_out_at', 'cancelled_at',
         'reminder_sent_at',
@@ -43,6 +43,11 @@ class Booking extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function offer(): BelongsTo
+    {
+        return $this->belongsTo(Offer::class);
+    }
+
     public function charges(): HasMany
     {
         return $this->hasMany(BookingCharge::class);
@@ -56,6 +61,11 @@ class Booking extends Model
     public function payments(): MorphMany
     {
         return $this->morphMany(Payment::class, 'payable');
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
     }
 
     public function nights(): int

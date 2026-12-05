@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Offer;
 use App\Models\RoomType;
 use App\Models\Team;
 use Carbon\CarbonInterface;
@@ -29,13 +30,14 @@ class PriceCalculator
         CarbonInterface $checkIn,
         CarbonInterface $checkOut,
         ?Team $hotel = null,
+        ?Offer $offer = null,
     ): array {
         $hotel ??= currentHotel();
 
         $nights = max(1, $checkIn->diffInDays($checkOut));
         $nightlyRate = (float) $roomType->base_price;
         $subtotal = round($nights * $nightlyRate, 2);
-        $discount = 0.0;
+        $discount = $offer?->discountFor($subtotal) ?? 0.0;
 
         $taxPercent = (float) ($hotel?->tax_percent ?? config('hotel.tax_percent', 0));
         $servicePercent = (float) ($hotel?->service_charge_percent ?? config('hotel.service_charge_percent', 0));

@@ -21,7 +21,13 @@ import * as bookingRoute from '@/routes/public/booking';
 import { rooms as roomsRoute } from '@/routes/public';
 import type { BookingData, PricingQuote } from '@/types';
 
-type RoomOption = { id: number; name: string; slug: string; basePrice: number; capacity: number };
+type RoomOption = {
+    id: number;
+    name: string;
+    slug: string;
+    basePrice: number;
+    capacity: number;
+};
 type RoomChoice = { id: number; number: string; floor: number | null };
 type SelectedType = {
     id: number;
@@ -68,6 +74,7 @@ export default function BookingCreate({
         address: '',
         nationality: '',
         notes: '',
+        promo_code: (usePage().props as any).promo?.code ?? '',
         create_account: false,
         password: '',
         password_confirmation: '',
@@ -75,12 +82,16 @@ export default function BookingCreate({
 
     const updateSearch = (event: FormEvent) => {
         event.preventDefault();
-        router.get(bookingRoute.create(hotel.slug).url, {
-            check_in: search.check_in || undefined,
-            check_out: search.check_out || undefined,
-            capacity: search.capacity || undefined,
-            room: search.room || undefined,
-        }, { preserveState: true, preserveScroll: true });
+        router.get(
+            bookingRoute.create(hotel.slug).url,
+            {
+                check_in: search.check_in || undefined,
+                check_out: search.check_out || undefined,
+                capacity: search.capacity || undefined,
+                room: search.room || undefined,
+            },
+            { preserveState: true, preserveScroll: true },
+        );
     };
 
     const submit = (event: FormEvent) => {
@@ -97,7 +108,10 @@ export default function BookingCreate({
         type = 'text',
     ) => (
         <div className="space-y-1.5">
-            <Label htmlFor={name}>{label}{!user ? ' *' : ''}</Label>
+            <Label htmlFor={name}>
+                {label}
+                {!user ? ' *' : ''}
+            </Label>
             <Input
                 id={name}
                 type={type}
@@ -128,7 +142,10 @@ export default function BookingCreate({
                     description="Choose your dates and room, then tell us who is staying. You will receive a confirmation by email."
                 />
 
-                <form onSubmit={updateSearch} className="mt-10 rounded-xl border bg-card p-5">
+                <form
+                    onSubmit={updateSearch}
+                    className="mt-10 rounded-xl border bg-card p-5"
+                >
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <div className="space-y-1.5">
                             <Label htmlFor="check_in">Check in</Label>
@@ -138,7 +155,10 @@ export default function BookingCreate({
                                 min={new Date().toISOString().slice(0, 10)}
                                 value={search.check_in}
                                 onChange={(event) =>
-                                    setSearch({ ...search, check_in: event.target.value })
+                                    setSearch({
+                                        ...search,
+                                        check_in: event.target.value,
+                                    })
                                 }
                             />
                         </div>
@@ -150,7 +170,10 @@ export default function BookingCreate({
                                 min={search.check_in || undefined}
                                 value={search.check_out}
                                 onChange={(event) =>
-                                    setSearch({ ...search, check_out: event.target.value })
+                                    setSearch({
+                                        ...search,
+                                        check_out: event.target.value,
+                                    })
                                 }
                             />
                         </div>
@@ -158,14 +181,19 @@ export default function BookingCreate({
                             <Label htmlFor="capacity">Guests</Label>
                             <Select
                                 value={search.capacity}
-                                onValueChange={(value) => setSearch({ ...search, capacity: value })}
+                                onValueChange={(value) =>
+                                    setSearch({ ...search, capacity: value })
+                                }
                             >
                                 <SelectTrigger id="capacity">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {[1, 2, 3, 4, 5, 6].map((count) => (
-                                        <SelectItem key={count} value={String(count)}>
+                                        <SelectItem
+                                            key={count}
+                                            value={String(count)}
+                                        >
                                             {count}
                                         </SelectItem>
                                     ))}
@@ -176,14 +204,19 @@ export default function BookingCreate({
                             <Label htmlFor="room_type">Room type</Label>
                             <Select
                                 value={search.room || undefined}
-                                onValueChange={(value) => setSearch({ ...search, room: value })}
+                                onValueChange={(value) =>
+                                    setSearch({ ...search, room: value })
+                                }
                             >
                                 <SelectTrigger id="room_type">
                                     <SelectValue placeholder="Any room" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {roomTypes.map((roomType) => (
-                                        <SelectItem key={roomType.id} value={roomType.slug}>
+                                        <SelectItem
+                                            key={roomType.id}
+                                            value={roomType.slug}
+                                        >
                                             {roomType.name}
                                         </SelectItem>
                                     ))}
@@ -201,14 +234,16 @@ export default function BookingCreate({
                         {rooms.length ? (
                             <section className="rounded-xl border bg-card p-6">
                                 <h2 className="flex items-center gap-2 text-lg font-semibold">
-                                    <CalendarDays className="h-5 w-5 text-primary" /> 1. Choose a room
+                                    <CalendarDays className="h-5 w-5 text-primary" />{' '}
+                                    1. Choose a room
                                 </h2>
                                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                                     {rooms.map((room) => (
                                         <label
                                             key={room.id}
                                             className={`flex cursor-pointer items-center justify-between rounded-lg border p-4 text-sm ${
-                                                form.data.room_id === String(room.id)
+                                                form.data.room_id ===
+                                                String(room.id)
                                                     ? 'border-primary bg-primary/5'
                                                     : ''
                                             }`}
@@ -218,22 +253,37 @@ export default function BookingCreate({
                                                     type="radio"
                                                     name="room_id"
                                                     value={room.id}
-                                                    checked={form.data.room_id === String(room.id)}
-                                                    onChange={() => form.setData('room_id', String(room.id))}
+                                                    checked={
+                                                        form.data.room_id ===
+                                                        String(room.id)
+                                                    }
+                                                    onChange={() =>
+                                                        form.setData(
+                                                            'room_id',
+                                                            String(room.id),
+                                                        )
+                                                    }
                                                 />
                                                 Room {room.number}
-                                                {room.floor ? ` · Floor ${room.floor}` : ''}
+                                                {room.floor
+                                                    ? ` · Floor ${room.floor}`
+                                                    : ''}
                                             </span>
                                             {selectedRoomType ? (
                                                 <span className="text-muted-foreground">
-                                                    {formatMoney(selectedRoomType.basePrice, currency)}
+                                                    {formatMoney(
+                                                        selectedRoomType.basePrice,
+                                                        currency,
+                                                    )}
                                                 </span>
                                             ) : null}
                                         </label>
                                     ))}
                                 </div>
                                 {form.errors.room_id ? (
-                                    <p className="mt-2 text-sm text-destructive">{form.errors.room_id}</p>
+                                    <p className="mt-2 text-sm text-destructive">
+                                        {form.errors.room_id}
+                                    </p>
                                 ) : null}
                             </section>
                         ) : (
@@ -245,7 +295,8 @@ export default function BookingCreate({
 
                         <section className="rounded-xl border bg-card p-6">
                             <h2 className="flex items-center gap-2 text-lg font-semibold">
-                                <Users className="h-5 w-5 text-primary" /> 2. Guest details
+                                <Users className="h-5 w-5 text-primary" /> 2.
+                                Guest details
                             </h2>
                             <div className="mt-5 grid gap-5 sm:grid-cols-2">
                                 {textField('full_name', 'Full name')}
@@ -257,7 +308,12 @@ export default function BookingCreate({
                                     <Input
                                         id="address"
                                         value={form.data.address}
-                                        onChange={(event) => form.setData('address', event.target.value)}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'address',
+                                                event.target.value,
+                                            )
+                                        }
                                     />
                                 </div>
                                 <div className="space-y-1.5">
@@ -268,10 +324,17 @@ export default function BookingCreate({
                                         min="1"
                                         max="20"
                                         value={form.data.adults}
-                                        onChange={(event) => form.setData('adults', event.target.value)}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'adults',
+                                                event.target.value,
+                                            )
+                                        }
                                     />
                                     {form.errors.adults ? (
-                                        <p className="text-sm text-destructive">{form.errors.adults}</p>
+                                        <p className="text-sm text-destructive">
+                                            {form.errors.adults}
+                                        </p>
                                     ) : null}
                                 </div>
                                 <div className="space-y-1.5">
@@ -282,16 +345,49 @@ export default function BookingCreate({
                                         min="0"
                                         max="10"
                                         value={form.data.children}
-                                        onChange={(event) => form.setData('children', event.target.value)}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'children',
+                                                event.target.value,
+                                            )
+                                        }
                                     />
                                 </div>
                                 <div className="space-y-1.5 sm:col-span-2">
-                                    <Label htmlFor="notes">Special requests</Label>
+                                    <Label htmlFor="promo_code">
+                                        Promo code
+                                    </Label>
+                                    <Input
+                                        id="promo_code"
+                                        value={form.data.promo_code}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'promo_code',
+                                                event.target.value.toUpperCase(),
+                                            )
+                                        }
+                                        placeholder="Optional"
+                                    />
+                                    {form.errors.promo_code ? (
+                                        <p className="text-sm text-destructive">
+                                            {form.errors.promo_code}
+                                        </p>
+                                    ) : null}
+                                </div>
+                                <div className="space-y-1.5 sm:col-span-2">
+                                    <Label htmlFor="notes">
+                                        Special requests
+                                    </Label>
                                     <Textarea
                                         id="notes"
                                         rows={3}
                                         value={form.data.notes}
-                                        onChange={(event) => form.setData('notes', event.target.value)}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'notes',
+                                                event.target.value,
+                                            )
+                                        }
                                     />
                                 </div>
                             </div>
@@ -303,21 +399,30 @@ export default function BookingCreate({
                                             id="create_account"
                                             checked={form.data.create_account}
                                             onCheckedChange={(checked) =>
-                                                form.setData('create_account', checked === true)
+                                                form.setData(
+                                                    'create_account',
+                                                    checked === true,
+                                                )
                                             }
                                         />
-                                        Create an account to track this booking and fund a wallet
+                                        Create an account to track this booking
+                                        and fund a wallet
                                     </label>
                                     {form.data.create_account ? (
                                         <div className="grid gap-4 sm:grid-cols-2">
                                             <div className="space-y-1.5">
-                                                <Label htmlFor="password">Password</Label>
+                                                <Label htmlFor="password">
+                                                    Password
+                                                </Label>
                                                 <Input
                                                     id="password"
                                                     type="password"
                                                     value={form.data.password}
                                                     onChange={(event) =>
-                                                        form.setData('password', event.target.value)
+                                                        form.setData(
+                                                            'password',
+                                                            event.target.value,
+                                                        )
                                                     }
                                                 />
                                                 {form.errors.password ? (
@@ -327,13 +432,21 @@ export default function BookingCreate({
                                                 ) : null}
                                             </div>
                                             <div className="space-y-1.5">
-                                                <Label htmlFor="password_confirmation">Confirm password</Label>
+                                                <Label htmlFor="password_confirmation">
+                                                    Confirm password
+                                                </Label>
                                                 <Input
                                                     id="password_confirmation"
                                                     type="password"
-                                                    value={form.data.password_confirmation}
+                                                    value={
+                                                        form.data
+                                                            .password_confirmation
+                                                    }
                                                     onChange={(event) =>
-                                                        form.setData('password_confirmation', event.target.value)
+                                                        form.setData(
+                                                            'password_confirmation',
+                                                            event.target.value,
+                                                        )
                                                     }
                                                 />
                                             </div>
@@ -343,7 +456,11 @@ export default function BookingCreate({
                             ) : null}
                         </section>
 
-                        <Button type="submit" size="lg" disabled={form.processing || !rooms.length}>
+                        <Button
+                            type="submit"
+                            size="lg"
+                            disabled={form.processing || !rooms.length}
+                        >
                             Request booking
                         </Button>
                     </form>
@@ -354,26 +471,69 @@ export default function BookingCreate({
                             <div className="mt-4 space-y-3 text-sm">
                                 <div className="flex justify-between">
                                     <span className="text-muted-foreground">
-                                        {formatMoney(pricing.nightly_rate, currency)} × {pricing.nights}{' '}
-                                        {pricing.nights === 1 ? 'night' : 'nights'}
+                                        {formatMoney(
+                                            pricing.nightly_rate,
+                                            currency,
+                                        )}{' '}
+                                        × {pricing.nights}{' '}
+                                        {pricing.nights === 1
+                                            ? 'night'
+                                            : 'nights'}
                                     </span>
-                                    <span>{formatMoney(pricing.subtotal, currency)}</span>
+                                    <span>
+                                        {formatMoney(
+                                            pricing.subtotal,
+                                            currency,
+                                        )}
+                                    </span>
+                                </div>
+                                {pricing.discount > 0 ? (
+                                    <div className="flex justify-between text-emerald-600">
+                                        <span>
+                                            Discount
+                                            {(usePage().props as any).promo
+                                                ?.code
+                                                ? ` (${(usePage().props as any).promo.code})`
+                                                : ''}
+                                        </span>
+                                        <span>
+                                            -
+                                            {formatMoney(
+                                                pricing.discount,
+                                                currency,
+                                            )}
+                                        </span>
+                                    </div>
+                                ) : null}
+                                <div className="flex justify-between">
+                                    <span className="text-muted-foreground">
+                                        Tax
+                                    </span>
+                                    <span>
+                                        {formatMoney(pricing.tax, currency)}
+                                    </span>
                                 </div>
                                 <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Tax</span>
-                                    <span>{formatMoney(pricing.tax, currency)}</span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">Service charge</span>
-                                    <span>{formatMoney(pricing.service_charge, currency)}</span>
+                                    <span className="text-muted-foreground">
+                                        Service charge
+                                    </span>
+                                    <span>
+                                        {formatMoney(
+                                            pricing.service_charge,
+                                            currency,
+                                        )}
+                                    </span>
                                 </div>
                                 <div className="flex justify-between border-t pt-3 text-base font-semibold">
                                     <span>Total</span>
-                                    <span>{formatMoney(pricing.total, currency)}</span>
+                                    <span>
+                                        {formatMoney(pricing.total, currency)}
+                                    </span>
                                 </div>
                                 <p className="flex items-start gap-2 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
                                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                                    Your room is not charged yet. Our team will confirm your booking.
+                                    Your room is not charged yet. Our team will
+                                    confirm your booking.
                                 </p>
                             </div>
                         ) : (

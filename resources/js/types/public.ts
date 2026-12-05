@@ -97,6 +97,7 @@ export type BookingData = {
     tax: number;
     serviceCharge: number;
     discount: number;
+    promoCode?: string | null;
     total: number;
     outstanding: number;
     notes: string | null;

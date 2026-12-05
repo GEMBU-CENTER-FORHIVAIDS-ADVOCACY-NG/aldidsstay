@@ -2,11 +2,15 @@ import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import PendingInvitationsModal from '@/components/pending-invitations-modal';
+import { StatCard } from '@/components/stat-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
 import { dashboard } from '@/routes';
-import { index as bookingsIndex, show as bookingShow } from '@/routes/admin/bookings';
+import {
+    index as bookingsIndex,
+    show as bookingShow,
+} from '@/routes/admin/bookings';
 import type { DashboardInvitation } from '@/types';
 
 type MetricProps = {
@@ -53,8 +57,14 @@ export default function Dashboard({
     const slug = useCurrentTeamSlug();
 
     const cards = [
-        { label: "Today's check-ins", value: String(metrics?.todayCheckIns ?? 0) },
-        { label: "Today's check-outs", value: String(metrics?.todayCheckOuts ?? 0) },
+        {
+            label: "Today's check-ins",
+            value: String(metrics?.todayCheckIns ?? 0),
+        },
+        {
+            label: "Today's check-outs",
+            value: String(metrics?.todayCheckOuts ?? 0),
+        },
         {
             label: 'Occupancy',
             value: `${metrics?.occupancyPercent ?? 0}%`,
@@ -80,30 +90,30 @@ export default function Dashboard({
                     />
                     {slug && (
                         <Button asChild variant="outline">
-                            <Link href={bookingsIndex.url(slug)}>View bookings</Link>
+                            <Link href={bookingsIndex.url(slug)}>
+                                View bookings
+                            </Link>
                         </Button>
                     )}
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
                     {cards.map((card) => (
-                        <div
+                        <StatCard
                             key={card.label}
-                            className="rounded-xl border border-sidebar-border/70 bg-background p-4 dark:border-sidebar-border"
-                        >
-                            <p className="text-sm text-muted-foreground">{card.label}</p>
-                            <p className="mt-2 text-2xl font-semibold">{card.value}</p>
-                            {card.hint ? (
-                                <p className="text-xs text-muted-foreground">{card.hint}</p>
-                            ) : null}
-                        </div>
+                            label={card.label}
+                            value={card.value}
+                            hint={card.hint}
+                        />
                     ))}
                 </div>
 
-                <div className="rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                    <div className="flex items-center justify-between border-b px-4 py-3">
+                <div className="theme-table-wrap">
+                    <div className="flex items-center justify-between border-b border-border/70 bg-secondary/40 px-4 py-3">
                         <div>
-                            <h2 className="font-medium">Upcoming reservations</h2>
+                            <h2 className="font-semibold">
+                                Upcoming reservations
+                            </h2>
                             <p className="text-sm text-muted-foreground">
                                 Pending and confirmed arrivals.
                             </p>
@@ -111,14 +121,14 @@ export default function Dashboard({
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
-                            <thead className="bg-muted/50 text-left">
+                            <thead className="text-left">
                                 <tr>
-                                    <th className="px-4 py-3 font-medium">Reference</th>
-                                    <th className="px-4 py-3 font-medium">Guest</th>
-                                    <th className="px-4 py-3 font-medium">Room</th>
-                                    <th className="px-4 py-3 font-medium">Check-in</th>
-                                    <th className="px-4 py-3 font-medium">Status</th>
-                                    <th className="px-4 py-3 text-right font-medium">Action</th>
+                                    <th>Reference</th>
+                                    <th>Guest</th>
+                                    <th>Room</th>
+                                    <th>Check-in</th>
+                                    <th>Status</th>
+                                    <th className="text-right">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -133,11 +143,16 @@ export default function Dashboard({
                                     </tr>
                                 ) : (
                                     upcomingReservations.map((booking) => (
-                                        <tr key={booking.id} className="border-t">
+                                        <tr
+                                            key={booking.id}
+                                            className="border-t"
+                                        >
                                             <td className="px-4 py-3 font-medium">
                                                 {booking.reference}
                                             </td>
-                                            <td className="px-4 py-3">{booking.guestName}</td>
+                                            <td className="px-4 py-3">
+                                                {booking.guestName}
+                                            </td>
                                             <td className="px-4 py-3 text-muted-foreground">
                                                 {booking.room ?? '—'}
                                             </td>
@@ -151,8 +166,19 @@ export default function Dashboard({
                                             </td>
                                             <td className="px-4 py-3 text-right">
                                                 {slug ? (
-                                                    <Button asChild size="sm" variant="outline">
-                                                        <Link href={bookingShow.url([slug, booking.id])}>
+                                                    <Button
+                                                        asChild
+                                                        size="sm"
+                                                        variant="outline"
+                                                    >
+                                                        <Link
+                                                            href={bookingShow.url(
+                                                                [
+                                                                    slug,
+                                                                    booking.id,
+                                                                ],
+                                                            )}
+                                                        >
                                                             View
                                                         </Link>
                                                     </Button>

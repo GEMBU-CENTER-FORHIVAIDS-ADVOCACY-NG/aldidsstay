@@ -72,14 +72,14 @@ notification; the hourly schedule expires stale pending bookings.
 Roles live on the hotel membership, so the same user can be a manager in one
 hotel and a waiter in another.
 
-| Role | Key capabilities |
-| --- | --- |
-| Owner | Everything, including billing keys, transfer and hotel deletion |
-| Manager | Staff management, bookings, orders, shifts, reports, settings |
-| Receptionist | Bookings, check-in/out, folio, payments, reports |
-| Cashier | Payments, POS shifts, reports |
-| Waiter | Take orders |
-| Kitchen | Prepare orders |
+| Role         | Key capabilities                                                |
+| ------------ | --------------------------------------------------------------- |
+| Owner        | Everything, including billing keys, transfer and hotel deletion |
+| Manager      | Staff management, bookings, orders, shifts, reports, settings   |
+| Receptionist | Bookings, check-in/out, folio, payments, reports                |
+| Cashier      | Payments, POS shifts, reports                                   |
+| Waiter       | Take orders                                                     |
+| Kitchen      | Prepare orders                                                  |
 
 Guests are ordinary users who are **not** team members. A booking never grants
 staff access. Guest profiles live in `guests` with a nullable `user_id`, so a

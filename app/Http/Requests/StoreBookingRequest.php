@@ -34,6 +34,7 @@ class StoreBookingRequest extends FormRequest
             'address' => ['nullable', 'string', 'max:255'],
             'nationality' => ['nullable', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'promo_code' => ['nullable', 'string', 'max:50'],
             'create_account' => ['nullable', 'boolean'],
             'password' => [
                 Rule::requiredIf(fn () => $this->boolean('create_account') && ! $this->user()),

@@ -14,6 +14,7 @@ use App\Exceptions\WalletException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreBookingRequest;
 use App\Models\Booking;
+use App\Models\Offer;
 use App\Models\Payment;
 use App\Models\Room;
 use App\Models\RoomType;
@@ -87,7 +88,9 @@ class BookingController extends Controller
             : null;
 
         $rooms = $selected ? $this->availability->roomsFor($selected, $checkIn, $checkOut) : collect();
-        $pricing = $selected ? $this->prices->calculate($selected, $checkIn, $checkOut, $hotel) : null;
+        $promoCode = $request->string('promo_code')->trim()->toString();
+        $offer = $this->resolvePublicOffer($hotel, $promoCode);
+        $pricing = $selected ? $this->prices->calculate($selected, $checkIn, $checkOut, $hotel, $offer) : null;
 
         return Inertia::render('public/booking/create', [
             'roomTypes' => $roomTypes->map(fn (RoomType $type) => [
@@ -114,6 +117,12 @@ class BookingController extends Controller
                 'check_in' => $checkIn->toDateString(),
                 'check_out' => $checkOut->toDateString(),
                 'capacity' => $capacity,
+            ],
+            'promo' => [
+                'code' => $promoCode !== '' ? $promoCode : null,
+                'valid' => $offer !== null,
+                'title' => $offer?->title,
+                'discount' => $pricing['discount'] ?? 0,
             ],
             'currency' => $hotel->currency,
         ]);
@@ -161,6 +170,7 @@ class BookingController extends Controller
             createdBy: $request->user(),
             source: BookingSource::Online,
             status: BookingStatus::Pending,
+            promoCode: $request->string('promo_code')->toString() ?: null,
         );
 
         $guestEmail = $request->string('email')->toString() ?: $user?->email;
@@ -441,10 +451,25 @@ class BookingController extends Controller
             'tax' => (float) $booking->tax,
             'serviceCharge' => (float) $booking->service_charge,
             'discount' => (float) $booking->discount,
+            'promoCode' => $booking->promo_code,
             'total' => (float) $booking->total,
             'outstanding' => $booking->outstandingAmount(),
             'notes' => $booking->notes,
             'createdAt' => $booking->created_at?->toDayDateTimeString(),
         ];
+    }
+
+    private function resolvePublicOffer(Team $hotel, string $promoCode): ?Offer
+    {
+        if ($promoCode === '') {
+            return null;
+        }
+
+        $offer = Offer::query()
+            ->where('team_id', $hotel->id)
+            ->whereRaw('LOWER(code) = ?', [strtolower($promoCode)])
+            ->first();
+
+        return $offer?->isActiveNow() ? $offer : null;
     }
 }

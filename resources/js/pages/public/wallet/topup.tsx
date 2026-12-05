@@ -34,11 +34,19 @@ function bonusFor(amount: number, rules: WalletRules): number {
             return best;
         }
 
-        return Math.max(best, rule.percent !== null ? (value * rule.percent) / 100 : rule.bonus);
+        return Math.max(
+            best,
+            rule.percent !== null ? (value * rule.percent) / 100 : rule.bonus,
+        );
     }, 0);
 }
 
-export default function WalletTopup({ hotelSlug, wallet, providers, rules }: Props) {
+export default function WalletTopup({
+    hotelSlug,
+    wallet,
+    providers,
+    rules,
+}: Props) {
     const [amount, setAmount] = useState<string>('');
     const numericAmount = Number(amount);
     const bonus = bonusFor(numericAmount, rules);
@@ -68,18 +76,22 @@ export default function WalletTopup({ hotelSlug, wallet, providers, rules }: Pro
                 />
 
                 <div className="mt-8 rounded-xl border bg-card p-6">
-                    <p className="text-sm text-muted-foreground">Current balance</p>
+                    <p className="text-sm text-muted-foreground">
+                        Current balance
+                    </p>
                     <p className="mt-1 text-3xl font-bold">
                         {money(wallet.balance, wallet.currency)}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                        Maximum balance {money(rules.maxBalance, wallet.currency)}
+                        Maximum balance{' '}
+                        {money(rules.maxBalance, wallet.currency)}
                     </p>
                 </div>
 
                 {providers.length === 0 ? (
                     <div className="mt-6 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
-                        Online funding is not available at this hotel yet. Please contact the front desk.
+                        Online funding is not available at this hotel yet.
+                        Please contact the front desk.
                     </div>
                 ) : (
                     <Form
@@ -95,8 +107,14 @@ export default function WalletTopup({ hotelSlug, wallet, providers, rules }: Pro
                                                 key={value}
                                                 type="button"
                                                 size="sm"
-                                                variant={numericAmount === value ? 'default' : 'outline'}
-                                                onClick={() => setAmount(String(value))}
+                                                variant={
+                                                    numericAmount === value
+                                                        ? 'default'
+                                                        : 'outline'
+                                                }
+                                                onClick={() =>
+                                                    setAmount(String(value))
+                                                }
                                             >
                                                 {money(value, wallet.currency)}
                                             </Button>
@@ -111,12 +129,15 @@ export default function WalletTopup({ hotelSlug, wallet, providers, rules }: Pro
                                         max={rules.maxTopup}
                                         step="0.01"
                                         value={amount}
-                                        onChange={(event) => setAmount(event.target.value)}
+                                        onChange={(event) =>
+                                            setAmount(event.target.value)
+                                        }
                                         placeholder="Enter amount"
                                         required
                                     />
                                     <p className="text-xs text-muted-foreground">
-                                        {money(rules.minTopup, wallet.currency)} –{' '}
+                                        {money(rules.minTopup, wallet.currency)}{' '}
+                                        –{' '}
                                         {money(rules.maxTopup, wallet.currency)}
                                     </p>
                                     <InputError message={errors.amount} />
@@ -124,12 +145,15 @@ export default function WalletTopup({ hotelSlug, wallet, providers, rules }: Pro
 
                                 {bonus > 0 ? (
                                     <p className="rounded-lg bg-green-500/10 p-3 text-sm text-green-700 dark:text-green-300">
-                                        You will receive {money(bonus, wallet.currency)} bonus.
+                                        You will receive{' '}
+                                        {money(bonus, wallet.currency)} bonus.
                                     </p>
                                 ) : null}
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="provider">Payment method</Label>
+                                    <Label htmlFor="provider">
+                                        Payment method
+                                    </Label>
                                     <select
                                         id="provider"
                                         name="provider"
@@ -138,7 +162,10 @@ export default function WalletTopup({ hotelSlug, wallet, providers, rules }: Pro
                                         required
                                     >
                                         {providers.map((provider) => (
-                                            <option key={provider.value} value={provider.value}>
+                                            <option
+                                                key={provider.value}
+                                                value={provider.value}
+                                            >
                                                 {provider.label}
                                             </option>
                                         ))}
@@ -148,7 +175,9 @@ export default function WalletTopup({ hotelSlug, wallet, providers, rules }: Pro
                                 </div>
 
                                 <Button type="submit" disabled={processing}>
-                                    {processing ? 'Redirecting…' : `Fund ${money(numericAmount || 0, wallet.currency)}`}
+                                    {processing
+                                        ? 'Redirecting…'
+                                        : `Fund ${money(numericAmount || 0, wallet.currency)}`}
                                 </Button>
                             </>
                         )}

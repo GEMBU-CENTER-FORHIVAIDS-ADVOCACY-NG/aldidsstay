@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { Menu as MenuIcon, Star, X } from 'lucide-react';
 import { useState, type PropsWithChildren } from 'react';
 import { dashboard } from '@/routes';
@@ -31,6 +31,10 @@ export default function PublicLayout({ children, title, description }: Props) {
 
     const fullTitle = title ? `${title} | ${hotel.name}` : hotel.seoTitle;
 
+    const canonical =
+        typeof window !== 'undefined' ? window.location.href : undefined;
+    const ogImage = hotel.coverUrl ?? hotel.logoUrl ?? undefined;
+
     return (
         <>
             <Head title={fullTitle}>
@@ -43,12 +47,20 @@ export default function PublicLayout({ children, title, description }: Props) {
                     property="og:description"
                     content={description ?? hotel.seoDescription ?? ''}
                 />
+                <meta property="og:type" content="website" />
+                {ogImage ? (
+                    <meta property="og:image" content={ogImage} />
+                ) : null}
+                {canonical ? <link rel="canonical" href={canonical} /> : null}
             </Head>
 
             <div className="flex min-h-screen flex-col bg-background text-foreground">
                 <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
                     <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-                        <Link href={publicRoutes.home(slug)} className="flex items-center gap-3">
+                        <Link
+                            href={publicRoutes.home(slug)}
+                            className="flex items-center gap-3"
+                        >
                             {hotel.logoUrl ? (
                                 <img
                                     src={hotel.logoUrl}
@@ -57,12 +69,20 @@ export default function PublicLayout({ children, title, description }: Props) {
                                 />
                             ) : null}
                             <div className="leading-tight">
-                                <span className="block font-bold tracking-tight">{hotel.name}</span>
+                                <span className="block font-bold tracking-tight">
+                                    {hotel.name}
+                                </span>
                                 {hotel.starRating ? (
                                     <span className="flex items-center gap-0.5 text-xs text-amber-500">
-                                        {Array.from({ length: hotel.starRating }, (_, i) => (
-                                            <Star key={i} className="h-2.5 w-2.5 fill-current" />
-                                        ))}
+                                        {Array.from(
+                                            { length: hotel.starRating },
+                                            (_, i) => (
+                                                <Star
+                                                    key={i}
+                                                    className="h-2.5 w-2.5 fill-current"
+                                                />
+                                            ),
+                                        )}
                                     </span>
                                 ) : null}
                             </div>
@@ -109,7 +129,11 @@ export default function PublicLayout({ children, title, description }: Props) {
                                 className="rounded-md border p-2 lg:hidden"
                                 onClick={() => setOpen((value) => !value)}
                             >
-                                {open ? <X className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
+                                {open ? (
+                                    <X className="h-5 w-5" />
+                                ) : (
+                                    <MenuIcon className="h-5 w-5" />
+                                )}
                             </button>
                         </div>
                     </div>
@@ -163,27 +187,41 @@ export default function PublicLayout({ children, title, description }: Props) {
                             ) : null}
                         </div>
                         <div className="text-sm text-muted-foreground">
-                            <p className="font-medium text-foreground">Visit us</p>
-                            {[hotel.address, hotel.city, hotel.state, hotel.country]
+                            <p className="font-medium text-foreground">
+                                Visit us
+                            </p>
+                            {[
+                                hotel.address,
+                                hotel.city,
+                                hotel.state,
+                                hotel.country,
+                            ]
                                 .filter(Boolean)
                                 .map((part) => (
                                     <p key={part}>{part}</p>
                                 ))}
                         </div>
                         <div className="text-sm text-muted-foreground">
-                            <p className="font-medium text-foreground">Contact</p>
+                            <p className="font-medium text-foreground">
+                                Contact
+                            </p>
                             {hotel.phone ? <p>{hotel.phone}</p> : null}
                             {hotel.email ? <p>{hotel.email}</p> : null}
                             <p className="mt-2">
-                                Check-in {hotel.checkInTime} · Check-out {hotel.checkOutTime}
+                                Check-in {hotel.checkInTime} · Check-out{' '}
+                                {hotel.checkOutTime}
                             </p>
                         </div>
                     </div>
                     <div className="flex flex-col items-center gap-3 border-t py-6 text-center text-xs text-muted-foreground sm:flex-row sm:justify-between sm:px-8">
                         <span>
-                            © {new Date().getFullYear()} {hotel.name}. All rights reserved.
+                            © {new Date().getFullYear()} {hotel.name}. All
+                            rights reserved.
                         </span>
-                        <nav className="flex flex-wrap items-center gap-4" aria-label="Legal">
+                        <nav
+                            className="flex flex-wrap items-center gap-4"
+                            aria-label="Legal"
+                        >
                             <Link
                                 href={publicRoutes.terms(slug)}
                                 className="hover:text-foreground hover:underline"
@@ -209,6 +247,45 @@ export default function PublicLayout({ children, title, description }: Props) {
                                 Contact
                             </Link>
                         </nav>
+                        <div className="mt-8 rounded-lg border bg-background p-4 sm:max-w-sm">
+                            <p className="text-sm font-medium">Newsletter</p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                Get offers and updates from {hotel.name}.
+                            </p>
+                            <Form
+                                method="post"
+                                action={`/h/${slug}/newsletter`}
+                                className="mt-3 flex gap-2"
+                            >
+                                {({ processing }) => (
+                                    <>
+                                        <input
+                                            type="email"
+                                            name="email"
+                                            required
+                                            placeholder="you@example.com"
+                                            className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                        />
+                                        <button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50"
+                                        >
+                                            Join
+                                        </button>
+                                    </>
+                                )}
+                            </Form>
+                            {(
+                                usePage().props.flash as
+                                    | { status?: string }
+                                    | undefined
+                            )?.status === 'newsletter-subscribed' && (
+                                <p className="mt-2 text-xs text-emerald-600">
+                                    Subscribed. Thank you.
+                                </p>
+                            )}
+                        </div>
                     </div>
                 </footer>
             </div>

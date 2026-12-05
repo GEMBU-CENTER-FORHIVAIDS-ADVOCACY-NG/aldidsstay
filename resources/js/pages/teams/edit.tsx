@@ -123,7 +123,9 @@ export default function TeamEdit({
                                                     defaultValue={team.name}
                                                     required
                                                 />
-                                                <InputError message={errors.name} />
+                                                <InputError
+                                                    message={errors.name}
+                                                />
                                             </div>
 
                                             <div className="grid gap-2">
@@ -134,9 +136,13 @@ export default function TeamEdit({
                                                     id="email"
                                                     name="email"
                                                     type="email"
-                                                    defaultValue={team.email ?? ''}
+                                                    defaultValue={
+                                                        team.email ?? ''
+                                                    }
                                                 />
-                                                <InputError message={errors.email} />
+                                                <InputError
+                                                    message={errors.email}
+                                                />
                                             </div>
 
                                             <div className="grid gap-2 md:col-span-2">
@@ -150,7 +156,9 @@ export default function TeamEdit({
                                                         team.description ?? ''
                                                     }
                                                 />
-                                                <InputError message={errors.description} />
+                                                <InputError
+                                                    message={errors.description}
+                                                />
                                             </div>
 
                                             <div className="grid gap-2 md:col-span-2">
@@ -160,19 +168,29 @@ export default function TeamEdit({
                                                 <Input
                                                     id="address"
                                                     name="address"
-                                                    defaultValue={team.address ?? ''}
+                                                    defaultValue={
+                                                        team.address ?? ''
+                                                    }
                                                 />
-                                                <InputError message={errors.address} />
+                                                <InputError
+                                                    message={errors.address}
+                                                />
                                             </div>
 
                                             <div className="grid gap-2">
-                                                <Label htmlFor="city">City</Label>
+                                                <Label htmlFor="city">
+                                                    City
+                                                </Label>
                                                 <Input
                                                     id="city"
                                                     name="city"
-                                                    defaultValue={team.city ?? ''}
+                                                    defaultValue={
+                                                        team.city ?? ''
+                                                    }
                                                 />
-                                                <InputError message={errors.city} />
+                                                <InputError
+                                                    message={errors.city}
+                                                />
                                             </div>
 
                                             <div className="grid gap-2">
@@ -182,9 +200,13 @@ export default function TeamEdit({
                                                 <Input
                                                     id="state"
                                                     name="state"
-                                                    defaultValue={team.state ?? ''}
+                                                    defaultValue={
+                                                        team.state ?? ''
+                                                    }
                                                 />
-                                                <InputError message={errors.state} />
+                                                <InputError
+                                                    message={errors.state}
+                                                />
                                             </div>
 
                                             <div className="grid gap-2">
@@ -194,19 +216,29 @@ export default function TeamEdit({
                                                 <Input
                                                     id="country"
                                                     name="country"
-                                                    defaultValue={team.country ?? ''}
+                                                    defaultValue={
+                                                        team.country ?? ''
+                                                    }
                                                 />
-                                                <InputError message={errors.country} />
+                                                <InputError
+                                                    message={errors.country}
+                                                />
                                             </div>
 
                                             <div className="grid gap-2">
-                                                <Label htmlFor="phone">Phone</Label>
+                                                <Label htmlFor="phone">
+                                                    Phone
+                                                </Label>
                                                 <Input
                                                     id="phone"
                                                     name="phone"
-                                                    defaultValue={team.phone ?? ''}
+                                                    defaultValue={
+                                                        team.phone ?? ''
+                                                    }
                                                 />
-                                                <InputError message={errors.phone} />
+                                                <InputError
+                                                    message={errors.phone}
+                                                />
                                             </div>
 
                                             <div className="grid gap-2">
@@ -217,9 +249,13 @@ export default function TeamEdit({
                                                     id="website"
                                                     name="website"
                                                     type="url"
-                                                    defaultValue={team.website ?? ''}
+                                                    defaultValue={
+                                                        team.website ?? ''
+                                                    }
                                                 />
-                                                <InputError message={errors.website} />
+                                                <InputError
+                                                    message={errors.website}
+                                                />
                                             </div>
 
                                             <div className="grid gap-2">
@@ -236,7 +272,9 @@ export default function TeamEdit({
                                                         team.starRating ?? ''
                                                     }
                                                 />
-                                                <InputError message={errors.star_rating} />
+                                                <InputError
+                                                    message={errors.star_rating}
+                                                />
                                             </div>
                                         </div>
 
@@ -254,9 +292,15 @@ export default function TeamEdit({
                                                         id="currency"
                                                         name="currency"
                                                         maxLength={3}
-                                                        defaultValue={team.currency}
+                                                        defaultValue={
+                                                            team.currency
+                                                        }
                                                     />
-                                                    <InputError message={errors.currency} />
+                                                    <InputError
+                                                        message={
+                                                            errors.currency
+                                                        }
+                                                    />
                                                 </div>
 
                                                 <div className="grid gap-2">
@@ -266,9 +310,15 @@ export default function TeamEdit({
                                                     <Input
                                                         id="timezone"
                                                         name="timezone"
-                                                        defaultValue={team.timezone}
+                                                        defaultValue={
+                                                            team.timezone
+                                                        }
                                                     />
-                                                    <InputError message={errors.timezone} />
+                                                    <InputError
+                                                        message={
+                                                            errors.timezone
+                                                        }
+                                                    />
                                                 </div>
 
                                                 <div className="grid gap-2">
@@ -282,9 +332,15 @@ export default function TeamEdit({
                                                         step="0.01"
                                                         min={0}
                                                         max={100}
-                                                        defaultValue={team.taxPercent}
+                                                        defaultValue={
+                                                            team.taxPercent
+                                                        }
                                                     />
-                                                    <InputError message={errors.tax_percent} />
+                                                    <InputError
+                                                        message={
+                                                            errors.tax_percent
+                                                        }
+                                                    />
                                                 </div>
 
                                                 <div className="grid gap-2">
@@ -302,7 +358,11 @@ export default function TeamEdit({
                                                             team.serviceChargePercent
                                                         }
                                                     />
-                                                    <InputError message={errors.service_charge_percent} />
+                                                    <InputError
+                                                        message={
+                                                            errors.service_charge_percent
+                                                        }
+                                                    />
                                                 </div>
 
                                                 <div className="grid gap-2">
@@ -313,9 +373,15 @@ export default function TeamEdit({
                                                         id="check_in_time"
                                                         name="check_in_time"
                                                         type="time"
-                                                        defaultValue={team.checkInTime}
+                                                        defaultValue={
+                                                            team.checkInTime
+                                                        }
                                                     />
-                                                    <InputError message={errors.check_in_time} />
+                                                    <InputError
+                                                        message={
+                                                            errors.check_in_time
+                                                        }
+                                                    />
                                                 </div>
 
                                                 <div className="grid gap-2">
@@ -326,9 +392,15 @@ export default function TeamEdit({
                                                         id="check_out_time"
                                                         name="check_out_time"
                                                         type="time"
-                                                        defaultValue={team.checkOutTime}
+                                                        defaultValue={
+                                                            team.checkOutTime
+                                                        }
                                                     />
-                                                    <InputError message={errors.check_out_time} />
+                                                    <InputError
+                                                        message={
+                                                            errors.check_out_time
+                                                        }
+                                                    />
                                                 </div>
 
                                                 <div className="grid gap-2 md:col-span-2">
@@ -342,7 +414,11 @@ export default function TeamEdit({
                                                             team.policies ?? ''
                                                         }
                                                     />
-                                                    <InputError message={errors.policies} />
+                                                    <InputError
+                                                        message={
+                                                            errors.policies
+                                                        }
+                                                    />
                                                 </div>
                                             </div>
                                         </div>
@@ -360,8 +436,10 @@ export default function TeamEdit({
                                                     <select
                                                         id="status"
                                                         name="status"
-                                                        defaultValue={team.status}
-                                                        className="border-input dark:bg-input/30 flex h-9 w-full rounded-md border bg-transparent px-3 py-1 text-sm shadow-xs outline-none"
+                                                        defaultValue={
+                                                            team.status
+                                                        }
+                                                        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none dark:bg-input/30"
                                                     >
                                                         <option value="active">
                                                             Active
@@ -373,7 +451,9 @@ export default function TeamEdit({
                                                             Archived
                                                         </option>
                                                     </select>
-                                                    <InputError message={errors.status} />
+                                                    <InputError
+                                                        message={errors.status}
+                                                    />
                                                 </div>
 
                                                 <div className="grid gap-2">
@@ -385,10 +465,15 @@ export default function TeamEdit({
                                                         name="primary_color"
                                                         placeholder="#0f766e"
                                                         defaultValue={
-                                                            team.primaryColor ?? ''
+                                                            team.primaryColor ??
+                                                            ''
                                                         }
                                                     />
-                                                    <InputError message={errors.primary_color} />
+                                                    <InputError
+                                                        message={
+                                                            errors.primary_color
+                                                        }
+                                                    />
                                                 </div>
 
                                                 <div className="grid gap-2">
@@ -402,7 +487,11 @@ export default function TeamEdit({
                                                             team.seoTitle ?? ''
                                                         }
                                                     />
-                                                    <InputError message={errors.seo_title} />
+                                                    <InputError
+                                                        message={
+                                                            errors.seo_title
+                                                        }
+                                                    />
                                                 </div>
 
                                                 <div className="grid gap-2 md:col-span-2">
@@ -413,10 +502,15 @@ export default function TeamEdit({
                                                         id="seo_description"
                                                         name="seo_description"
                                                         defaultValue={
-                                                            team.seoDescription ?? ''
+                                                            team.seoDescription ??
+                                                            ''
                                                         }
                                                     />
-                                                    <InputError message={errors.seo_description} />
+                                                    <InputError
+                                                        message={
+                                                            errors.seo_description
+                                                        }
+                                                    />
                                                 </div>
 
                                                 <div className="flex items-center gap-2 md:col-span-2">
@@ -430,14 +524,20 @@ export default function TeamEdit({
                                                         name="is_public"
                                                         type="checkbox"
                                                         value="1"
-                                                        defaultChecked={team.isPublic}
-                                                        className="border-input size-4 rounded border shadow-xs"
+                                                        defaultChecked={
+                                                            team.isPublic
+                                                        }
+                                                        className="size-4 rounded border border-input shadow-xs"
                                                     />
                                                     <Label htmlFor="is_public">
-                                                        Publish this hotel's public
-                                                        site
+                                                        Publish this hotel's
+                                                        public site
                                                     </Label>
-                                                    <InputError message={errors.is_public} />
+                                                    <InputError
+                                                        message={
+                                                            errors.is_public
+                                                        }
+                                                    />
                                                 </div>
                                             </div>
                                         </div>
@@ -489,7 +589,7 @@ export default function TeamEdit({
                             <div
                                 key={member.id}
                                 data-test="member-row"
-                                className="flex items-center justify-between rounded-lg border p-4"
+                                className="theme-card flex items-center justify-between p-4"
                             >
                                 <div className="flex items-center gap-4">
                                     <Avatar className="h-10 w-10">
@@ -593,7 +693,7 @@ export default function TeamEdit({
                                 <div
                                     key={invitation.code}
                                     data-test="invitation-row"
-                                    className="flex items-center justify-between rounded-lg border p-4"
+                                    className="theme-card flex items-center justify-between p-4"
                                 >
                                     <div className="flex items-center gap-4">
                                         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">

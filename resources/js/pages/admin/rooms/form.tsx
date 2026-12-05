@@ -30,7 +30,9 @@ export default function RoomForm({ room, roomTypes, statuses }: Props) {
                 />
 
                 <Form
-                    {...(isEditing ? update.form([slug, room.id]) : store.form(slug))}
+                    {...(isEditing
+                        ? update.form([slug, room.id])
+                        : store.form(slug))}
                     className="space-y-6"
                 >
                     {({ errors, processing }) => (
@@ -38,27 +40,45 @@ export default function RoomForm({ room, roomTypes, statuses }: Props) {
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="grid gap-2">
                                     <Label htmlFor="number">Room number</Label>
-                                    <Input id="number" name="number" defaultValue={room?.number ?? ''} required />
+                                    <Input
+                                        id="number"
+                                        name="number"
+                                        defaultValue={room?.number ?? ''}
+                                        required
+                                    />
                                     <InputError message={errors.number} />
                                 </div>
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="floor">Floor</Label>
-                                    <Input id="floor" name="floor" defaultValue={room?.floor ?? ''} />
+                                    <Input
+                                        id="floor"
+                                        name="floor"
+                                        defaultValue={room?.floor ?? ''}
+                                    />
                                     <InputError message={errors.floor} />
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="room_type_id">Room type</Label>
+                                    <Label htmlFor="room_type_id">
+                                        Room type
+                                    </Label>
                                     <select
                                         id="room_type_id"
                                         name="room_type_id"
-                                        defaultValue={room?.roomTypeId ?? roomTypes[0]?.value ?? ''}
-                                        className="border-input flex h-9 w-full rounded-md border bg-transparent px-3 py-1 text-sm shadow-xs outline-none"
+                                        defaultValue={
+                                            room?.roomTypeId ??
+                                            roomTypes[0]?.value ??
+                                            ''
+                                        }
+                                        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none"
                                         required
                                     >
                                         {roomTypes.map((type) => (
-                                            <option key={type.value} value={type.value}>
+                                            <option
+                                                key={type.value}
+                                                value={type.value}
+                                            >
                                                 {type.label}
                                             </option>
                                         ))}
@@ -71,12 +91,17 @@ export default function RoomForm({ room, roomTypes, statuses }: Props) {
                                     <select
                                         id="status"
                                         name="status"
-                                        defaultValue={room?.status ?? 'available'}
-                                        className="border-input flex h-9 w-full rounded-md border bg-transparent px-3 py-1 text-sm shadow-xs outline-none"
+                                        defaultValue={
+                                            room?.status ?? 'available'
+                                        }
+                                        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none"
                                         required
                                     >
                                         {statuses.map((status) => (
-                                            <option key={status.value} value={status.value}>
+                                            <option
+                                                key={status.value}
+                                                value={status.value}
+                                            >
                                                 {status.label}
                                             </option>
                                         ))}
@@ -87,7 +112,11 @@ export default function RoomForm({ room, roomTypes, statuses }: Props) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="notes">Notes</Label>
-                                <Textarea id="notes" name="notes" defaultValue={room?.notes ?? ''} />
+                                <Textarea
+                                    id="notes"
+                                    name="notes"
+                                    defaultValue={room?.notes ?? ''}
+                                />
                                 <InputError message={errors.notes} />
                             </div>
 

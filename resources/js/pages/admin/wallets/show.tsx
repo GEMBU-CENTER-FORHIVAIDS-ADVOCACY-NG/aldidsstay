@@ -73,37 +73,46 @@ export default function WalletShow({
                 />
 
                 <div className="grid gap-4 lg:grid-cols-3">
-                    <div className="rounded-lg border p-5 lg:col-span-2">
-                        <p className="text-sm text-muted-foreground">Available balance</p>
-                        <p className="mt-2 text-3xl font-bold">
+                    <div className="theme-stat p-5 lg:col-span-2">
+                        <p className="theme-stat-label">Available balance</p>
+                        <p className="theme-stat-value text-3xl font-bold">
                             {money(wallet.balance, wallet.currency)}
                         </p>
                         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
                             <Badge
-                                variant={wallet.status === 'active' ? 'default' : 'secondary'}
+                                variant={
+                                    wallet.status === 'active'
+                                        ? 'default'
+                                        : 'secondary'
+                                }
                             >
                                 {wallet.statusLabel}
                             </Badge>
                             <span className="text-muted-foreground">
-                                {holder.email ?? holder.phone ?? 'No contact details'}
+                                {holder.email ??
+                                    holder.phone ??
+                                    'No contact details'}
                             </span>
                         </div>
                     </div>
 
-                    <div className="rounded-lg border p-5">
+                    <div className="theme-card p-5">
                         <p className="font-medium">Wallet rules</p>
                         <p className="mt-2 text-sm text-muted-foreground">
-                            Online top-ups {rules.enabled ? 'enabled' : 'disabled'} · PIN{' '}
-                            {rules.requiresPin ? 'required' : 'not required'} for spending.
+                            Online top-ups{' '}
+                            {rules.enabled ? 'enabled' : 'disabled'} · PIN{' '}
+                            {rules.requiresPin ? 'required' : 'not required'}{' '}
+                            for spending.
                         </p>
                     </div>
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <div className="rounded-lg border p-5">
+                    <div className="theme-card p-5">
                         <h2 className="font-semibold">Fund wallet</h2>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Record a cash, bank transfer or POS deposit at the front desk.
+                            Record a cash, bank transfer or POS deposit at the
+                            front desk.
                         </p>
                         <Form
                             {...topup.form([slug, wallet.id])}
@@ -112,7 +121,9 @@ export default function WalletShow({
                             {({ errors, processing }) => (
                                 <>
                                     <div className="grid gap-2">
-                                        <Label htmlFor="topup-amount">Amount</Label>
+                                        <Label htmlFor="topup-amount">
+                                            Amount
+                                        </Label>
                                         <Input
                                             id="topup-amount"
                                             name="amount"
@@ -124,7 +135,9 @@ export default function WalletShow({
                                         <InputError message={errors.amount} />
                                     </div>
                                     <div className="grid gap-2">
-                                        <Label htmlFor="topup-method">Method</Label>
+                                        <Label htmlFor="topup-method">
+                                            Method
+                                        </Label>
                                         <select
                                             id="topup-method"
                                             name="method"
@@ -132,13 +145,17 @@ export default function WalletShow({
                                             className="rounded-md border bg-background px-3 py-2 text-sm"
                                         >
                                             <option value="cash">Cash</option>
-                                            <option value="bank_transfer">Bank transfer</option>
+                                            <option value="bank_transfer">
+                                                Bank transfer
+                                            </option>
                                             <option value="pos">POS</option>
                                         </select>
                                         <InputError message={errors.method} />
                                     </div>
                                     <div className="grid gap-2">
-                                        <Label htmlFor="topup-reason">Note (optional)</Label>
+                                        <Label htmlFor="topup-reason">
+                                            Note (optional)
+                                        </Label>
                                         <Input
                                             id="topup-reason"
                                             name="reason"
@@ -155,7 +172,7 @@ export default function WalletShow({
                         </Form>
                     </div>
 
-                    <div className="rounded-lg border p-5">
+                    <div className="theme-card p-5">
                         <h2 className="font-semibold">Manual adjustment</h2>
                         <p className="mt-1 text-sm text-muted-foreground">
                             Credit or debit the wallet with a required reason.
@@ -167,20 +184,28 @@ export default function WalletShow({
                             {({ errors, processing }) => (
                                 <>
                                     <div className="grid gap-2">
-                                        <Label htmlFor="adjust-direction">Direction</Label>
+                                        <Label htmlFor="adjust-direction">
+                                            Direction
+                                        </Label>
                                         <select
                                             id="adjust-direction"
                                             name="direction"
                                             defaultValue="credit"
                                             className="rounded-md border bg-background px-3 py-2 text-sm"
                                         >
-                                            <option value="credit">Credit</option>
+                                            <option value="credit">
+                                                Credit
+                                            </option>
                                             <option value="debit">Debit</option>
                                         </select>
-                                        <InputError message={errors.direction} />
+                                        <InputError
+                                            message={errors.direction}
+                                        />
                                     </div>
                                     <div className="grid gap-2">
-                                        <Label htmlFor="adjust-amount">Amount</Label>
+                                        <Label htmlFor="adjust-amount">
+                                            Amount
+                                        </Label>
                                         <Input
                                             id="adjust-amount"
                                             name="amount"
@@ -192,7 +217,9 @@ export default function WalletShow({
                                         <InputError message={errors.amount} />
                                     </div>
                                     <div className="grid gap-2">
-                                        <Label htmlFor="adjust-reason">Reason</Label>
+                                        <Label htmlFor="adjust-reason">
+                                            Reason
+                                        </Label>
                                         <Input
                                             id="adjust-reason"
                                             name="reason"
@@ -200,9 +227,15 @@ export default function WalletShow({
                                             required
                                         />
                                         <InputError message={errors.reason} />
-                                        <InputError message={errors.adjustment} />
+                                        <InputError
+                                            message={errors.adjustment}
+                                        />
                                     </div>
-                                    <Button type="submit" variant="outline" disabled={processing}>
+                                    <Button
+                                        type="submit"
+                                        variant="outline"
+                                        disabled={processing}
+                                    >
                                         Apply adjustment
                                     </Button>
                                 </>
@@ -211,7 +244,7 @@ export default function WalletShow({
                     </div>
                 </div>
 
-                <div className="rounded-lg border p-5">
+                <div className="theme-card p-5">
                     <h2 className="font-semibold">Account status</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
                         {isFrozen
@@ -219,19 +252,31 @@ export default function WalletShow({
                             : 'Freeze this wallet to block all spending immediately.'}
                     </p>
                     {isFrozen ? (
-                        <Form {...unfreeze.form([slug, wallet.id])} className="mt-4">
+                        <Form
+                            {...unfreeze.form([slug, wallet.id])}
+                            className="mt-4"
+                        >
                             {({ processing }) => (
-                                <Button type="submit" variant="outline" disabled={processing}>
+                                <Button
+                                    type="submit"
+                                    variant="outline"
+                                    disabled={processing}
+                                >
                                     Unfreeze wallet
                                 </Button>
                             )}
                         </Form>
                     ) : (
-                        <Form {...freeze.form([slug, wallet.id])} className="mt-4 max-w-md space-y-3">
+                        <Form
+                            {...freeze.form([slug, wallet.id])}
+                            className="mt-4 max-w-md space-y-3"
+                        >
                             {({ errors, processing }) => (
                                 <>
                                     <div className="grid gap-2">
-                                        <Label htmlFor="freeze-reason">Reason</Label>
+                                        <Label htmlFor="freeze-reason">
+                                            Reason
+                                        </Label>
                                         <Input
                                             id="freeze-reason"
                                             name="reason"
@@ -258,14 +303,22 @@ export default function WalletShow({
 
                 <section className="space-y-3">
                     <h2 className="text-lg font-semibold">Ledger</h2>
-                    <div className="overflow-hidden rounded-md border">
+                    <div className="theme-table-wrap">
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-left">
                                 <tr>
-                                    <th className="px-4 py-3 font-medium">Reference</th>
-                                    <th className="px-4 py-3 font-medium">Details</th>
-                                    <th className="px-4 py-3 text-right font-medium">Amount</th>
-                                    <th className="px-4 py-3 text-right font-medium">Balance</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Reference
+                                    </th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Details
+                                    </th>
+                                    <th className="px-4 py-3 text-right font-medium">
+                                        Amount
+                                    </th>
+                                    <th className="px-4 py-3 text-right font-medium">
+                                        Balance
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -280,7 +333,10 @@ export default function WalletShow({
                                     </tr>
                                 ) : (
                                     transactions.map((transaction) => (
-                                        <tr className="border-t align-top" key={transaction.id}>
+                                        <tr
+                                            className="border-t align-top"
+                                            key={transaction.id}
+                                        >
                                             <td className="px-4 py-3">
                                                 <p className="font-mono text-xs">
                                                     {transaction.reference}
@@ -294,7 +350,8 @@ export default function WalletShow({
                                                     {transaction.categoryLabel}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
-                                                    {transaction.description ?? '—'}
+                                                    {transaction.description ??
+                                                        '—'}
                                                     {transaction.createdBy
                                                         ? ` · ${transaction.createdBy}`
                                                         : ''}
@@ -302,16 +359,25 @@ export default function WalletShow({
                                             </td>
                                             <td
                                                 className={`px-4 py-3 text-right font-medium ${
-                                                    transaction.type === 'credit'
+                                                    transaction.type ===
+                                                    'credit'
                                                         ? 'text-green-600'
                                                         : 'text-red-600'
                                                 }`}
                                             >
-                                                {transaction.type === 'credit' ? '+' : '−'}
-                                                {money(transaction.amount, wallet.currency)}
+                                                {transaction.type === 'credit'
+                                                    ? '+'
+                                                    : '−'}
+                                                {money(
+                                                    transaction.amount,
+                                                    wallet.currency,
+                                                )}
                                             </td>
                                             <td className="px-4 py-3 text-right">
-                                                {money(transaction.balanceAfter, wallet.currency)}
+                                                {money(
+                                                    transaction.balanceAfter,
+                                                    wallet.currency,
+                                                )}
                                             </td>
                                         </tr>
                                     ))
@@ -324,7 +390,7 @@ export default function WalletShow({
                 <div className="grid gap-4 lg:grid-cols-2">
                     <section className="space-y-3">
                         <h2 className="text-lg font-semibold">Top-ups</h2>
-                        <div className="divide-y rounded-md border">
+                        <div className="theme-card divide-y">
                             {topups.length === 0 ? (
                                 <p className="p-4 text-sm text-muted-foreground">
                                     No top-ups recorded.
@@ -337,7 +403,10 @@ export default function WalletShow({
                                     >
                                         <div>
                                             <p className="font-medium">
-                                                {money(topup.amount, wallet.currency)}
+                                                {money(
+                                                    topup.amount,
+                                                    wallet.currency,
+                                                )}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
                                                 {topup.createdAt}
@@ -360,26 +429,37 @@ export default function WalletShow({
 
                     <section className="space-y-3">
                         <h2 className="text-lg font-semibold">Adjustments</h2>
-                        <div className="divide-y rounded-md border">
+                        <div className="theme-card divide-y">
                             {adjustments.length === 0 ? (
                                 <p className="p-4 text-sm text-muted-foreground">
                                     No adjustments recorded.
                                 </p>
                             ) : (
                                 adjustments.map((adjustment) => (
-                                    <div key={adjustment.id} className="p-4 text-sm">
+                                    <div
+                                        key={adjustment.id}
+                                        className="p-4 text-sm"
+                                    >
                                         <div className="flex items-center justify-between gap-3">
                                             <p className="font-medium">
-                                                {adjustment.type === 'credit' ? '+' : '−'}
-                                                {money(adjustment.amount, wallet.currency)}
+                                                {adjustment.type === 'credit'
+                                                    ? '+'
+                                                    : '−'}
+                                                {money(
+                                                    adjustment.amount,
+                                                    wallet.currency,
+                                                )}
                                             </p>
-                                            <Badge variant="secondary">{adjustment.status}</Badge>
+                                            <Badge variant="secondary">
+                                                {adjustment.status}
+                                            </Badge>
                                         </div>
                                         <p className="mt-1 text-muted-foreground">
                                             {adjustment.reason}
                                         </p>
                                         <p className="text-xs text-muted-foreground">
-                                            Approved by {adjustment.approvedBy ?? 'staff'}
+                                            Approved by{' '}
+                                            {adjustment.approvedBy ?? 'staff'}
                                         </p>
                                     </div>
                                 ))

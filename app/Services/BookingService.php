@@ -7,12 +7,14 @@ use App\Enums\BookingStatus;
 use App\Exceptions\RoomUnavailableException;
 use App\Models\Booking;
 use App\Models\Guest;
+use App\Models\Offer;
 use App\Models\Room;
 use App\Models\Team;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Creates bookings with server-side pricing and row locking so two requests
@@ -52,10 +54,11 @@ class BookingService
         ?User $createdBy = null,
         BookingSource $source = BookingSource::Online,
         BookingStatus $status = BookingStatus::Pending,
+        ?string $promoCode = null,
     ): Booking {
         return DB::transaction(function () use (
             $hotel, $room, $checkIn, $checkOut, $guest, $adults, $children,
-            $notes, $user, $createdBy, $source, $status,
+            $notes, $user, $createdBy, $source, $status, $promoCode,
         ): Booking {
             // Lock the room row so concurrent bookings serialise here.
             $lockedRoom = Room::query()->whereKey($room->id)->lockForUpdate()->firstOrFail();
@@ -64,21 +67,24 @@ class BookingService
                 throw new RoomUnavailableException;
             }
 
-            $pricing = $this->prices->calculate($lockedRoom->roomType, $checkIn, $checkOut, $hotel);
+            $offer = $this->resolveOffer($hotel, $promoCode);
+            $pricing = $this->prices->calculate($lockedRoom->roomType, $checkIn, $checkOut, $hotel, $offer);
             $guestModel = $this->resolveGuest($hotel, $guest, $user);
 
-            return Booking::create([
+            $booking = Booking::create([
                 'team_id' => $hotel->id,
                 'reference' => $this->generateReference(),
                 'guest_id' => $guestModel?->id,
                 'user_id' => $user?->id,
                 'room_id' => $lockedRoom->id,
+                'offer_id' => $offer?->id,
                 'check_in' => $checkIn->toDateString(),
                 'check_out' => $checkOut->toDateString(),
                 'adults' => $adults,
                 'children' => $children,
                 'subtotal' => $pricing['subtotal'],
                 'discount' => $pricing['discount'],
+                'promo_code' => $offer?->code,
                 'tax' => $pricing['tax'],
                 'service_charge' => $pricing['service_charge'],
                 'total' => $pricing['total'],
@@ -87,7 +93,36 @@ class BookingService
                 'notes' => $notes,
                 'created_by' => $createdBy?->id,
             ]);
+
+            if ($offer !== null && $pricing['discount'] > 0) {
+                $offer->increment('used_count');
+            }
+
+            return $booking;
         });
+    }
+
+    private function resolveOffer(Team $hotel, ?string $promoCode): ?Offer
+    {
+        $promoCode = is_string($promoCode) ? trim($promoCode) : '';
+
+        if ($promoCode === '') {
+            return null;
+        }
+
+        $offer = Offer::query()
+            ->where('team_id', $hotel->id)
+            ->whereRaw('LOWER(code) = ?', [strtolower($promoCode)])
+            ->lockForUpdate()
+            ->first();
+
+        if ($offer === null || ! $offer->isActiveNow()) {
+            throw ValidationException::withMessages([
+                'promo_code' => 'The promo code is invalid or no longer active.',
+            ]);
+        }
+
+        return $offer;
     }
 
     /**

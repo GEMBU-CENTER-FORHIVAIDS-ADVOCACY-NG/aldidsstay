@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { StatCard } from '@/components/stat-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -68,22 +69,15 @@ export default function PaymentsIndex({
                 />
 
                 <div className="grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-lg border p-4">
-                        <p className="text-sm text-muted-foreground">Collected</p>
-                        <p className="text-xl font-semibold">
-                            {money(summary.collected, 'NGN')}
-                        </p>
-                    </div>
-                    <div className="rounded-lg border p-4">
-                        <p className="text-sm text-muted-foreground">Refunded</p>
-                        <p className="text-xl font-semibold">
-                            {money(summary.refunded, 'NGN')}
-                        </p>
-                    </div>
-                    <div className="rounded-lg border p-4">
-                        <p className="text-sm text-muted-foreground">Failed attempts</p>
-                        <p className="text-xl font-semibold">{summary.failed}</p>
-                    </div>
+                    <StatCard
+                        label="Collected"
+                        value={money(summary.collected, 'NGN')}
+                    />
+                    <StatCard
+                        label="Refunded"
+                        value={money(summary.refunded, 'NGN')}
+                    />
+                    <StatCard label="Failed attempts" value={summary.failed} />
                 </div>
 
                 <form className="flex flex-wrap gap-3" method="get">
@@ -116,16 +110,28 @@ export default function PaymentsIndex({
                     </Button>
                 </form>
 
-                <div className="overflow-hidden rounded-md border">
+                <div className="theme-table-wrap">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
-                                <th className="px-4 py-3 font-medium">Reference</th>
-                                <th className="px-4 py-3 font-medium">Booking</th>
-                                <th className="px-4 py-3 font-medium">Provider</th>
-                                <th className="px-4 py-3 font-medium">Status</th>
-                                <th className="px-4 py-3 text-right font-medium">Amount</th>
-                                <th className="px-4 py-3 font-medium">Refund</th>
+                                <th className="px-4 py-3 font-medium">
+                                    Reference
+                                </th>
+                                <th className="px-4 py-3 font-medium">
+                                    Booking
+                                </th>
+                                <th className="px-4 py-3 font-medium">
+                                    Provider
+                                </th>
+                                <th className="px-4 py-3 font-medium">
+                                    Status
+                                </th>
+                                <th className="px-4 py-3 text-right font-medium">
+                                    Amount
+                                </th>
+                                <th className="px-4 py-3 font-medium">
+                                    Refund
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
@@ -140,19 +146,30 @@ export default function PaymentsIndex({
                                 </tr>
                             ) : (
                                 result.data.map((payment) => (
-                                    <tr className="border-t align-top" key={payment.id}>
+                                    <tr
+                                        className="border-t align-top"
+                                        key={payment.id}
+                                    >
                                         <td className="px-4 py-3">
-                                            <p className="font-medium">{payment.reference}</p>
+                                            <p className="font-medium">
+                                                {payment.reference}
+                                            </p>
                                             <p className="text-xs text-muted-foreground">
-                                                {payment.gatewayReference ?? '—'}
+                                                {payment.gatewayReference ??
+                                                    '—'}
                                             </p>
                                         </td>
-                                        <td className="px-4 py-3">{payment.booking ?? '—'}</td>
-                                        <td className="px-4 py-3">{payment.providerLabel}</td>
+                                        <td className="px-4 py-3">
+                                            {payment.booking ?? '—'}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            {payment.providerLabel}
+                                        </td>
                                         <td className="px-4 py-3">
                                             <Badge
                                                 variant={
-                                                    payment.status === 'successful'
+                                                    payment.status ===
+                                                    'successful'
                                                         ? 'default'
                                                         : 'secondary'
                                                 }
@@ -161,7 +178,10 @@ export default function PaymentsIndex({
                                             </Badge>
                                         </td>
                                         <td className="px-4 py-3 text-right font-medium">
-                                            {money(payment.amount, payment.currency)}
+                                            {money(
+                                                payment.amount,
+                                                payment.currency,
+                                            )}
                                             <p className="text-xs font-normal text-muted-foreground">
                                                 {payment.paidAt ?? 'Not paid'}
                                             </p>
@@ -173,10 +193,16 @@ export default function PaymentsIndex({
                                                         Refund
                                                     </summary>
                                                     <Form
-                                                        {...refund.form([slug, payment.reference])}
+                                                        {...refund.form([
+                                                            slug,
+                                                            payment.reference,
+                                                        ])}
                                                         className="mt-3 space-y-2"
                                                     >
-                                                        {({ errors, processing }) => (
+                                                        {({
+                                                            errors,
+                                                            processing,
+                                                        }) => (
                                                             <>
                                                                 <Label
                                                                     htmlFor={`amount-${payment.id}`}
@@ -189,26 +215,37 @@ export default function PaymentsIndex({
                                                                     type="number"
                                                                     step="0.01"
                                                                     min="0.01"
-                                                                    max={payment.amount}
-                                                                    defaultValue={payment.amount}
+                                                                    max={
+                                                                        payment.amount
+                                                                    }
+                                                                    defaultValue={
+                                                                        payment.amount
+                                                                    }
                                                                 />
                                                                 <InputError
-                                                                    message={errors.amount}
+                                                                    message={
+                                                                        errors.amount
+                                                                    }
                                                                 />
                                                                 <Input
                                                                     name="reason"
                                                                     placeholder="Reason"
-                                                                    maxLength={500}
+                                                                    maxLength={
+                                                                        500
+                                                                    }
                                                                 />
                                                                 <InputError
-                                                                    message={errors.reason}
+                                                                    message={
+                                                                        errors.reason
+                                                                    }
                                                                 />
                                                                 {payment.refundToWallet ? (
                                                                     <>
                                                                         <Label
                                                                             htmlFor={`destination-${payment.id}`}
                                                                         >
-                                                                            Refund to
+                                                                            Refund
+                                                                            to
                                                                         </Label>
                                                                         <select
                                                                             id={`destination-${payment.id}`}
@@ -219,25 +256,34 @@ export default function PaymentsIndex({
                                                                             className="rounded-md border bg-background px-3 py-2 text-sm"
                                                                         >
                                                                             <option value="original">
-                                                                                Original payment method
+                                                                                Original
+                                                                                payment
+                                                                                method
                                                                             </option>
                                                                             <option value="wallet">
-                                                                                Guest wallet
+                                                                                Guest
+                                                                                wallet
                                                                             </option>
                                                                         </select>
                                                                         <InputError
-                                                                            message={errors.destination}
+                                                                            message={
+                                                                                errors.destination
+                                                                            }
                                                                         />
                                                                     </>
                                                                 ) : null}
                                                                 <InputError
-                                                                    message={errors.refund}
+                                                                    message={
+                                                                        errors.refund
+                                                                    }
                                                                 />
                                                                 <Button
                                                                     size="sm"
                                                                     type="submit"
                                                                     variant="destructive"
-                                                                    disabled={processing}
+                                                                    disabled={
+                                                                        processing
+                                                                    }
                                                                 >
                                                                     Issue refund
                                                                 </Button>
@@ -246,7 +292,9 @@ export default function PaymentsIndex({
                                                     </Form>
                                                 </details>
                                             ) : (
-                                                <span className="text-muted-foreground">—</span>
+                                                <span className="text-muted-foreground">
+                                                    —
+                                                </span>
                                             )}
                                         </td>
                                     </tr>
@@ -282,6 +330,9 @@ export default function PaymentsIndex({
 
 PaymentsIndex.layout = (props: { currentTeam?: { slug: string } | null }) => ({
     breadcrumbs: [
-        { title: 'Payments', href: payments.url(props.currentTeam?.slug ?? '') },
+        {
+            title: 'Payments',
+            href: payments.url(props.currentTeam?.slug ?? ''),
+        },
     ],
 });

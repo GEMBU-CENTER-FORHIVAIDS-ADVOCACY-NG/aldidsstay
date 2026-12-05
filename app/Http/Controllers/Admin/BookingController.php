@@ -15,7 +15,9 @@ use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\BookingCharge;
 use App\Models\Payment;
+use App\Models\Review;
 use App\Models\Room;
+use App\Notifications\ReviewInvite;
 use App\Services\AvailabilityService;
 use App\Services\BookingService;
 use App\Services\Payments\PaymentService;
@@ -23,6 +25,7 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -164,6 +167,7 @@ class BookingController extends Controller
                 createdBy: $request->user(),
                 source: BookingSource::from($request->string('source')->toString()),
                 status: $status,
+                promoCode: $request->string('promo_code')->toString() ?: null,
             );
         } catch (RoomUnavailableException) {
             return back()->withErrors(['room_id' => 'That room is not available for the selected dates.'])->withInput();
@@ -384,6 +388,7 @@ class BookingController extends Controller
         $model->room?->update(['status' => RoomStatus::Cleaning]);
 
         $this->audit($request, $model, 'booking.checked_out', 'Checked out booking '.$model->reference.'.');
+        $this->sendReviewInvite($model);
 
         if ($model->outstandingAmount() > 0.01) {
             Inertia::flash('toast', [
@@ -417,6 +422,25 @@ class BookingController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Booking cancelled.')]);
 
         return back();
+    }
+
+    private function sendReviewInvite(Booking $booking): void
+    {
+        $booking->loadMissing('hotel');
+        $guest = $booking->guest()->withoutGlobalScopes()->first();
+        $user = $booking->user()->withoutGlobalScopes()->first();
+
+        if (Review::withoutHotelScope()->where('booking_id', $booking->id)->exists()) {
+            return;
+        }
+
+        $email = $guest?->email ?? $user?->email;
+        if (! $email) {
+            return;
+        }
+
+        $notifiable = $user ?? Notification::route('mail', $email);
+        $notifiable->notify(new ReviewInvite($booking));
     }
 
     private function find(string $id): Booking

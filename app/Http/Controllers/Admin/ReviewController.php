@@ -18,11 +18,19 @@ class ReviewController extends Controller
         Gate::authorize('viewAny', Review::class);
 
         $status = $request->string('status')->toString();
-        $reviews = Review::query()
-            ->with(['reviewable', 'guest', 'user'])
-            ->when($status === 'approved', fn ($query) => $query->where('is_approved', true))
-            ->when($status === 'pending', fn ($query) => $query->where('is_approved', false))
-            ->latest()
+        $query = Review::query()
+            ->with(['reviewable', 'guest', 'user', 'booking:id,reference', 'order:id,order_number'])
+            ->when($status === 'approved', fn ($q) => $q->where('is_approved', true))
+            ->when($status === 'pending', fn ($q) => $q->where('is_approved', false));
+
+        $summary = [
+            'total' => (clone $query)->count(),
+            'approved' => (clone $query)->where('is_approved', true)->count(),
+            'pending' => (clone $query)->where('is_approved', false)->count(),
+            'average' => round((float) ((clone $query)->where('is_approved', true)->avg('rating') ?? 0), 2),
+        ];
+
+        $reviews = $query->latest()
             ->paginate(20)
             ->withQueryString()
             ->through(fn (Review $review) => $this->data($review));
@@ -30,6 +38,7 @@ class ReviewController extends Controller
         return Inertia::render('admin/reviews/index', [
             'reviews' => $reviews,
             'filters' => ['status' => $status],
+            'summary' => $summary,
         ]);
     }
 
@@ -93,7 +102,10 @@ class ReviewController extends Controller
             'rating' => (int) $review->rating,
             'comment' => $review->comment,
             'author' => $review->author_name ?: ($review->guest?->full_name ?? $review->user?->name ?? 'Guest'),
+            'email' => $review->author_email,
             'subject' => $subject,
+            'source' => $review->booking_id ? 'Booking' : ($review->order_id ? 'Order' : 'General'),
+            'sourceRef' => $review->booking?->reference ?? $review->order?->order_number,
             'isApproved' => (bool) $review->is_approved,
             'createdAt' => $review->created_at?->toDayDateTimeString(),
         ];

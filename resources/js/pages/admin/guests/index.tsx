@@ -19,7 +19,11 @@ type GuestRow = {
     bookingsCount: number | null;
 };
 
-export default function GuestsIndex({ guests: paginated }: { guests: { data: GuestRow[]; total: number } }) {
+export default function GuestsIndex({
+    guests: paginated,
+}: {
+    guests: { data: GuestRow[]; total: number };
+}) {
     const slug = useCurrentTeamSlug();
 
     const columns: ColumnDef<GuestRow>[] = [
@@ -27,7 +31,10 @@ export default function GuestsIndex({ guests: paginated }: { guests: { data: Gue
             accessorKey: 'fullName',
             header: 'Name',
             cell: ({ row }) => (
-                <Link href={show.url([slug, row.original.id])} className="font-medium hover:underline">
+                <Link
+                    href={show.url([slug, row.original.id])}
+                    className="font-medium hover:underline"
+                >
                     {row.original.fullName}
                 </Link>
             ),
@@ -44,7 +51,9 @@ export default function GuestsIndex({ guests: paginated }: { guests: { data: Gue
             accessorKey: 'isActive',
             header: 'Status',
             cell: ({ row }) => (
-                <Badge variant={row.original.isActive ? 'default' : 'secondary'}>
+                <Badge
+                    variant={row.original.isActive ? 'default' : 'secondary'}
+                >
                     {row.original.isActive ? 'Active' : 'Inactive'}
                 </Badge>
             ),
@@ -56,10 +65,22 @@ export default function GuestsIndex({ guests: paginated }: { guests: { data: Gue
             <Head title="Guests" />
             <div className="space-y-6 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
-                    <Heading title="Guests" description="Hotel-scoped guest profiles, stay history and wallets." />
-                    <Button asChild><Link href={create.url(slug)}><Plus className="mr-2 h-4 w-4" />New guest</Link></Button>
+                    <Heading
+                        title="Guests"
+                        description="Hotel-scoped guest profiles, stay history and wallets."
+                    />
+                    <Button asChild>
+                        <Link href={create.url(slug)}>
+                            <Plus className="mr-2 h-4 w-4" />
+                            New guest
+                        </Link>
+                    </Button>
                 </div>
-                <DataTable columns={columns} data={paginated.data} searchPlaceholder="Search guests…" />
+                <DataTable
+                    columns={columns}
+                    data={paginated.data}
+                    searchPlaceholder="Search guests…"
+                />
             </div>
         </>
     );

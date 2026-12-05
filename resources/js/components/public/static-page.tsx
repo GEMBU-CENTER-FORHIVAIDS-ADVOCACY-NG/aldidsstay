@@ -22,12 +22,18 @@ export function StaticPage({ title, eyebrow, description, sections }: Props) {
             <Head title={title} />
 
             <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
-                <PageHeader title={title} eyebrow={eyebrow} description={description} />
+                <PageHeader
+                    title={title}
+                    eyebrow={eyebrow}
+                    description={description}
+                />
 
                 <div className="mt-12 space-y-10">
                     {sections.map((section) => (
                         <section key={section.heading}>
-                            <h2 className="text-xl font-semibold">{section.heading}</h2>
+                            <h2 className="text-xl font-semibold">
+                                {section.heading}
+                            </h2>
                             <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
                                 {section.body.map((paragraph) => (
                                     <p key={paragraph}>{paragraph}</p>

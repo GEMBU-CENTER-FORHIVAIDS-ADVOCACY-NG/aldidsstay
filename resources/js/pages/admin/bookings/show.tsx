@@ -2,204 +2,672 @@ import { Form, Head, Link } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { StatCard } from '@/components/stat-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
-import { cancel, checkIn, checkOut, folio, index as bookings, noShow, update } from '@/routes/admin/bookings';
+import {
+    cancel,
+    checkIn,
+    checkOut,
+    folio,
+    index as bookings,
+    noShow,
+    update,
+} from '@/routes/admin/bookings';
 import { store as storeCharge } from '@/routes/admin/bookings/charges';
 import { store as storePayment } from '@/routes/admin/bookings/payments';
 import { show as guestShow } from '@/routes/admin/guests';
 import { refund } from '@/routes/admin/payments';
 
-type Charge = { id: number; description: string; amount: number; source: string | null; postedBy: string | null; createdAt: string | null };
-type Refund = { id: number; amount: number; reason: string; status: string; destination: string; createdAt: string | null };
+type Charge = {
+    id: number;
+    description: string;
+    amount: number;
+    source: string | null;
+    postedBy: string | null;
+    createdAt: string | null;
+};
+type Refund = {
+    id: number;
+    amount: number;
+    reason: string;
+    status: string;
+    destination: string;
+    createdAt: string | null;
+};
 type Payment = {
-    id: number; reference: string; provider: string; providerLabel: string; status: string; statusLabel: string;
-    amount: number; paidAt: string | null; refunded: number; refundable: boolean; refundToWallet: boolean; refunds: Refund[];
+    id: number;
+    reference: string;
+    provider: string;
+    providerLabel: string;
+    status: string;
+    statusLabel: string;
+    amount: number;
+    paidAt: string | null;
+    refunded: number;
+    refundable: boolean;
+    refundToWallet: boolean;
+    refunds: Refund[];
 };
 type RoomOption = { value: number; label: string; status: string };
 type Booking = {
-    id: number; reference: string; status: string; statusLabel: string; sourceLabel: string | null;
-    checkIn: string | null; checkOut: string | null; adults: number; children: number;
-    roomNumber: string | null; roomType: string | null; roomId?: number; guestId: number | null; guestName: string; guestEmail: string | null; guestPhone: string | null;
-    total: number; depositPaid: number; outstanding: number; notes: string | null; internalNotes: string | null;
-    checkedInAt: string | null; checkedOutAt: string | null; cancelledAt: string | null; charges: Charge[]; payments: Payment[];
+    id: number;
+    reference: string;
+    status: string;
+    statusLabel: string;
+    sourceLabel: string | null;
+    checkIn: string | null;
+    checkOut: string | null;
+    adults: number;
+    children: number;
+    roomNumber: string | null;
+    roomType: string | null;
+    roomId?: number;
+    guestId: number | null;
+    guestName: string;
+    guestEmail: string | null;
+    guestPhone: string | null;
+    total: number;
+    depositPaid: number;
+    outstanding: number;
+    notes: string | null;
+    internalNotes: string | null;
+    checkedInAt: string | null;
+    checkedOutAt: string | null;
+    cancelledAt: string | null;
+    charges: Charge[];
+    payments: Payment[];
 };
 
 function money(amount: number): string {
-    return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(amount);
+    return new Intl.NumberFormat('en-NG', {
+        style: 'currency',
+        currency: 'NGN',
+    }).format(amount);
 }
 
-export default function BookingShow({ booking, rooms = [] }: { booking: Booking; rooms?: RoomOption[] }) {
+export default function BookingShow({
+    booking,
+    rooms = [],
+}: {
+    booking: Booking;
+    rooms?: RoomOption[];
+}) {
     const slug = useCurrentTeamSlug();
-    const canEdit = !['cancelled', 'no_show', 'checked_out'].includes(booking.status);
+    const canEdit = !['cancelled', 'no_show', 'checked_out'].includes(
+        booking.status,
+    );
 
     return (
         <>
             <Head title={`Booking ${booking.reference}`} />
             <div className="space-y-6 p-4">
-                <Button variant="ghost" size="sm" asChild><Link href={bookings.url(slug)}><ArrowLeft className="mr-2 h-4 w-4" />Bookings</Link></Button>
+                <Button variant="ghost" size="sm" asChild>
+                    <Link href={bookings.url(slug)}>
+                        <ArrowLeft className="mr-2 h-4 w-4" />
+                        Bookings
+                    </Link>
+                </Button>
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading title={booking.reference} description={`${booking.guestName} · ${booking.roomType ?? 'Room'} ${booking.roomNumber ?? ''}`} />
+                    <Heading
+                        title={booking.reference}
+                        description={`${booking.guestName} · ${booking.roomType ?? 'Room'} ${booking.roomNumber ?? ''}`}
+                    />
                     <div className="flex flex-wrap gap-2">
-                        <Button asChild variant="outline"><Link href={folio.url([slug, booking.id])}>Print folio</Link></Button>
+                        <Button asChild variant="outline">
+                            <Link href={folio.url([slug, booking.id])}>
+                                Print folio
+                            </Link>
+                        </Button>
                         {booking.guestId ? (
-                            <Button asChild variant="ghost"><Link href={guestShow.url([slug, booking.guestId])}>Guest profile</Link></Button>
+                            <Button asChild variant="ghost">
+                                <Link
+                                    href={guestShow.url([
+                                        slug,
+                                        booking.guestId,
+                                    ])}
+                                >
+                                    Guest profile
+                                </Link>
+                            </Button>
                         ) : null}
-                        <Badge variant={booking.status === 'cancelled' ? 'secondary' : 'default'}>{booking.statusLabel}</Badge>
+                        <Badge
+                            variant={
+                                booking.status === 'cancelled'
+                                    ? 'secondary'
+                                    : 'default'
+                            }
+                        >
+                            {booking.statusLabel}
+                        </Badge>
                     </div>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
                     {booking.status === 'confirmed' && (
-                        <Form {...checkIn.form([slug, booking.id])}>{({ processing }) => <Button disabled={processing}>Check in</Button>}</Form>
+                        <Form {...checkIn.form([slug, booking.id])}>
+                            {({ processing }) => (
+                                <Button disabled={processing}>Check in</Button>
+                            )}
+                        </Form>
                     )}
                     {booking.status === 'checked_in' && (
-                        <Form {...checkOut.form([slug, booking.id])}>{({ processing }) => <Button disabled={processing}>Check out</Button>}</Form>
+                        <Form {...checkOut.form([slug, booking.id])}>
+                            {({ processing }) => (
+                                <Button disabled={processing}>Check out</Button>
+                            )}
+                        </Form>
                     )}
                     {['pending', 'confirmed'].includes(booking.status) && (
-                        <Form {...noShow.form([slug, booking.id])}>{({ processing }) => <Button variant="outline" disabled={processing}>Mark no-show</Button>}</Form>
+                        <Form {...noShow.form([slug, booking.id])}>
+                            {({ processing }) => (
+                                <Button variant="outline" disabled={processing}>
+                                    Mark no-show
+                                </Button>
+                            )}
+                        </Form>
                     )}
-                    {!['cancelled', 'no_show', 'checked_out'].includes(booking.status) && (
-                        <Form {...cancel.form([slug, booking.id])}>{({ processing }) => <Button variant="destructive" disabled={processing}>Cancel booking</Button>}</Form>
+                    {!['cancelled', 'no_show', 'checked_out'].includes(
+                        booking.status,
+                    ) && (
+                        <Form {...cancel.form([slug, booking.id])}>
+                            {({ processing }) => (
+                                <Button
+                                    variant="destructive"
+                                    disabled={processing}
+                                >
+                                    Cancel booking
+                                </Button>
+                            )}
+                        </Form>
                     )}
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-3">
-                    <div className="rounded-lg border p-4"><p className="text-sm text-muted-foreground">Total</p><p className="text-xl font-semibold">{money(booking.total)}</p></div>
-                    <div className="rounded-lg border p-4"><p className="text-sm text-muted-foreground">Paid</p><p className="text-xl font-semibold">{money(booking.depositPaid)}</p></div>
-                    <div className="rounded-lg border p-4"><p className="text-sm text-muted-foreground">Outstanding</p><p className="text-xl font-semibold">{money(booking.outstanding)}</p></div>
+                    <StatCard label="Total" value={money(booking.total)} />
+                    <StatCard label="Paid" value={money(booking.depositPaid)} />
+                    <StatCard
+                        label="Outstanding"
+                        value={money(booking.outstanding)}
+                    />
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
-                    <div className="rounded-lg border p-4 text-sm space-y-2">
-                        <p><span className="text-muted-foreground">Guest:</span> {booking.guestName}</p>
-                        <p><span className="text-muted-foreground">Email:</span> {booking.guestEmail ?? '—'}</p>
-                        <p><span className="text-muted-foreground">Phone:</span> {booking.guestPhone ?? '—'}</p>
-                        <p><span className="text-muted-foreground">Source:</span> {booking.sourceLabel ?? '—'}</p>
+                    <div className="theme-card space-y-2 p-4 text-sm">
+                        <p>
+                            <span className="text-muted-foreground">
+                                Guest:
+                            </span>{' '}
+                            {booking.guestName}
+                        </p>
+                        <p>
+                            <span className="text-muted-foreground">
+                                Email:
+                            </span>{' '}
+                            {booking.guestEmail ?? '—'}
+                        </p>
+                        <p>
+                            <span className="text-muted-foreground">
+                                Phone:
+                            </span>{' '}
+                            {booking.guestPhone ?? '—'}
+                        </p>
+                        <p>
+                            <span className="text-muted-foreground">
+                                Source:
+                            </span>{' '}
+                            {booking.sourceLabel ?? '—'}
+                        </p>
                     </div>
-                    <div className="rounded-lg border p-4 text-sm space-y-2">
-                        <p><span className="text-muted-foreground">Check-in:</span> {booking.checkIn}</p>
-                        <p><span className="text-muted-foreground">Check-out:</span> {booking.checkOut}</p>
-                        <p><span className="text-muted-foreground">Guests:</span> {booking.adults} adults, {booking.children} children</p>
-                        <p><span className="text-muted-foreground">Checked in:</span> {booking.checkedInAt ?? '—'}</p>
-                        <p><span className="text-muted-foreground">Checked out:</span> {booking.checkedOutAt ?? '—'}</p>
+                    <div className="theme-card space-y-2 p-4 text-sm">
+                        <p>
+                            <span className="text-muted-foreground">
+                                Check-in:
+                            </span>{' '}
+                            {booking.checkIn}
+                        </p>
+                        <p>
+                            <span className="text-muted-foreground">
+                                Check-out:
+                            </span>{' '}
+                            {booking.checkOut}
+                        </p>
+                        <p>
+                            <span className="text-muted-foreground">
+                                Guests:
+                            </span>{' '}
+                            {booking.adults} adults, {booking.children} children
+                        </p>
+                        <p>
+                            <span className="text-muted-foreground">
+                                Checked in:
+                            </span>{' '}
+                            {booking.checkedInAt ?? '—'}
+                        </p>
+                        <p>
+                            <span className="text-muted-foreground">
+                                Checked out:
+                            </span>{' '}
+                            {booking.checkedOutAt ?? '—'}
+                        </p>
                     </div>
                 </div>
 
                 {canEdit && (
-                    <div className="rounded-lg border p-4">
+                    <div className="theme-card p-4">
                         <h2 className="mb-4 font-medium">Edit booking</h2>
-                        <Form {...update.form([slug, booking.id])} className="grid gap-4 md:grid-cols-2">
+                        <Form
+                            {...update.form([slug, booking.id])}
+                            className="grid gap-4 md:grid-cols-2"
+                        >
                             {({ errors, processing }) => (
                                 <>
                                     <div className="grid gap-2 md:col-span-2">
                                         <Label htmlFor="room_id">Room</Label>
-                                        <select id="room_id" name="room_id" defaultValue={booking.roomId ?? ''} className="rounded-md border bg-background px-3 py-2 text-sm">
-                                            {rooms.map((room) => <option key={room.value} value={room.value}>{room.label} ({room.status})</option>)}
+                                        <select
+                                            id="room_id"
+                                            name="room_id"
+                                            defaultValue={booking.roomId ?? ''}
+                                            className="rounded-md border bg-background px-3 py-2 text-sm"
+                                        >
+                                            {rooms.map((room) => (
+                                                <option
+                                                    key={room.value}
+                                                    value={room.value}
+                                                >
+                                                    {room.label} ({room.status})
+                                                </option>
+                                            ))}
                                         </select>
                                         <InputError message={errors.room_id} />
                                     </div>
-                                    <div className="grid gap-2"><Label htmlFor="check_in">Check-in</Label><Input id="check_in" name="check_in" type="date" defaultValue={booking.checkIn ?? ''} /><InputError message={errors.check_in} /></div>
-                                    <div className="grid gap-2"><Label htmlFor="check_out">Check-out</Label><Input id="check_out" name="check_out" type="date" defaultValue={booking.checkOut ?? ''} /><InputError message={errors.check_out} /></div>
-                                    <div className="grid gap-2"><Label htmlFor="adults">Adults</Label><Input id="adults" name="adults" type="number" min="1" defaultValue={booking.adults} /></div>
-                                    <div className="grid gap-2"><Label htmlFor="children">Children</Label><Input id="children" name="children" type="number" min="0" defaultValue={booking.children} /></div>
-                                    <div className="grid gap-2 md:col-span-2"><Label htmlFor="notes">Guest notes</Label><Textarea id="notes" name="notes" defaultValue={booking.notes ?? ''} /></div>
-                                    <div className="grid gap-2 md:col-span-2"><Label htmlFor="internal_notes">Internal notes</Label><Textarea id="internal_notes" name="internal_notes" defaultValue={booking.internalNotes ?? ''} /></div>
-                                    <div><Button type="submit" disabled={processing}>Save changes</Button></div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="check_in">
+                                            Check-in
+                                        </Label>
+                                        <Input
+                                            id="check_in"
+                                            name="check_in"
+                                            type="date"
+                                            defaultValue={booking.checkIn ?? ''}
+                                        />
+                                        <InputError message={errors.check_in} />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="check_out">
+                                            Check-out
+                                        </Label>
+                                        <Input
+                                            id="check_out"
+                                            name="check_out"
+                                            type="date"
+                                            defaultValue={
+                                                booking.checkOut ?? ''
+                                            }
+                                        />
+                                        <InputError
+                                            message={errors.check_out}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="adults">Adults</Label>
+                                        <Input
+                                            id="adults"
+                                            name="adults"
+                                            type="number"
+                                            min="1"
+                                            defaultValue={booking.adults}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="children">
+                                            Children
+                                        </Label>
+                                        <Input
+                                            id="children"
+                                            name="children"
+                                            type="number"
+                                            min="0"
+                                            defaultValue={booking.children}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2 md:col-span-2">
+                                        <Label htmlFor="notes">
+                                            Guest notes
+                                        </Label>
+                                        <Textarea
+                                            id="notes"
+                                            name="notes"
+                                            defaultValue={booking.notes ?? ''}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2 md:col-span-2">
+                                        <Label htmlFor="internal_notes">
+                                            Internal notes
+                                        </Label>
+                                        <Textarea
+                                            id="internal_notes"
+                                            name="internal_notes"
+                                            defaultValue={
+                                                booking.internalNotes ?? ''
+                                            }
+                                        />
+                                    </div>
+                                    <div>
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                        >
+                                            Save changes
+                                        </Button>
+                                    </div>
                                 </>
                             )}
                         </Form>
                     </div>
                 )}
 
-                <div className="rounded-lg border">
-                    <div className="border-b px-4 py-3 font-medium">Folio charges</div>
+                <div className="theme-table-wrap">
+                    <div className="border-b px-4 py-3 font-medium">
+                        Folio charges
+                    </div>
                     <table className="w-full text-sm">
-                        <thead className="bg-muted/50 text-left"><tr><th className="px-4 py-2">Description</th><th className="px-4 py-2">Source</th><th className="px-4 py-2 text-right">Amount</th></tr></thead>
+                        <thead className="bg-muted/50 text-left">
+                            <tr>
+                                <th className="px-4 py-2">Description</th>
+                                <th className="px-4 py-2">Source</th>
+                                <th className="px-4 py-2 text-right">Amount</th>
+                            </tr>
+                        </thead>
                         <tbody>
                             {booking.charges.length === 0 ? (
-                                <tr><td className="px-4 py-6 text-center text-muted-foreground" colSpan={3}>No charges.</td></tr>
-                            ) : booking.charges.map((charge) => (
-                                <tr key={charge.id} className="border-t"><td className="px-4 py-2">{charge.description}</td><td className="px-4 py-2 text-muted-foreground">{charge.source ?? '—'}</td><td className="px-4 py-2 text-right">{money(charge.amount)}</td></tr>
-                            ))}
+                                <tr>
+                                    <td
+                                        className="px-4 py-6 text-center text-muted-foreground"
+                                        colSpan={3}
+                                    >
+                                        No charges.
+                                    </td>
+                                </tr>
+                            ) : (
+                                booking.charges.map((charge) => (
+                                    <tr key={charge.id} className="border-t">
+                                        <td className="px-4 py-2">
+                                            {charge.description}
+                                        </td>
+                                        <td className="px-4 py-2 text-muted-foreground">
+                                            {charge.source ?? '—'}
+                                        </td>
+                                        <td className="px-4 py-2 text-right">
+                                            {money(charge.amount)}
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
                         </tbody>
                     </table>
                     <div className="border-t p-4">
-                        <Form {...storeCharge.form([slug, booking.id])} className="grid gap-3 md:grid-cols-4">
+                        <Form
+                            {...storeCharge.form([slug, booking.id])}
+                            className="grid gap-3 md:grid-cols-4"
+                        >
                             {({ errors, processing }) => (
                                 <>
-                                    <div className="grid gap-2 md:col-span-2"><Label htmlFor="description">Description</Label><Input id="description" name="description" required /><InputError message={errors.description} /></div>
-                                    <div className="grid gap-2"><Label htmlFor="amount">Amount</Label><Input id="amount" name="amount" type="number" min="0.01" step="0.01" required /><InputError message={errors.amount} /></div>
-                                    <div className="flex items-end"><Button type="submit" disabled={processing} className="w-full">Add charge</Button></div>
+                                    <div className="grid gap-2 md:col-span-2">
+                                        <Label htmlFor="description">
+                                            Description
+                                        </Label>
+                                        <Input
+                                            id="description"
+                                            name="description"
+                                            required
+                                        />
+                                        <InputError
+                                            message={errors.description}
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="amount">Amount</Label>
+                                        <Input
+                                            id="amount"
+                                            name="amount"
+                                            type="number"
+                                            min="0.01"
+                                            step="0.01"
+                                            required
+                                        />
+                                        <InputError message={errors.amount} />
+                                    </div>
+                                    <div className="flex items-end">
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="w-full"
+                                        >
+                                            Add charge
+                                        </Button>
+                                    </div>
                                 </>
                             )}
                         </Form>
                     </div>
                 </div>
 
-                <div className="rounded-lg border">
-                    <div className="border-b px-4 py-3 font-medium">Folio payments</div>
+                <div className="theme-table-wrap">
+                    <div className="border-b px-4 py-3 font-medium">
+                        Folio payments
+                    </div>
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
-                            <tr><th className="px-4 py-2">Reference</th><th className="px-4 py-2">Method</th><th className="px-4 py-2">Status</th><th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2 text-right">Refunded</th></tr>
+                            <tr>
+                                <th className="px-4 py-2">Reference</th>
+                                <th className="px-4 py-2">Method</th>
+                                <th className="px-4 py-2">Status</th>
+                                <th className="px-4 py-2 text-right">Amount</th>
+                                <th className="px-4 py-2 text-right">
+                                    Refunded
+                                </th>
+                            </tr>
                         </thead>
                         <tbody>
                             {(booking.payments ?? []).length === 0 ? (
-                                <tr><td className="px-4 py-6 text-center text-muted-foreground" colSpan={5}>No payments recorded.</td></tr>
-                            ) : (booking.payments ?? []).map((payment) => (
-                                <tr key={payment.id} className="border-t align-top">
-                                    <td className="px-4 py-2">{payment.reference}<span className="block text-xs text-muted-foreground">{payment.paidAt}</span></td>
-                                    <td className="px-4 py-2">{payment.providerLabel}</td>
-                                    <td className="px-4 py-2">{payment.statusLabel}</td>
-                                    <td className="px-4 py-2 text-right">{money(payment.amount)}</td>
-                                    <td className="px-4 py-2 text-right">{money(payment.refunded)}</td>
+                                <tr>
+                                    <td
+                                        className="px-4 py-6 text-center text-muted-foreground"
+                                        colSpan={5}
+                                    >
+                                        No payments recorded.
+                                    </td>
                                 </tr>
-                            ))}
+                            ) : (
+                                (booking.payments ?? []).map((payment) => (
+                                    <tr
+                                        key={payment.id}
+                                        className="border-t align-top"
+                                    >
+                                        <td className="px-4 py-2">
+                                            {payment.reference}
+                                            <span className="block text-xs text-muted-foreground">
+                                                {payment.paidAt}
+                                            </span>
+                                        </td>
+                                        <td className="px-4 py-2">
+                                            {payment.providerLabel}
+                                        </td>
+                                        <td className="px-4 py-2">
+                                            {payment.statusLabel}
+                                        </td>
+                                        <td className="px-4 py-2 text-right">
+                                            {money(payment.amount)}
+                                        </td>
+                                        <td className="px-4 py-2 text-right">
+                                            {money(payment.refunded)}
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
                         </tbody>
                     </table>
                     <div className="space-y-4 border-t p-4">
-                        <Form {...storePayment.form([slug, booking.id])} className="grid gap-3 md:grid-cols-4">
+                        <Form
+                            {...storePayment.form([slug, booking.id])}
+                            className="grid gap-3 md:grid-cols-4"
+                        >
                             {({ errors, processing }) => (
                                 <>
                                     <div className="grid gap-2">
                                         <Label htmlFor="provider">Method</Label>
-                                        <select id="provider" name="provider" defaultValue="cash" className="rounded-md border bg-background px-3 py-2 text-sm">
+                                        <select
+                                            id="provider"
+                                            name="provider"
+                                            defaultValue="cash"
+                                            className="rounded-md border bg-background px-3 py-2 text-sm"
+                                        >
                                             <option value="cash">Cash</option>
-                                            <option value="pos">POS card</option>
-                                            <option value="bank_transfer">Bank transfer</option>
-                                            <option value="wallet">Guest wallet</option>
+                                            <option value="pos">
+                                                POS card
+                                            </option>
+                                            <option value="bank_transfer">
+                                                Bank transfer
+                                            </option>
+                                            <option value="wallet">
+                                                Guest wallet
+                                            </option>
                                         </select>
                                     </div>
-                                    <div className="grid gap-2"><Label htmlFor="amount">Amount</Label><Input id="amount" name="amount" type="number" min="0.01" step="0.01" required /></div>
-                                    <div className="grid gap-2"><Label htmlFor="pin">Wallet PIN</Label><Input id="pin" name="pin" type="password" autoComplete="off" /></div>
-                                    <div className="flex items-end"><Button type="submit" disabled={processing} className="w-full">Record payment</Button></div>
-                                    <InputError message={errors.payment} className="md:col-span-4" />
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="amount">Amount</Label>
+                                        <Input
+                                            id="amount"
+                                            name="amount"
+                                            type="number"
+                                            min="0.01"
+                                            step="0.01"
+                                            required
+                                        />
+                                    </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="pin">Wallet PIN</Label>
+                                        <Input
+                                            id="pin"
+                                            name="pin"
+                                            type="password"
+                                            autoComplete="off"
+                                        />
+                                    </div>
+                                    <div className="flex items-end">
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="w-full"
+                                        >
+                                            Record payment
+                                        </Button>
+                                    </div>
+                                    <InputError
+                                        message={errors.payment}
+                                        className="md:col-span-4"
+                                    />
                                 </>
                             )}
                         </Form>
 
-                        {(booking.payments ?? []).filter((payment) => payment.refundable).map((payment) => (
-                            <Form key={payment.id} {...refund.form([slug, payment.reference])} className="grid gap-3 md:grid-cols-4 rounded-md bg-muted/40 p-3">
-                                {({ errors, processing }) => (
-                                    <>
-                                        <p className="text-sm md:col-span-4">Refund {payment.reference} (available {money(payment.amount - payment.refunded)})</p>
-                                        <div className="grid gap-2"><Label htmlFor={`amount-${payment.id}`}>Amount</Label><Input id={`amount-${payment.id}`} name="amount" type="number" min="0.01" step="0.01" defaultValue={payment.amount - payment.refunded} required /></div>
-                                        <div className="grid gap-2"><Label htmlFor={`destination-${payment.id}`}>Destination</Label>
-                                            <select id={`destination-${payment.id}`} name="destination" defaultValue={payment.refundToWallet ? 'wallet' : 'original'} className="rounded-md border bg-background px-3 py-2 text-sm">
-                                                {!payment.refundToWallet ? <option value="original">Original method</option> : null}
-                                                <option value="wallet">Guest wallet</option>
-                                            </select>
-                                        </div>
-                                        <div className="grid gap-2 md:col-span-2"><Label htmlFor={`reason-${payment.id}`}>Reason</Label><Input id={`reason-${payment.id}`} name="reason" required /></div>
-                                        <div className="md:col-span-4"><Button type="submit" variant="outline" disabled={processing}>Issue refund</Button><InputError message={errors.refund} /></div>
-                                    </>
-                                )}
-                            </Form>
-                        ))}
+                        {(booking.payments ?? [])
+                            .filter((payment) => payment.refundable)
+                            .map((payment) => (
+                                <Form
+                                    key={payment.id}
+                                    {...refund.form([slug, payment.reference])}
+                                    className="grid gap-3 rounded-md bg-muted/40 p-3 md:grid-cols-4"
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <p className="text-sm md:col-span-4">
+                                                Refund {payment.reference}{' '}
+                                                (available{' '}
+                                                {money(
+                                                    payment.amount -
+                                                        payment.refunded,
+                                                )}
+                                                )
+                                            </p>
+                                            <div className="grid gap-2">
+                                                <Label
+                                                    htmlFor={`amount-${payment.id}`}
+                                                >
+                                                    Amount
+                                                </Label>
+                                                <Input
+                                                    id={`amount-${payment.id}`}
+                                                    name="amount"
+                                                    type="number"
+                                                    min="0.01"
+                                                    step="0.01"
+                                                    defaultValue={
+                                                        payment.amount -
+                                                        payment.refunded
+                                                    }
+                                                    required
+                                                />
+                                            </div>
+                                            <div className="grid gap-2">
+                                                <Label
+                                                    htmlFor={`destination-${payment.id}`}
+                                                >
+                                                    Destination
+                                                </Label>
+                                                <select
+                                                    id={`destination-${payment.id}`}
+                                                    name="destination"
+                                                    defaultValue={
+                                                        payment.refundToWallet
+                                                            ? 'wallet'
+                                                            : 'original'
+                                                    }
+                                                    className="rounded-md border bg-background px-3 py-2 text-sm"
+                                                >
+                                                    {!payment.refundToWallet ? (
+                                                        <option value="original">
+                                                            Original method
+                                                        </option>
+                                                    ) : null}
+                                                    <option value="wallet">
+                                                        Guest wallet
+                                                    </option>
+                                                </select>
+                                            </div>
+                                            <div className="grid gap-2 md:col-span-2">
+                                                <Label
+                                                    htmlFor={`reason-${payment.id}`}
+                                                >
+                                                    Reason
+                                                </Label>
+                                                <Input
+                                                    id={`reason-${payment.id}`}
+                                                    name="reason"
+                                                    required
+                                                />
+                                            </div>
+                                            <div className="md:col-span-4">
+                                                <Button
+                                                    type="submit"
+                                                    variant="outline"
+                                                    disabled={processing}
+                                                >
+                                                    Issue refund
+                                                </Button>
+                                                <InputError
+                                                    message={errors.refund}
+                                                />
+                                            </div>
+                                        </>
+                                    )}
+                                </Form>
+                            ))}
                     </div>
                 </div>
             </div>
@@ -209,7 +677,10 @@ export default function BookingShow({ booking, rooms = [] }: { booking: Booking;
 
 BookingShow.layout = (props: { currentTeam?: { slug: string } | null }) => ({
     breadcrumbs: [
-        { title: 'Bookings', href: bookings.url(props.currentTeam?.slug ?? '') },
+        {
+            title: 'Bookings',
+            href: bookings.url(props.currentTeam?.slug ?? ''),
+        },
         { title: 'Booking detail' },
     ],
 });

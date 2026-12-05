@@ -48,18 +48,29 @@ export default function Rooms({ roomTypes, amenitiesList, filters }: Props) {
         event.preventDefault();
         router.get(
             roomsRoute(hotel.slug).url,
-            Object.fromEntries(Object.entries(form).filter(([, value]) => value !== '')),
+            Object.fromEntries(
+                Object.entries(form).filter(([, value]) => value !== ''),
+            ),
             { preserveState: true, preserveScroll: true },
         );
     };
 
     const reset = () => {
-        setForm({ capacity: '', max_price: '', amenity: '', check_in: '', check_out: '' });
+        setForm({
+            capacity: '',
+            max_price: '',
+            amenity: '',
+            check_in: '',
+            check_out: '',
+        });
         router.get(roomsRoute(hotel.slug).url, {}, { preserveState: true });
     };
 
     return (
-        <PublicLayout title="Rooms & suites">
+        <PublicLayout
+            title="Rooms & suites"
+            description="Browse available rooms and suites, filter by dates and amenities, and book your stay."
+        >
             <Head title="Rooms & suites" />
 
             <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
@@ -84,7 +95,10 @@ export default function Rooms({ roomTypes, amenitiesList, filters }: Props) {
                                 type="date"
                                 value={form.check_in}
                                 onChange={(event) =>
-                                    setForm({ ...form, check_in: event.target.value })
+                                    setForm({
+                                        ...form,
+                                        check_in: event.target.value,
+                                    })
                                 }
                             />
                         </div>
@@ -96,7 +110,10 @@ export default function Rooms({ roomTypes, amenitiesList, filters }: Props) {
                                 min={form.check_in || undefined}
                                 value={form.check_out}
                                 onChange={(event) =>
-                                    setForm({ ...form, check_out: event.target.value })
+                                    setForm({
+                                        ...form,
+                                        check_out: event.target.value,
+                                    })
                                 }
                             />
                         </div>
@@ -104,15 +121,21 @@ export default function Rooms({ roomTypes, amenitiesList, filters }: Props) {
                             <Label htmlFor="capacity">Guests</Label>
                             <Select
                                 value={form.capacity || undefined}
-                                onValueChange={(value) => setForm({ ...form, capacity: value })}
+                                onValueChange={(value) =>
+                                    setForm({ ...form, capacity: value })
+                                }
                             >
                                 <SelectTrigger id="capacity" className="w-full">
                                     <SelectValue placeholder="Any" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {[1, 2, 3, 4, 5, 6].map((count) => (
-                                        <SelectItem key={count} value={String(count)}>
-                                            {count}+ {count === 1 ? 'guest' : 'guests'}
+                                        <SelectItem
+                                            key={count}
+                                            value={String(count)}
+                                        >
+                                            {count}+{' '}
+                                            {count === 1 ? 'guest' : 'guests'}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
@@ -122,14 +145,19 @@ export default function Rooms({ roomTypes, amenitiesList, filters }: Props) {
                             <Label htmlFor="amenity">Amenity</Label>
                             <Select
                                 value={form.amenity || undefined}
-                                onValueChange={(value) => setForm({ ...form, amenity: value })}
+                                onValueChange={(value) =>
+                                    setForm({ ...form, amenity: value })
+                                }
                             >
                                 <SelectTrigger id="amenity" className="w-full">
                                     <SelectValue placeholder="Any" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {amenitiesList.map((amenity) => (
-                                        <SelectItem key={amenity.id} value={amenity.slug}>
+                                        <SelectItem
+                                            key={amenity.id}
+                                            value={amenity.slug}
+                                        >
                                             {amenity.name}
                                         </SelectItem>
                                     ))}
@@ -146,7 +174,10 @@ export default function Rooms({ roomTypes, amenitiesList, filters }: Props) {
                                 placeholder="Any"
                                 value={form.max_price}
                                 onChange={(event) =>
-                                    setForm({ ...form, max_price: event.target.value })
+                                    setForm({
+                                        ...form,
+                                        max_price: event.target.value,
+                                    })
                                 }
                             />
                         </div>
@@ -163,7 +194,8 @@ export default function Rooms({ roomTypes, amenitiesList, filters }: Props) {
 
                 <div className="mt-10 flex items-center justify-between">
                     <p className="text-sm text-muted-foreground">
-                        {roomTypes.length} {roomTypes.length === 1 ? 'room type' : 'room types'}{' '}
+                        {roomTypes.length}{' '}
+                        {roomTypes.length === 1 ? 'room type' : 'room types'}{' '}
                         available
                     </p>
                 </div>
@@ -179,7 +211,9 @@ export default function Rooms({ roomTypes, amenitiesList, filters }: Props) {
                         <EmptyState
                             title="No rooms match your filters"
                             description="Try widening your dates, increasing the price limit or removing an amenity."
-                            action={<Button onClick={reset}>Clear filters</Button>}
+                            action={
+                                <Button onClick={reset}>Clear filters</Button>
+                            }
                         />
                     </div>
                 )}

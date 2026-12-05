@@ -17,7 +17,9 @@ export function MenuItemCard({ item }: { item: MenuItemData }) {
                         className="h-full w-full object-cover"
                     />
                 ) : (
-                    <div className="flex h-full items-center justify-center text-2xl">🍽️</div>
+                    <div className="flex h-full items-center justify-center text-2xl">
+                        🍽️
+                    </div>
                 )}
             </div>
             <div className="min-w-0 flex-1">
@@ -34,19 +36,22 @@ export function MenuItemCard({ item }: { item: MenuItemData }) {
                 ) : null}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                     {!item.isAvailable ? (
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs">Sold out</span>
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
+                            Sold out
+                        </span>
                     ) : null}
                     {item.dietaryTags.map((tag) => (
                         <span
                             key={tag}
-                            className="rounded-full border px-2 py-0.5 text-xs capitalize text-muted-foreground"
+                            className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground capitalize"
                         >
                             {tag.replace('-', ' ')}
                         </span>
                     ))}
                     {item.preparationTime ? (
                         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                            <Clock className="h-3 w-3" /> {item.preparationTime} min
+                            <Clock className="h-3 w-3" /> {item.preparationTime}{' '}
+                            min
                         </span>
                     ) : null}
                 </div>

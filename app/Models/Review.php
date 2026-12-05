@@ -13,8 +13,8 @@ class Review extends Model
     use BelongsToHotel, HasFactory;
 
     protected $fillable = [
-        'team_id', 'user_id', 'guest_id', 'author_name', 'reviewable_type',
-        'reviewable_id', 'rating', 'comment', 'is_approved',
+        'team_id', 'user_id', 'guest_id', 'booking_id', 'order_id', 'author_name', 'author_email',
+        'reviewable_type', 'reviewable_id', 'rating', 'comment', 'is_approved',
     ];
 
     public function reviewable(): MorphTo
@@ -30,6 +30,16 @@ class Review extends Model
     public function guest(): BelongsTo
     {
         return $this->belongsTo(Guest::class);
+    }
+
+    public function booking(): BelongsTo
+    {
+        return $this->belongsTo(Booking::class);
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
     }
 
     protected function casts(): array

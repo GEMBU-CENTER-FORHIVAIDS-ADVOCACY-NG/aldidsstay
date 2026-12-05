@@ -21,13 +21,20 @@ export default function Menu({ categories, search }: Props) {
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        router.get(menuRoute(hotel.slug).url, term.trim() ? { search: term } : {}, {
-            preserveState: true,
-            preserveScroll: true,
-        });
+        router.get(
+            menuRoute(hotel.slug).url,
+            term.trim() ? { search: term } : {},
+            {
+                preserveState: true,
+                preserveScroll: true,
+            },
+        );
     };
 
-    const totalItems = categories.reduce((count, category) => count + category.items.length, 0);
+    const totalItems = categories.reduce(
+        (count, category) => count + category.items.length,
+        0,
+    );
 
     return (
         <PublicLayout title="Menu">
@@ -40,9 +47,12 @@ export default function Menu({ categories, search }: Props) {
                     description="Something for every appetite. Ask our team about today's specials."
                 />
 
-                <form onSubmit={submit} className="mx-auto mt-10 flex max-w-xl gap-2">
+                <form
+                    onSubmit={submit}
+                    className="mx-auto mt-10 flex max-w-xl gap-2"
+                >
                     <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             type="search"
                             value={term}
@@ -85,7 +95,10 @@ export default function Menu({ categories, search }: Props) {
                                     </h2>
                                     <div className="mt-6 grid gap-4 md:grid-cols-2">
                                         {category.items.map((item) => (
-                                            <MenuItemCard key={item.id} item={item} />
+                                            <MenuItemCard
+                                                key={item.id}
+                                                item={item}
+                                            />
                                         ))}
                                     </div>
                                 </section>
@@ -95,7 +108,9 @@ export default function Menu({ categories, search }: Props) {
                 ) : (
                     <div className="mt-12">
                         <EmptyState
-                            title={search ? 'No dishes found' : 'Menu coming soon'}
+                            title={
+                                search ? 'No dishes found' : 'Menu coming soon'
+                            }
                             description={
                                 search
                                     ? 'Try a different search term or browse all categories.'
@@ -103,7 +118,13 @@ export default function Menu({ categories, search }: Props) {
                             }
                             action={
                                 search ? (
-                                    <Button onClick={() => router.get(menuRoute(hotel.slug).url)}>
+                                    <Button
+                                        onClick={() =>
+                                            router.get(
+                                                menuRoute(hotel.slug).url,
+                                            )
+                                        }
+                                    >
                                         Show all
                                     </Button>
                                 ) : undefined
@@ -114,7 +135,8 @@ export default function Menu({ categories, search }: Props) {
 
                 <p className="mt-16 flex items-center justify-center gap-2 text-center text-sm text-muted-foreground">
                     <UtensilsCrossed className="h-4 w-4" />
-                    Prices are in {hotel.currency}. Please ask our team about allergens.
+                    Prices are in {hotel.currency}. Please ask our team about
+                    allergens.
                 </p>
             </div>
         </PublicLayout>

@@ -13,10 +13,7 @@ import {
     test as testGateway,
     update as updatePayments,
 } from '@/routes/settings/payments';
-import type {
-    PaymentGatewaySettings,
-    PaymentMode,
-} from '@/types';
+import type { PaymentGatewaySettings, PaymentMode } from '@/types';
 
 type Props = {
     team: { id: number; name: string; slug: string };
@@ -74,7 +71,10 @@ function GatewayCard({
             const data = (await response.json()) as TestResult;
             setTestResult(data);
         } catch {
-            setTestResult({ ok: false, message: 'Could not reach the server.' });
+            setTestResult({
+                ok: false,
+                message: 'Could not reach the server.',
+            });
         } finally {
             setTesting(false);
         }
@@ -86,7 +86,9 @@ function GatewayCard({
                 <div>
                     <h3 className="text-lg font-semibold">{gateway.label}</h3>
                     <p className="text-sm text-muted-foreground">
-                        {current.configured ? 'Credentials configured' : 'Not configured yet'}
+                        {current.configured
+                            ? 'Credentials configured'
+                            : 'Not configured yet'}
                     </p>
                 </div>
                 <div className="flex rounded-md border p-1">
@@ -111,9 +113,21 @@ function GatewayCard({
             <Form {...updatePayments.form(teamSlug)} className="space-y-5">
                 {({ errors, processing }) => (
                     <>
-                        <input type="hidden" name={field('mode')} value={mode} />
-                        <input type="hidden" name="currency" value={rules.currency} />
-                        <input type="hidden" name="min_amount" value={rules.minAmount} />
+                        <input
+                            type="hidden"
+                            name={field('mode')}
+                            value={mode}
+                        />
+                        <input
+                            type="hidden"
+                            name="currency"
+                            value={rules.currency}
+                        />
+                        <input
+                            type="hidden"
+                            name="min_amount"
+                            value={rules.minAmount}
+                        />
                         <input
                             type="hidden"
                             name="deposit_percent"
@@ -164,7 +178,9 @@ function GatewayCard({
                                     placeholder="Public key"
                                     autoComplete="off"
                                 />
-                                <InputError message={errors[field('public_key')]} />
+                                <InputError
+                                    message={errors[field('public_key')]}
+                                />
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor={`${gateway.provider}-secret`}>
@@ -174,13 +190,17 @@ function GatewayCard({
                                     id={`${gateway.provider}-secret`}
                                     type="password"
                                     name={field('secret_key')}
-                                    placeholder={current.secretMasked ?? 'Not configured'}
+                                    placeholder={
+                                        current.secretMasked ?? 'Not configured'
+                                    }
                                     autoComplete="new-password"
                                 />
                                 <p className="text-xs text-muted-foreground">
                                     Leave blank to keep the saved key.
                                 </p>
-                                <InputError message={errors[field('secret_key')]} />
+                                <InputError
+                                    message={errors[field('secret_key')]}
+                                />
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor={`${gateway.provider}-webhook`}>
@@ -190,10 +210,15 @@ function GatewayCard({
                                     id={`${gateway.provider}-webhook`}
                                     type="password"
                                     name={field('webhook_secret')}
-                                    placeholder={current.webhookSecretMasked ?? 'Not configured'}
+                                    placeholder={
+                                        current.webhookSecretMasked ??
+                                        'Not configured'
+                                    }
                                     autoComplete="new-password"
                                 />
-                                <InputError message={errors[field('webhook_secret')]} />
+                                <InputError
+                                    message={errors[field('webhook_secret')]}
+                                />
                             </div>
                             {gateway.provider === 'flutterwave' ? (
                                 <div className="grid gap-2">
@@ -322,7 +347,9 @@ export default function PaymentSettings({
                                         step="0.01"
                                         defaultValue={depositPercent}
                                     />
-                                    <InputError message={errors.deposit_percent} />
+                                    <InputError
+                                        message={errors.deposit_percent}
+                                    />
                                 </div>
                             </div>
                             <Button type="submit" disabled={processing}>

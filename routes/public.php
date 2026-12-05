@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Site\HotelController;
+use App\Http\Controllers\Site\NewsletterController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,6 +24,9 @@ Route::prefix(config('hotel.public_path_prefix', 'h').'/{hotel}')->group(functio
     Route::post('review', [HotelController::class, 'reviewStore'])
         ->middleware('throttle:10,1')
         ->name('public.review.store');
+    Route::post('newsletter', [NewsletterController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('public.newsletter.store');
 
     Route::inertia('terms', 'public/terms')->name('public.terms');
     Route::inertia('privacy', 'public/privacy')->name('public.privacy');

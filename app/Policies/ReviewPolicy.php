@@ -10,7 +10,7 @@ class ReviewPolicy extends HotelPolicy
 {
     public function viewAny(User $user): bool
     {
-        return true;
+        return $this->canCreateInCurrentHotel($user, TeamPermission::ManageSettings);
     }
 
     public function view(User $user, Review $review): bool

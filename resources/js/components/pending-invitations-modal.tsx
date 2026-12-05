@@ -59,7 +59,7 @@ export default function PendingInvitationsModal({
                         <div
                             key={invitation.code}
                             data-test="pending-invitation-row"
-                            className="rounded-lg border p-4"
+                            className="theme-card p-4"
                         >
                             <div className="space-y-1">
                                 <p className="font-medium">

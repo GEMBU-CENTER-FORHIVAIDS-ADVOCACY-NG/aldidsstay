@@ -244,11 +244,19 @@ class FrontDeskOperationsTest extends TestCase
 
     public function test_public_review_is_moderated_before_admin_approval(): void
     {
+        $booking = Booking::factory()->create([
+            'team_id' => $this->hotel->id,
+            'reference' => 'BK-MOD1',
+            'status' => BookingStatus::CheckedOut,
+        ]);
+        $booking->guest->update(['email' => 'happy@example.com']);
+
         $this->post(route('public.review.store', $this->hotel->slug), [
             'name' => 'Happy Guest',
             'email' => 'happy@example.com',
             'rating' => 5,
             'comment' => 'A wonderful stay with excellent service.',
+            'booking_reference' => 'BK-MOD1',
         ])->assertRedirect();
 
         $review = Review::query()->where('author_name', 'Happy Guest')->firstOrFail();

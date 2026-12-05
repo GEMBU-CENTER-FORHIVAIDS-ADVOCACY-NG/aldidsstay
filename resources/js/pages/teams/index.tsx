@@ -58,7 +58,7 @@ export default function TeamsIndex({ teams }: Props) {
                             <div
                                 key={team.id}
                                 data-test="team-row"
-                                className="flex items-center justify-between gap-4 rounded-lg border p-4"
+                                className="theme-card flex items-center justify-between gap-4 p-4"
                             >
                                 <div className="flex items-center gap-4">
                                     <div>

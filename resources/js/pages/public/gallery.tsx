@@ -29,12 +29,17 @@ export default function Gallery({ images }: Props) {
                             <figure
                                 key={image.id}
                                 className={`overflow-hidden rounded-xl bg-muted ${
-                                    index === 0 ? 'sm:col-span-2 sm:row-span-2' : ''
+                                    index === 0
+                                        ? 'sm:col-span-2 sm:row-span-2'
+                                        : ''
                                 }`}
                             >
                                 <img
                                     src={image.url}
-                                    alt={image.caption ?? `${hotel?.name} gallery image`}
+                                    alt={
+                                        image.caption ??
+                                        `${hotel?.name} gallery image`
+                                    }
                                     loading="lazy"
                                     className="h-full min-h-48 w-full object-cover"
                                 />

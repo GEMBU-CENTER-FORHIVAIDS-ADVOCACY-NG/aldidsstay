@@ -52,7 +52,11 @@ export default function Contact({ contact }: Props) {
     const field = (
         name: keyof FormData,
         label: string,
-        options: { type?: string; required?: boolean; placeholder?: string } = {},
+        options: {
+            type?: string;
+            required?: boolean;
+            placeholder?: string;
+        } = {},
     ) => (
         <div className="space-y-1.5">
             <Label htmlFor={name}>
@@ -103,7 +107,9 @@ export default function Contact({ contact }: Props) {
                                 })}
                             </div>
                             <div className="grid gap-5 sm:grid-cols-2">
-                                {field('phone', 'Phone number', { type: 'tel' })}
+                                {field('phone', 'Phone number', {
+                                    type: 'tel',
+                                })}
                                 {field('subject', 'Subject')}
                             </div>
                             <div className="space-y-1.5">
@@ -114,7 +120,12 @@ export default function Contact({ contact }: Props) {
                                     required
                                     placeholder="How can we help?"
                                     value={form.data.message}
-                                    onChange={(event) => form.setData('message', event.target.value)}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'message',
+                                            event.target.value,
+                                        )
+                                    }
                                     aria-invalid={Boolean(form.errors.message)}
                                 />
                                 {form.errors.message ? (
@@ -123,7 +134,11 @@ export default function Contact({ contact }: Props) {
                                     </p>
                                 ) : null}
                             </div>
-                            <Button type="submit" size="lg" disabled={form.processing}>
+                            <Button
+                                type="submit"
+                                size="lg"
+                                disabled={form.processing}
+                            >
                                 Send message
                             </Button>
                         </form>
@@ -133,11 +148,18 @@ export default function Contact({ contact }: Props) {
                         <div className="rounded-xl border bg-card p-6">
                             <h2 className="font-semibold">Visit us</h2>
                             <ul className="mt-4 space-y-4 text-sm">
-                                {contact.address || contact.city || contact.country ? (
+                                {contact.address ||
+                                contact.city ||
+                                contact.country ? (
                                     <li className="flex gap-3">
                                         <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                                         <span>
-                                            {[contact.address, contact.city, contact.state, contact.country]
+                                            {[
+                                                contact.address,
+                                                contact.city,
+                                                contact.state,
+                                                contact.country,
+                                            ]
                                                 .filter(Boolean)
                                                 .join(', ')}
                                         </span>
@@ -168,8 +190,8 @@ export default function Contact({ contact }: Props) {
                                 <li className="flex gap-3">
                                     <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                                     <span>
-                                        Check-in {hotel?.checkInTime} · Check-out{' '}
-                                        {hotel?.checkOutTime}
+                                        Check-in {hotel?.checkInTime} ·
+                                        Check-out {hotel?.checkOutTime}
                                     </span>
                                 </li>
                             </ul>
@@ -178,7 +200,11 @@ export default function Contact({ contact }: Props) {
                             <div className="flex aspect-[4/3] flex-col items-center justify-center gap-2 text-center text-muted-foreground">
                                 <MapPin className="h-8 w-8" />
                                 <p className="px-6 text-sm">
-                                    {[contact.address, contact.city, contact.country]
+                                    {[
+                                        contact.address,
+                                        contact.city,
+                                        contact.country,
+                                    ]
                                         .filter(Boolean)
                                         .join(', ') || 'Map coming soon'}
                                 </p>

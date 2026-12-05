@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\GuestController;
 use App\Http\Controllers\Admin\MenuCategoryController;
 use App\Http\Controllers\Admin\MenuItemController;
+use App\Http\Controllers\Admin\OfferController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\PosController;
@@ -20,12 +21,14 @@ use App\Http\Controllers\Admin\WalletController as AdminWalletController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FrontDeskController;
 use App\Http\Controllers\PortfolioController;
+use App\Http\Controllers\Site\SitemapController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Controllers\Webhooks\PaymentWebhookController;
 use App\Http\Middleware\EnsureTeamMembership;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
+Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 
 require __DIR__.'/public.php';
 require __DIR__.'/booking.php';
@@ -153,6 +156,10 @@ Route::prefix('{current_team}')
         Route::get('reviews', [ReviewController::class, 'index'])->name('admin.reviews.index');
         Route::put('reviews/{review}', [ReviewController::class, 'update'])->name('admin.reviews.update');
         Route::delete('reviews/{review}', [ReviewController::class, 'destroy'])->name('admin.reviews.destroy');
+
+        Route::resource('offers', OfferController::class)
+            ->except(['show'])
+            ->names('admin.offers');
 
         Route::get('contact-messages', [ContactMessageController::class, 'index'])->name('admin.contact-messages.index');
         Route::put('contact-messages/{message}', [ContactMessageController::class, 'update'])->name('admin.contact-messages.update');

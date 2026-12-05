@@ -21,7 +21,12 @@ type Props<T> = {
     pageSize?: number;
 };
 
-export function DataTable<T>({ columns, data, searchPlaceholder = 'Search…', pageSize = 10 }: Props<T>) {
+export function DataTable<T>({
+    columns,
+    data,
+    searchPlaceholder = 'Search…',
+    pageSize = 10,
+}: Props<T>) {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [globalFilter, setGlobalFilter] = useState('');
@@ -56,7 +61,7 @@ export function DataTable<T>({ columns, data, searchPlaceholder = 'Search…', p
                 </span>
             </div>
 
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="theme-table-wrap overflow-x-auto">
                 <table className="w-full text-sm">
                     <thead className="bg-muted/50 text-left">
                         {table.getHeaderGroups().map((headerGroup) => (
@@ -69,14 +74,29 @@ export function DataTable<T>({ columns, data, searchPlaceholder = 'Search…', p
                                                 onClick={header.column.getToggleSortingHandler()}
                                                 className="flex items-center gap-1 font-medium hover:underline"
                                             >
-                                                {flexRender(header.column.columnDef.header, header.getContext())}
+                                                {flexRender(
+                                                    header.column.columnDef
+                                                        .header,
+                                                    header.getContext(),
+                                                )}
                                                 {{
-                                                    asc: <ArrowUp className="h-3 w-3" />,
-                                                    desc: <ArrowDown className="h-3 w-3" />,
-                                                }[header.column.getIsSorted() as string] ?? <ChevronsUpDown className="h-3 w-3 opacity-40" />}
+                                                    asc: (
+                                                        <ArrowUp className="h-3 w-3" />
+                                                    ),
+                                                    desc: (
+                                                        <ArrowDown className="h-3 w-3" />
+                                                    ),
+                                                }[
+                                                    header.column.getIsSorted() as string
+                                                ] ?? (
+                                                    <ChevronsUpDown className="h-3 w-3 opacity-40" />
+                                                )}
                                             </button>
                                         ) : (
-                                            flexRender(header.column.columnDef.header, header.getContext())
+                                            flexRender(
+                                                header.column.columnDef.header,
+                                                header.getContext(),
+                                            )
                                         )}
                                     </th>
                                 ))}
@@ -86,19 +106,27 @@ export function DataTable<T>({ columns, data, searchPlaceholder = 'Search…', p
                     <tbody>
                         {table.getRowModel().rows.length === 0 ? (
                             <tr>
-                                <td className="px-4 py-6 text-center text-muted-foreground" colSpan={memoColumns.length}>
+                                <td
+                                    className="px-4 py-6 text-center text-muted-foreground"
+                                    colSpan={memoColumns.length}
+                                >
                                     No matching records.
                                 </td>
                             </tr>
-                        ) : table.getRowModel().rows.map((row) => (
-                            <tr key={row.id} className="border-t">
-                                {row.getVisibleCells().map((cell) => (
-                                    <td key={cell.id} className="px-4 py-2">
-                                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                    </td>
-                                ))}
-                            </tr>
-                        ))}
+                        ) : (
+                            table.getRowModel().rows.map((row) => (
+                                <tr key={row.id} className="border-t">
+                                    {row.getVisibleCells().map((cell) => (
+                                        <td key={cell.id} className="px-4 py-2">
+                                            {flexRender(
+                                                cell.column.columnDef.cell,
+                                                cell.getContext(),
+                                            )}
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))
+                        )}
                     </tbody>
                 </table>
             </div>
@@ -113,7 +141,8 @@ export function DataTable<T>({ columns, data, searchPlaceholder = 'Search…', p
                     Previous
                 </Button>
                 <span className="text-sm text-muted-foreground">
-                    Page {table.getState().pagination.pageIndex + 1} of {Math.max(1, table.getPageCount())}
+                    Page {table.getState().pagination.pageIndex + 1} of{' '}
+                    {Math.max(1, table.getPageCount())}
                 </span>
                 <Button
                     variant="outline"

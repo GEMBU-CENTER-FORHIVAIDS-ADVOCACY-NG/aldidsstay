@@ -22,7 +22,10 @@ export default function RoomShow({ roomType, reviews }: Props) {
         : [{ id: 0, url: '' }];
 
     return (
-        <PublicLayout title={roomType.name} description={roomType.description ?? undefined}>
+        <PublicLayout
+            title={roomType.name}
+            description={roomType.description ?? undefined}
+        >
             <Head title={roomType.name} />
 
             <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
@@ -75,19 +78,24 @@ export default function RoomShow({ roomType, reviews }: Props) {
                         ) : null}
 
                         <div className="mt-10">
-                            <h1 className="text-3xl font-bold tracking-tight">{roomType.name}</h1>
+                            <h1 className="text-3xl font-bold tracking-tight">
+                                {roomType.name}
+                            </h1>
                             <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
                                 <span className="inline-flex items-center gap-1.5">
-                                    <Users className="h-4 w-4" /> Up to {roomType.capacity} guests
+                                    <Users className="h-4 w-4" /> Up to{' '}
+                                    {roomType.capacity} guests
                                 </span>
                                 {roomType.bedType ? (
                                     <span className="inline-flex items-center gap-1.5">
-                                        <BedDouble className="h-4 w-4" /> {roomType.bedType}
+                                        <BedDouble className="h-4 w-4" />{' '}
+                                        {roomType.bedType}
                                     </span>
                                 ) : null}
                                 {roomType.size ? (
                                     <span className="inline-flex items-center gap-1.5">
-                                        <Ruler className="h-4 w-4" /> {roomType.size} m²
+                                        <Ruler className="h-4 w-4" />{' '}
+                                        {roomType.size} m²
                                     </span>
                                 ) : null}
                             </div>
@@ -99,7 +107,9 @@ export default function RoomShow({ roomType, reviews }: Props) {
                         </div>
 
                         <div className="mt-10">
-                            <h2 className="text-xl font-semibold">Room amenities</h2>
+                            <h2 className="text-xl font-semibold">
+                                Room amenities
+                            </h2>
                             <div className="mt-4 grid gap-3 sm:grid-cols-2">
                                 {roomType.amenities.length ? (
                                     roomType.amenities.map((amenity) => (
@@ -121,7 +131,9 @@ export default function RoomShow({ roomType, reviews }: Props) {
 
                         {reviews.length ? (
                             <div className="mt-10">
-                                <h2 className="text-xl font-semibold">Guest reviews</h2>
+                                <h2 className="text-xl font-semibold">
+                                    Guest reviews
+                                </h2>
                                 <div className="mt-4 space-y-4">
                                     {reviews.slice(0, 3).map((review) => (
                                         <figure
@@ -132,7 +144,10 @@ export default function RoomShow({ roomType, reviews }: Props) {
                                                 <span className="text-sm font-medium">
                                                     {review.author}
                                                 </span>
-                                                <RatingStars rating={review.rating} size={14} />
+                                                <RatingStars
+                                                    rating={review.rating}
+                                                    size={14}
+                                                />
                                             </div>
                                             <blockquote className="mt-3 text-sm text-muted-foreground">
                                                 “{review.comment}”
@@ -149,19 +164,33 @@ export default function RoomShow({ roomType, reviews }: Props) {
                         <p className="mt-1 text-3xl font-bold text-primary">
                             {formatMoney(roomType.basePrice, hotel.currency)}
                         </p>
-                        <p className="text-sm text-muted-foreground">per night</p>
+                        <p className="text-sm text-muted-foreground">
+                            per night
+                        </p>
                         <div className="mt-6 space-y-3 border-t pt-6 text-sm">
                             <div className="flex justify-between">
-                                <span className="text-muted-foreground">Check-in</span>
-                                <span className="font-medium">{hotel.checkInTime}</span>
+                                <span className="text-muted-foreground">
+                                    Check-in
+                                </span>
+                                <span className="font-medium">
+                                    {hotel.checkInTime}
+                                </span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-muted-foreground">Check-out</span>
-                                <span className="font-medium">{hotel.checkOutTime}</span>
+                                <span className="text-muted-foreground">
+                                    Check-out
+                                </span>
+                                <span className="font-medium">
+                                    {hotel.checkOutTime}
+                                </span>
                             </div>
                             <div className="flex justify-between">
-                                <span className="text-muted-foreground">Available rooms</span>
-                                <span className="font-medium">{roomType.availableRooms}</span>
+                                <span className="text-muted-foreground">
+                                    Available rooms
+                                </span>
+                                <span className="font-medium">
+                                    {roomType.availableRooms}
+                                </span>
                             </div>
                         </div>
                         <Button
@@ -185,7 +214,8 @@ export default function RoomShow({ roomType, reviews }: Props) {
                             )}
                         </Button>
                         <p className="mt-3 text-center text-xs text-muted-foreground">
-                            You will confirm dates and guest details on the next step.
+                            You will confirm dates and guest details on the next
+                            step.
                         </p>
                     </aside>
                 </div>

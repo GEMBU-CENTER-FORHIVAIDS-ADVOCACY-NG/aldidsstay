@@ -1,5 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, ChefHat, ChartNoAxesColumn, Receipt, Store } from 'lucide-react';
+import {
+    ArrowLeft,
+    ChefHat,
+    ChartNoAxesColumn,
+    Receipt,
+    Store,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
 import { index as orders } from '@/routes/admin/orders';
@@ -10,8 +16,12 @@ import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
 export default function PosLayout({ children }: { children: React.ReactNode }) {
     const page = usePage();
     const slug = useCurrentTeamSlug();
-    const permissions = (page.props.permissions ?? {}) as Record<string, boolean>;
-    const can = (permission: string): boolean => permissions[permission] === true;
+    const permissions = (page.props.permissions ?? {}) as Record<
+        string,
+        boolean
+    >;
+    const can = (permission: string): boolean =>
+        permissions[permission] === true;
 
     return (
         <div className="min-h-screen bg-muted/20">
@@ -19,31 +29,50 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
                 <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3">
                     <div className="flex items-center gap-3">
                         <Button asChild size="icon" variant="ghost">
-                            <Link href={page.props.currentTeam ? dashboard(slug) : '/'}>
+                            <Link
+                                href={
+                                    page.props.currentTeam
+                                        ? dashboard(slug)
+                                        : '/'
+                                }
+                            >
                                 <ArrowLeft className="size-4" />
                             </Link>
                         </Button>
                         <div>
-                            <p className="text-sm font-semibold">{page.props.hotel?.name ?? 'Hotel'} POS</p>
-                            <p className="text-xs text-muted-foreground">Staff workspace</p>
+                            <p className="text-sm font-semibold">
+                                {page.props.hotel?.name ?? 'Hotel'} POS
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                Staff workspace
+                            </p>
                         </div>
                     </div>
 
                     <nav className="flex flex-wrap items-center gap-2">
                         <Button asChild size="sm" variant="secondary">
-                            <Link href={pos.url(slug)}><Store className="size-4" /> POS</Link>
+                            <Link href={pos.url(slug)}>
+                                <Store className="size-4" /> POS
+                            </Link>
                         </Button>
                         {can('order:prepare') && (
                             <Button asChild size="sm" variant="outline">
-                                <Link href={kitchen.url(slug)}><ChefHat className="size-4" /> Kitchen</Link>
+                                <Link href={kitchen.url(slug)}>
+                                    <ChefHat className="size-4" /> Kitchen
+                                </Link>
                             </Button>
                         )}
                         <Button asChild size="sm" variant="outline">
-                            <Link href={orders.url(slug)}><Receipt className="size-4" /> Orders</Link>
+                            <Link href={orders.url(slug)}>
+                                <Receipt className="size-4" /> Orders
+                            </Link>
                         </Button>
                         {can('report:view') && (
                             <Button asChild size="sm" variant="outline">
-                                <Link href={reports.url(slug)}><ChartNoAxesColumn className="size-4" /> Reports</Link>
+                                <Link href={reports.url(slug)}>
+                                    <ChartNoAxesColumn className="size-4" />{' '}
+                                    Reports
+                                </Link>
                             </Button>
                         )}
                     </nav>

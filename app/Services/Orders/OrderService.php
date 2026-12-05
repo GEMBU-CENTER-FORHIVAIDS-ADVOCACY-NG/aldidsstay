@@ -15,10 +15,13 @@ use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\PosShift;
 use App\Models\RestaurantTable;
+use App\Models\Review;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Notifications\ReviewInvite;
 use App\Services\Payments\PaymentService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -182,6 +185,10 @@ class OrderService
             'meta' => ['order_id' => $order->id, 'status' => $status->value],
             'ip' => request()->ip(),
         ]);
+
+        if (in_array($status, [OrderStatus::Served, OrderStatus::Delivered], true)) {
+            $this->sendReviewInvite($order);
+        }
     }
 
     /**
@@ -275,6 +282,25 @@ class OrderService
             'meta' => ['order_id' => $order->id, 'method' => $method, 'amount' => $amount, 'change' => $change],
             'ip' => request()->ip(),
         ]);
+    }
+
+    private function sendReviewInvite(Order $order): void
+    {
+        $order->loadMissing('hotel');
+        $guest = $order->guest()->withoutGlobalScopes()->first();
+        $user = $order->user()->withoutGlobalScopes()->first();
+
+        if (Review::withoutHotelScope()->where('order_id', $order->id)->exists()) {
+            return;
+        }
+
+        $email = $guest?->email ?? $user?->email;
+        if (! $email) {
+            return;
+        }
+
+        $notifiable = $user ?? Notification::route('mail', $email);
+        $notifiable->notify(new ReviewInvite($order));
     }
 
     private function generateNumber(): string

@@ -15,7 +15,9 @@ type Props = {
     bookings: BookingData[];
 };
 
-function statusVariant(status: string): 'default' | 'secondary' | 'destructive' | 'outline' {
+function statusVariant(
+    status: string,
+): 'default' | 'secondary' | 'destructive' | 'outline' {
     if (status === 'confirmed' || status === 'checked_in') return 'default';
     if (status === 'pending') return 'secondary';
     if (status === 'cancelled' || status === 'no_show') return 'destructive';
@@ -55,26 +57,43 @@ export default function MyBookings({ bookings }: Props) {
                                         <span className="font-mono text-sm font-semibold">
                                             {booking.reference}
                                         </span>
-                                        <Badge variant={statusVariant(booking.status)}>
+                                        <Badge
+                                            variant={statusVariant(
+                                                booking.status,
+                                            )}
+                                        >
                                             {booking.statusLabel}
                                         </Badge>
                                     </div>
                                     <p className="text-sm">
-                                        {booking.roomType} · Room {booking.roomNumber}
+                                        {booking.roomType} · Room{' '}
+                                        {booking.roomNumber}
                                     </p>
                                     <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                                         <CalendarDays className="h-4 w-4" />
-                                        {booking.checkIn} → {booking.checkOut} ({booking.nights}{' '}
-                                        {booking.nights === 1 ? 'night' : 'nights'})
+                                        {booking.checkIn} → {booking.checkOut} (
+                                        {booking.nights}{' '}
+                                        {booking.nights === 1
+                                            ? 'night'
+                                            : 'nights'}
+                                        )
                                     </p>
                                 </div>
                                 <div className="flex flex-col items-start gap-3 sm:items-end">
                                     <span className="font-semibold">
-                                        {formatMoney(booking.total, hotel.currency)}
+                                        {formatMoney(
+                                            booking.total,
+                                            hotel.currency,
+                                        )}
                                     </span>
                                     <Button variant="outline" size="sm" asChild>
                                         <Link
-                                            href={bookingsRoute.show([hotel.slug, booking.reference]).url}
+                                            href={
+                                                bookingsRoute.show([
+                                                    hotel.slug,
+                                                    booking.reference,
+                                                ]).url
+                                            }
                                         >
                                             View details
                                         </Link>
@@ -90,7 +109,9 @@ export default function MyBookings({ bookings }: Props) {
                             description="When you book a stay, it will appear here."
                             action={
                                 <Button asChild>
-                                    <Link href={roomsRoute(hotel.slug)}>Browse rooms</Link>
+                                    <Link href={roomsRoute(hotel.slug)}>
+                                        Browse rooms
+                                    </Link>
                                 </Button>
                             }
                         />

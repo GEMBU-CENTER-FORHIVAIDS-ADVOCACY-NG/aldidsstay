@@ -13,7 +13,9 @@ export function EmptyState({ title, description, action }: Props) {
             <Inbox className="mb-4 h-10 w-10 text-muted-foreground/50" />
             <p className="font-medium">{title}</p>
             {description ? (
-                <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
+                <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                    {description}
+                </p>
             ) : null}
             {action ? <div className="mt-6">{action}</div> : null}
         </div>

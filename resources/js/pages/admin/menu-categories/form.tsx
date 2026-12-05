@@ -6,7 +6,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
-import { create, edit, index, store, update } from '@/routes/admin/menu-categories';
+import {
+    create,
+    edit,
+    index,
+    store,
+    update,
+} from '@/routes/admin/menu-categories';
 import type { MenuCategoryData } from '@/types/admin';
 
 type Props = {
@@ -19,16 +25,24 @@ export default function MenuCategoryForm({ category }: Props) {
 
     return (
         <>
-            <Head title={isEditing ? `Edit ${category.name}` : 'New menu category'} />
+            <Head
+                title={
+                    isEditing ? `Edit ${category.name}` : 'New menu category'
+                }
+            />
 
             <div className="mx-auto max-w-3xl space-y-6 p-4">
                 <Heading
-                    title={isEditing ? 'Edit menu category' : 'New menu category'}
+                    title={
+                        isEditing ? 'Edit menu category' : 'New menu category'
+                    }
                     description="Categories control the order of sections on the public menu."
                 />
 
                 <Form
-                    {...(isEditing ? update.form([slug, category.id]) : store.form(slug))}
+                    {...(isEditing
+                        ? update.form([slug, category.id])
+                        : store.form(slug))}
                     className="space-y-6"
                 >
                     {({ errors, processing }) => (
@@ -36,12 +50,19 @@ export default function MenuCategoryForm({ category }: Props) {
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="grid gap-2">
                                     <Label htmlFor="name">Name</Label>
-                                    <Input id="name" name="name" defaultValue={category?.name ?? ''} required />
+                                    <Input
+                                        id="name"
+                                        name="name"
+                                        defaultValue={category?.name ?? ''}
+                                        required
+                                    />
                                     <InputError message={errors.name} />
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="sort_order">Sort order</Label>
+                                    <Label htmlFor="sort_order">
+                                        Sort order
+                                    </Label>
                                     <Input
                                         id="sort_order"
                                         name="sort_order"
@@ -64,14 +85,18 @@ export default function MenuCategoryForm({ category }: Props) {
                             </div>
 
                             <div className="flex items-center gap-2">
-                                <input type="hidden" name="is_active" value="0" />
+                                <input
+                                    type="hidden"
+                                    name="is_active"
+                                    value="0"
+                                />
                                 <input
                                     id="is_active"
                                     name="is_active"
                                     type="checkbox"
                                     value="1"
                                     defaultChecked={category?.isActive ?? true}
-                                    className="border-input size-4 rounded border shadow-xs"
+                                    className="size-4 rounded border border-input shadow-xs"
                                 />
                                 <Label htmlFor="is_active">Active</Label>
                                 <InputError message={errors.is_active} />
@@ -79,7 +104,9 @@ export default function MenuCategoryForm({ category }: Props) {
 
                             <div className="flex items-center gap-4">
                                 <Button type="submit" disabled={processing}>
-                                    {isEditing ? 'Save changes' : 'Create category'}
+                                    {isEditing
+                                        ? 'Save changes'
+                                        : 'Create category'}
                                 </Button>
                                 <Button asChild variant="ghost">
                                     <Link href={index.url(slug)}>Cancel</Link>
@@ -103,7 +130,9 @@ MenuCategoryForm.layout = (props: {
             href: index.url(props.currentTeam?.slug ?? ''),
         },
         {
-            title: props.category ? `Edit ${props.category.name}` : 'New category',
+            title: props.category
+                ? `Edit ${props.category.name}`
+                : 'New category',
             href: props.category
                 ? edit.url([props.currentTeam?.slug ?? '', props.category.id])
                 : create.url(props.currentTeam?.slug ?? ''),

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ContactRequest;
+use App\Http\Requests\Site\StoreReviewRequest;
 use App\Models\Amenity;
 use App\Models\ContactMessage;
 use App\Models\GalleryImage;
@@ -237,34 +238,39 @@ class HotelController extends Controller
         return back()->with('status', 'message-sent');
     }
 
-    public function review(): Response
+    public function review(Request $request): Response
     {
         $hotel = $this->hotel();
 
         return Inertia::render('public/review', [
             'reviews' => $this->approvedReviews(6),
+            'prefill' => [
+                'booking_reference' => $request->string('booking')->toString(),
+                'order_number' => $request->string('order')->toString(),
+            ],
         ]);
     }
 
-    public function reviewStore(Request $request): RedirectResponse
+    public function reviewStore(StoreReviewRequest $request): RedirectResponse
     {
         $hotel = $this->hotel();
+        $booking = $request->eligibleBooking();
+        $order = $request->eligibleOrder();
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email', 'max:120'],
-            'rating' => ['required', 'integer', 'min:1', 'max:5'],
-            'comment' => ['required', 'string', 'min:10', 'max:2000'],
-        ]);
+        $reviewable = $booking ?? $order ?? $hotel;
 
         Review::create([
             'team_id' => $hotel->id,
             'user_id' => $request->user()?->id,
-            'reviewable_type' => Team::class,
-            'reviewable_id' => $hotel->id,
-            'author_name' => $data['name'],
-            'rating' => $data['rating'],
-            'comment' => $data['comment'],
+            'guest_id' => $booking?->guest_id ?? $order?->guest_id,
+            'booking_id' => $booking?->id,
+            'order_id' => $order?->id,
+            'reviewable_type' => $reviewable::class,
+            'reviewable_id' => $reviewable->id,
+            'author_name' => $request->validated('name'),
+            'author_email' => strtolower((string) $request->validated('email')),
+            'rating' => (int) $request->validated('rating'),
+            'comment' => $request->validated('comment'),
             'is_approved' => false,
         ]);
 

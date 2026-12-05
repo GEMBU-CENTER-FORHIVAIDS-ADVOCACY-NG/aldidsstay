@@ -24,15 +24,24 @@ export default function BookingPrint({ booking }: Props) {
                     <div>
                         <h1 className="text-2xl font-bold">{hotel.name}</h1>
                         <p className="text-sm">
-                            {[hotel.address, hotel.city, hotel.state, hotel.country]
+                            {[
+                                hotel.address,
+                                hotel.city,
+                                hotel.state,
+                                hotel.country,
+                            ]
                                 .filter(Boolean)
                                 .join(', ')}
                         </p>
                         <p className="text-sm">{hotel.phone}</p>
                     </div>
                     <div className="text-right">
-                        <p className="text-xs uppercase tracking-widest">Booking confirmation</p>
-                        <p className="font-mono font-bold">{booking.reference}</p>
+                        <p className="text-xs tracking-widest uppercase">
+                            Booking confirmation
+                        </p>
+                        <p className="font-mono font-bold">
+                            {booking.reference}
+                        </p>
                         <p className="text-sm">{booking.statusLabel}</p>
                     </div>
                 </div>
@@ -77,7 +86,9 @@ export default function BookingPrint({ booking }: Props) {
                     </thead>
                     <tbody>
                         <tr className="border-b border-gray-300">
-                            <td className="py-2">Room ({booking.nights} nights)</td>
+                            <td className="py-2">
+                                Room ({booking.nights} nights)
+                            </td>
                             <td className="py-2 text-right">
                                 {formatMoney(booking.subtotal, hotel.currency)}
                             </td>
@@ -91,7 +102,10 @@ export default function BookingPrint({ booking }: Props) {
                         <tr className="border-b border-gray-300">
                             <td className="py-2">Service charge</td>
                             <td className="py-2 text-right">
-                                {formatMoney(booking.serviceCharge, hotel.currency)}
+                                {formatMoney(
+                                    booking.serviceCharge,
+                                    hotel.currency,
+                                )}
                             </td>
                         </tr>
                         <tr className="border-b-2 border-black font-bold">
@@ -105,13 +119,14 @@ export default function BookingPrint({ booking }: Props) {
 
                 {booking.notes ? (
                     <p className="mt-8 text-sm">
-                        <span className="font-semibold">Special requests:</span> {booking.notes}
+                        <span className="font-semibold">Special requests:</span>{' '}
+                        {booking.notes}
                     </p>
                 ) : null}
 
                 <p className="mt-12 border-t border-gray-300 pt-6 text-center text-xs text-gray-500">
-                    Thank you for choosing {hotel.name}. Please present this confirmation at
-                    check-in.
+                    Thank you for choosing {hotel.name}. Please present this
+                    confirmation at check-in.
                 </p>
             </div>
         </>

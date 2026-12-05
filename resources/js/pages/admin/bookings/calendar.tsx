@@ -31,7 +31,12 @@ type Props = {
 };
 
 function includesDate(booking: Booking, date: string): boolean {
-    return Boolean(booking.checkIn && booking.checkOut && booking.checkIn <= date && booking.checkOut > date);
+    return Boolean(
+        booking.checkIn &&
+        booking.checkOut &&
+        booking.checkIn <= date &&
+        booking.checkOut > date,
+    );
 }
 
 export default function BookingsCalendar({ rooms, dates, start, days }: Props) {
@@ -74,16 +79,23 @@ export default function BookingsCalendar({ rooms, dates, start, days }: Props) {
                             className="w-24 rounded-md border bg-background px-3 py-2"
                         />
                     </label>
-                    <Button type="submit" variant="outline">Update</Button>
+                    <Button type="submit" variant="outline">
+                        Update
+                    </Button>
                 </form>
 
-                <div className="overflow-auto rounded-md border">
+                <div className="theme-table-wrap overflow-y-auto">
                     <table className="min-w-full border-collapse text-xs">
                         <thead className="bg-muted/50">
                             <tr>
-                                <th className="sticky left-0 z-10 border-r bg-muted/50 px-3 py-2 text-left font-medium">Room</th>
+                                <th className="sticky left-0 z-10 border-r bg-muted/50 px-3 py-2 text-left font-medium">
+                                    Room
+                                </th>
                                 {dates.map((date) => (
-                                    <th key={date} className="min-w-24 border-r px-2 py-2 font-medium text-muted-foreground">
+                                    <th
+                                        key={date}
+                                        className="min-w-24 border-r px-2 py-2 font-medium text-muted-foreground"
+                                    >
                                         {date.slice(5)}
                                     </th>
                                 ))}
@@ -91,24 +103,51 @@ export default function BookingsCalendar({ rooms, dates, start, days }: Props) {
                         </thead>
                         <tbody>
                             {rooms.map((room) => (
-                                <tr key={room.id} className="border-t align-top">
+                                <tr
+                                    key={room.id}
+                                    className="border-t align-top"
+                                >
                                     <td className="sticky left-0 z-10 border-r bg-background px-3 py-2">
-                                        <div className="font-medium">{room.number}</div>
-                                        <div className="text-muted-foreground">{room.roomType ?? 'Room'}</div>
+                                        <div className="font-medium">
+                                            {room.number}
+                                        </div>
+                                        <div className="text-muted-foreground">
+                                            {room.roomType ?? 'Room'}
+                                        </div>
                                     </td>
                                     {dates.map((date) => {
-                                        const booking = room.bookings.find((item) => includesDate(item, date));
-                                        const starts = booking?.checkIn === date;
+                                        const booking = room.bookings.find(
+                                            (item) => includesDate(item, date),
+                                        );
+                                        const starts =
+                                            booking?.checkIn === date;
                                         return (
-                                            <td key={date} className="h-16 border-r px-1 py-1">
+                                            <td
+                                                key={date}
+                                                className="h-16 border-r px-1 py-1"
+                                            >
                                                 {booking && starts ? (
                                                     <Link
-                                                        href={show.url([slug, booking.id])}
+                                                        href={show.url([
+                                                            slug,
+                                                            booking.id,
+                                                        ])}
                                                         className="block rounded-md border bg-primary/10 p-2 text-[11px] hover:bg-primary/15"
                                                     >
-                                                        <div className="font-medium">{booking.reference}</div>
-                                                        <div className="truncate text-muted-foreground">{booking.guestName}</div>
-                                                        <Badge variant="secondary" className="mt-1">{booking.statusLabel}</Badge>
+                                                        <div className="font-medium">
+                                                            {booking.reference}
+                                                        </div>
+                                                        <div className="truncate text-muted-foreground">
+                                                            {booking.guestName}
+                                                        </div>
+                                                        <Badge
+                                                            variant="secondary"
+                                                            className="mt-1"
+                                                        >
+                                                            {
+                                                                booking.statusLabel
+                                                            }
+                                                        </Badge>
                                                     </Link>
                                                 ) : booking ? (
                                                     <div className="h-full rounded-md bg-primary/5" />
@@ -126,9 +165,14 @@ export default function BookingsCalendar({ rooms, dates, start, days }: Props) {
     );
 }
 
-BookingsCalendar.layout = (props: { currentTeam?: { slug: string } | null }) => ({
+BookingsCalendar.layout = (props: {
+    currentTeam?: { slug: string } | null;
+}) => ({
     breadcrumbs: [
         { title: 'Bookings', href: index.url(props.currentTeam?.slug ?? '') },
-        { title: 'Calendar', href: calendar.url(props.currentTeam?.slug ?? '') },
+        {
+            title: 'Calendar',
+            href: calendar.url(props.currentTeam?.slug ?? ''),
+        },
     ],
 });

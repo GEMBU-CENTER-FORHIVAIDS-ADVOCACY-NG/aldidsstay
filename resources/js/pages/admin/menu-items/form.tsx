@@ -29,7 +29,9 @@ export default function MenuItemForm({ item, categories }: Props) {
                 />
 
                 <Form
-                    {...(isEditing ? update.form([slug, item.id]) : store.form(slug))}
+                    {...(isEditing
+                        ? update.form([slug, item.id])
+                        : store.form(slug))}
                     className="space-y-6"
                 >
                     {({ errors, processing }) => (
@@ -37,21 +39,35 @@ export default function MenuItemForm({ item, categories }: Props) {
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="grid gap-2">
                                     <Label htmlFor="name">Name</Label>
-                                    <Input id="name" name="name" defaultValue={item?.name ?? ''} required />
+                                    <Input
+                                        id="name"
+                                        name="name"
+                                        defaultValue={item?.name ?? ''}
+                                        required
+                                    />
                                     <InputError message={errors.name} />
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="category_id">Category</Label>
+                                    <Label htmlFor="category_id">
+                                        Category
+                                    </Label>
                                     <select
                                         id="category_id"
                                         name="category_id"
-                                        defaultValue={item?.categoryId ?? categories[0]?.value ?? ''}
-                                        className="border-input flex h-9 w-full rounded-md border bg-transparent px-3 py-1 text-sm shadow-xs outline-none"
+                                        defaultValue={
+                                            item?.categoryId ??
+                                            categories[0]?.value ??
+                                            ''
+                                        }
+                                        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none"
                                         required
                                     >
                                         {categories.map((category) => (
-                                            <option key={category.value} value={category.value}>
+                                            <option
+                                                key={category.value}
+                                                value={category.value}
+                                            >
                                                 {category.label}
                                             </option>
                                         ))}
@@ -74,15 +90,21 @@ export default function MenuItemForm({ item, categories }: Props) {
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="preparation_time">Preparation time (minutes)</Label>
+                                    <Label htmlFor="preparation_time">
+                                        Preparation time (minutes)
+                                    </Label>
                                     <Input
                                         id="preparation_time"
                                         name="preparation_time"
                                         type="number"
                                         min={0}
-                                        defaultValue={item?.preparationTime ?? ''}
+                                        defaultValue={
+                                            item?.preparationTime ?? ''
+                                        }
                                     />
-                                    <InputError message={errors.preparation_time} />
+                                    <InputError
+                                        message={errors.preparation_time}
+                                    />
                                 </div>
                             </div>
 
@@ -105,47 +127,68 @@ export default function MenuItemForm({ item, categories }: Props) {
                                     defaultValue={item?.imagePath ?? ''}
                                 />
                                 <p className="text-xs text-muted-foreground">
-                                    Use a path already stored under this hotel&apos;s storage folder.
+                                    Use a path already stored under this
+                                    hotel&apos;s storage folder.
                                 </p>
                                 <InputError message={errors.image_path} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="dietary_tags">Dietary tags</Label>
+                                <Label htmlFor="dietary_tags">
+                                    Dietary tags
+                                </Label>
                                 <Input
                                     id="dietary_tags"
                                     name="dietary_tags"
                                     placeholder="vegetarian, spicy"
-                                    defaultValue={item?.dietaryTags.join(', ') ?? ''}
+                                    defaultValue={
+                                        item?.dietaryTags.join(', ') ?? ''
+                                    }
                                 />
                                 <InputError message={errors.dietary_tags} />
                             </div>
 
                             <div className="flex flex-wrap items-center gap-6">
                                 <div className="flex items-center gap-2">
-                                    <input type="hidden" name="is_available" value="0" />
+                                    <input
+                                        type="hidden"
+                                        name="is_available"
+                                        value="0"
+                                    />
                                     <input
                                         id="is_available"
                                         name="is_available"
                                         type="checkbox"
                                         value="1"
-                                        defaultChecked={item?.isAvailable ?? true}
-                                        className="border-input size-4 rounded border shadow-xs"
+                                        defaultChecked={
+                                            item?.isAvailable ?? true
+                                        }
+                                        className="size-4 rounded border border-input shadow-xs"
                                     />
-                                    <Label htmlFor="is_available">Available</Label>
+                                    <Label htmlFor="is_available">
+                                        Available
+                                    </Label>
                                 </div>
 
                                 <div className="flex items-center gap-2">
-                                    <input type="hidden" name="is_featured" value="0" />
+                                    <input
+                                        type="hidden"
+                                        name="is_featured"
+                                        value="0"
+                                    />
                                     <input
                                         id="is_featured"
                                         name="is_featured"
                                         type="checkbox"
                                         value="1"
-                                        defaultChecked={item?.isFeatured ?? false}
-                                        className="border-input size-4 rounded border shadow-xs"
+                                        defaultChecked={
+                                            item?.isFeatured ?? false
+                                        }
+                                        className="size-4 rounded border border-input shadow-xs"
                                     />
-                                    <Label htmlFor="is_featured">Featured</Label>
+                                    <Label htmlFor="is_featured">
+                                        Featured
+                                    </Label>
                                 </div>
                             </div>
 

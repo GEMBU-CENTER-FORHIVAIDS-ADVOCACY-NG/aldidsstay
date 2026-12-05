@@ -12,6 +12,7 @@ import {
     LayoutGrid,
     LayoutList,
     MessageSquare,
+    BadgePercent,
     Receipt,
     ScrollText,
     Soup,
@@ -48,6 +49,7 @@ import { index as payments } from '@/routes/admin/payments';
 import { index as pos, kitchen } from '@/routes/admin/pos';
 import { index as reservations } from '@/routes/admin/reservations';
 import { index as reviews } from '@/routes/admin/reviews';
+import { index as offers } from '@/routes/admin/offers';
 import { index as rooms } from '@/routes/admin/rooms';
 import { index as roomTypes } from '@/routes/admin/room-types';
 import { index as wallets } from '@/routes/admin/wallets';
@@ -62,8 +64,12 @@ import type { NavItem } from '@/types';
 export function AppSidebar() {
     const page = usePage();
     const slug = page.props.currentTeam?.slug ?? '';
-    const permissions = (page.props.permissions ?? {}) as Record<string, boolean>;
-    const can = (permission: string): boolean => permissions[permission] === true;
+    const permissions = (page.props.permissions ?? {}) as Record<
+        string,
+        boolean
+    >;
+    const can = (permission: string): boolean =>
+        permissions[permission] === true;
     const dashboardUrl = page.props.currentTeam
         ? dashboard(page.props.currentTeam.slug)
         : '/';
@@ -84,7 +90,10 @@ export function AppSidebar() {
             title: 'Bookings',
             href: bookings.url(slug),
             icon: CalendarDays,
-            when: can('booking:manage') || can('booking:checkin') || can('report:view'),
+            when:
+                can('booking:manage') ||
+                can('booking:checkin') ||
+                can('report:view'),
         },
         {
             title: 'Guests',
@@ -126,13 +135,18 @@ export function AppSidebar() {
             title: 'Orders',
             href: orders.url(slug),
             icon: Receipt,
-            when: can('order:take') || can('order:prepare') || can('payment:take') || can('report:view'),
+            when:
+                can('order:take') ||
+                can('order:prepare') ||
+                can('payment:take') ||
+                can('report:view'),
         },
         {
             title: 'POS',
             href: pos.url(slug),
             icon: Store,
-            when: can('order:take') || can('payment:take') || can('shift:manage'),
+            when:
+                can('order:take') || can('payment:take') || can('shift:manage'),
         },
         {
             title: 'Kitchen board',
@@ -157,6 +171,12 @@ export function AppSidebar() {
             href: reports.url(slug),
             icon: ChartColumn,
             when: can('report:view'),
+        },
+        {
+            title: 'Promo codes',
+            href: offers.url(slug),
+            icon: BadgePercent,
+            when: can('settings:update'),
         },
         {
             title: 'Reviews',

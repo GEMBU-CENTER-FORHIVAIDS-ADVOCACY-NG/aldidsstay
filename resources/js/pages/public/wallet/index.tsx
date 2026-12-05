@@ -77,23 +77,34 @@ export default function WalletIndex({
 
                 <div className="grid gap-4 sm:grid-cols-3">
                     <div className="rounded-xl border bg-card p-5 sm:col-span-2">
-                        <p className="text-sm text-muted-foreground">Available balance</p>
+                        <p className="text-sm text-muted-foreground">
+                            Available balance
+                        </p>
                         <p className="mt-2 text-4xl font-bold">
                             {money(wallet.balance, wallet.currency)}
                         </p>
                         <div className="mt-3 flex items-center gap-2">
-                            <Badge variant={wallet.status === 'active' ? 'default' : 'secondary'}>
+                            <Badge
+                                variant={
+                                    wallet.status === 'active'
+                                        ? 'default'
+                                        : 'secondary'
+                                }
+                            >
                                 {wallet.statusLabel}
                             </Badge>
                             <span className="text-xs text-muted-foreground">
-                                Max balance {money(rules.maxBalance, wallet.currency)}
+                                Max balance{' '}
+                                {money(rules.maxBalance, wallet.currency)}
                             </span>
                         </div>
                     </div>
                     <div className="rounded-xl border bg-card p-5">
                         <p className="font-medium">Wallet PIN</p>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            {wallet.hasPin ? 'A PIN is set on this wallet.' : 'No PIN has been set yet.'}
+                            {wallet.hasPin
+                                ? 'A PIN is set on this wallet.'
+                                : 'No PIN has been set yet.'}
                         </p>
                         <Form
                             {...walletRoutes.pin.form(hotelSlug)}
@@ -129,24 +140,44 @@ export default function WalletIndex({
 
                 {topups.length > 0 ? (
                     <section className="space-y-3">
-                        <h2 className="text-lg font-semibold">Recent top-ups</h2>
+                        <h2 className="text-lg font-semibold">
+                            Recent top-ups
+                        </h2>
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {topups.map((topup) => (
-                                <div key={topup.id} className="rounded-lg border p-4 text-sm">
+                                <div
+                                    key={topup.id}
+                                    className="theme-card p-4 text-sm"
+                                >
                                     <div className="flex justify-between gap-2">
                                         <span className="font-medium">
-                                            {money(topup.amount, wallet.currency)}
+                                            {money(
+                                                topup.amount,
+                                                wallet.currency,
+                                            )}
                                         </span>
-                                        <Badge variant={topup.status === 'successful' ? 'default' : 'secondary'}>
+                                        <Badge
+                                            variant={
+                                                topup.status === 'successful'
+                                                    ? 'default'
+                                                    : 'secondary'
+                                            }
+                                        >
                                             {topup.statusLabel}
                                         </Badge>
                                     </div>
                                     <p className="mt-1 text-xs text-muted-foreground">
-                                        {topup.provider ?? 'Online'} · {topup.createdAt}
+                                        {topup.provider ?? 'Online'} ·{' '}
+                                        {topup.createdAt}
                                     </p>
                                     {topup.bonus > 0 ? (
                                         <p className="mt-1 text-xs text-green-600">
-                                            +{money(topup.bonus, wallet.currency)} bonus
+                                            +
+                                            {money(
+                                                topup.bonus,
+                                                wallet.currency,
+                                            )}{' '}
+                                            bonus
                                         </p>
                                     ) : null}
                                 </div>
@@ -178,7 +209,10 @@ export default function WalletIndex({
                             >
                                 <option value="">All categories</option>
                                 {categories.map((category) => (
-                                    <option key={category.value} value={category.value}>
+                                    <option
+                                        key={category.value}
+                                        value={category.value}
+                                    >
                                         {category.label}
                                     </option>
                                 ))}
@@ -189,50 +223,79 @@ export default function WalletIndex({
                         </form>
                     </div>
 
-                    <div className="overflow-hidden rounded-lg border">
+                    <div className="theme-table-wrap">
                         <table className="w-full text-sm">
                             <thead className="bg-muted/50 text-left">
                                 <tr>
-                                    <th className="px-4 py-3 font-medium">Reference</th>
-                                    <th className="px-4 py-3 font-medium">Details</th>
-                                    <th className="px-4 py-3 text-right font-medium">Amount</th>
-                                    <th className="px-4 py-3 text-right font-medium">Balance</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Reference
+                                    </th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Details
+                                    </th>
+                                    <th className="px-4 py-3 text-right font-medium">
+                                        Amount
+                                    </th>
+                                    <th className="px-4 py-3 text-right font-medium">
+                                        Balance
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {transactions.data.length === 0 ? (
                                     <tr>
-                                        <td colSpan={4} className="px-4 py-10 text-center text-muted-foreground">
-                                            No transactions yet. Fund your wallet to get started.
+                                        <td
+                                            colSpan={4}
+                                            className="px-4 py-10 text-center text-muted-foreground"
+                                        >
+                                            No transactions yet. Fund your
+                                            wallet to get started.
                                         </td>
                                     </tr>
                                 ) : (
                                     transactions.data.map((transaction) => (
-                                        <tr key={transaction.id} className="border-t align-top">
+                                        <tr
+                                            key={transaction.id}
+                                            className="border-t align-top"
+                                        >
                                             <td className="px-4 py-3">
-                                                <p className="font-mono text-xs">{transaction.reference}</p>
+                                                <p className="font-mono text-xs">
+                                                    {transaction.reference}
+                                                </p>
                                                 <p className="text-xs text-muted-foreground">
                                                     {transaction.createdAt}
                                                 </p>
                                             </td>
                                             <td className="px-4 py-3">
-                                                <p className="font-medium">{transaction.categoryLabel}</p>
+                                                <p className="font-medium">
+                                                    {transaction.categoryLabel}
+                                                </p>
                                                 <p className="text-xs text-muted-foreground">
-                                                    {transaction.description ?? '—'}
+                                                    {transaction.description ??
+                                                        '—'}
                                                 </p>
                                             </td>
                                             <td
                                                 className={`px-4 py-3 text-right font-medium ${
-                                                    transaction.type === 'credit'
+                                                    transaction.type ===
+                                                    'credit'
                                                         ? 'text-green-600'
                                                         : 'text-red-600'
                                                 }`}
                                             >
-                                                {transaction.type === 'credit' ? '+' : '−'}
-                                                {money(transaction.amount, wallet.currency)}
+                                                {transaction.type === 'credit'
+                                                    ? '+'
+                                                    : '−'}
+                                                {money(
+                                                    transaction.amount,
+                                                    wallet.currency,
+                                                )}
                                             </td>
                                             <td className="px-4 py-3 text-right">
-                                                {money(transaction.balanceAfter, wallet.currency)}
+                                                {money(
+                                                    transaction.balanceAfter,
+                                                    wallet.currency,
+                                                )}
                                             </td>
                                         </tr>
                                     ))
@@ -248,10 +311,18 @@ export default function WalletIndex({
                                     key={`${link.label}-${index}`}
                                     asChild
                                     size="sm"
-                                    variant={link.active ? 'default' : 'outline'}
+                                    variant={
+                                        link.active ? 'default' : 'outline'
+                                    }
                                     disabled={!link.url}
                                 >
-                                    {link.url ? <Link href={link.url}>{link.label}</Link> : <span>{link.label}</span>}
+                                    {link.url ? (
+                                        <Link href={link.url}>
+                                            {link.label}
+                                        </Link>
+                                    ) : (
+                                        <span>{link.label}</span>
+                                    )}
                                 </Button>
                             ))}
                         </div>

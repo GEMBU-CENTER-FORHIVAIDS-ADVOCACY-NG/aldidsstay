@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { StatCard } from '@/components/stat-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,17 +52,18 @@ export default function WalletsIndex({
                 />
 
                 <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-lg border p-4">
-                        <p className="text-sm text-muted-foreground">Total liabilities</p>
-                        <p className="text-xl font-semibold">{money(liabilities, currency)}</p>
-                    </div>
-                    <div className="rounded-lg border p-4">
-                        <p className="text-sm text-muted-foreground">Wallets</p>
-                        <p className="text-xl font-semibold">{walletCount}</p>
-                    </div>
+                    <StatCard
+                        label="Total liabilities"
+                        value={money(liabilities, currency)}
+                    />
+                    <StatCard label="Wallets" value={walletCount} />
                 </div>
 
-                <Form {...wallets.form()} method="get" className="flex flex-wrap gap-3">
+                <Form
+                    {...wallets.form()}
+                    method="get"
+                    className="flex flex-wrap gap-3"
+                >
                     <Input
                         name="q"
                         defaultValue={filters.q}
@@ -73,15 +75,25 @@ export default function WalletsIndex({
                     </Button>
                 </Form>
 
-                <div className="overflow-hidden rounded-md border">
+                <div className="theme-table-wrap">
                     <table className="w-full text-sm">
                         <thead className="bg-muted/50 text-left">
                             <tr>
-                                <th className="px-4 py-3 font-medium">Holder</th>
-                                <th className="px-4 py-3 font-medium">Status</th>
-                                <th className="px-4 py-3 text-right font-medium">Balance</th>
-                                <th className="px-4 py-3 font-medium">Opened</th>
-                                <th className="px-4 py-3 text-right font-medium">Action</th>
+                                <th className="px-4 py-3 font-medium">
+                                    Holder
+                                </th>
+                                <th className="px-4 py-3 font-medium">
+                                    Status
+                                </th>
+                                <th className="px-4 py-3 text-right font-medium">
+                                    Balance
+                                </th>
+                                <th className="px-4 py-3 font-medium">
+                                    Opened
+                                </th>
+                                <th className="px-4 py-3 text-right font-medium">
+                                    Action
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
@@ -96,11 +108,18 @@ export default function WalletsIndex({
                                 </tr>
                             ) : (
                                 result.data.map((wallet) => (
-                                    <tr className="border-t align-top" key={wallet.id}>
+                                    <tr
+                                        className="border-t align-top"
+                                        key={wallet.id}
+                                    >
                                         <td className="px-4 py-3">
-                                            <p className="font-medium">{wallet.holderName}</p>
+                                            <p className="font-medium">
+                                                {wallet.holderName}
+                                            </p>
                                             <p className="text-xs text-muted-foreground">
-                                                {wallet.holderEmail ?? wallet.holderPhone ?? 'Guest'}
+                                                {wallet.holderEmail ??
+                                                    wallet.holderPhone ??
+                                                    'Guest'}
                                             </p>
                                         </td>
                                         <td className="px-4 py-3">
@@ -115,14 +134,26 @@ export default function WalletsIndex({
                                             </Badge>
                                         </td>
                                         <td className="px-4 py-3 text-right font-medium">
-                                            {money(wallet.balance, wallet.currency)}
+                                            {money(
+                                                wallet.balance,
+                                                wallet.currency,
+                                            )}
                                         </td>
                                         <td className="px-4 py-3 text-muted-foreground">
                                             {wallet.createdAt}
                                         </td>
                                         <td className="px-4 py-3 text-right">
-                                            <Button size="sm" variant="outline" asChild>
-                                                <Link href={show.url([slug, wallet.id])}>
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                asChild
+                                            >
+                                                <Link
+                                                    href={show.url([
+                                                        slug,
+                                                        wallet.id,
+                                                    ])}
+                                                >
                                                     Manage
                                                 </Link>
                                             </Button>
@@ -159,5 +190,7 @@ export default function WalletsIndex({
 }
 
 WalletsIndex.layout = (props: { currentTeam?: { slug: string } | null }) => ({
-    breadcrumbs: [{ title: 'Wallets', href: wallets.url(props.currentTeam?.slug ?? '') }],
+    breadcrumbs: [
+        { title: 'Wallets', href: wallets.url(props.currentTeam?.slug ?? '') },
+    ],
 });

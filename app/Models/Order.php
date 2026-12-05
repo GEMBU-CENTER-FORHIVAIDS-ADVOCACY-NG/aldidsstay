@@ -74,6 +74,11 @@ class Order extends Model
         return $this->morphMany(Payment::class, 'payable');
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
     public function paidAmount(): float
     {
         $offline = (float) $this->payments()->sum('amount');

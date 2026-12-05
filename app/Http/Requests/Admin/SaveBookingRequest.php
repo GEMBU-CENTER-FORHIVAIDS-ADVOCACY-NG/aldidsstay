@@ -30,6 +30,7 @@ class SaveBookingRequest extends FormRequest
             'nationality' => ['nullable', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'internal_notes' => ['nullable', 'string', 'max:2000'],
+            'promo_code' => ['nullable', 'string', 'max:50'],
             'status' => ['required', Rule::enum(BookingStatus::class)],
             'source' => ['required', Rule::enum(BookingSource::class)],
         ];
