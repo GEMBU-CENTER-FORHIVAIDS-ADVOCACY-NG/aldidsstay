@@ -25,6 +25,25 @@ Keep both windows open while you work; close them to stop.
   stale-payment re-verification every 15 minutes, daily 08:00 cleaning
   round, daily expired-invitation cleanup and wallet reconciliation.
 
+## React poll (workers optional while a tab is open)
+
+Staff pages (app + POS layouts) mount a `ReactPoll` component that POSTs to
+`/{hotel}/react-poll` every 30 seconds while the tab is open and visible.
+That endpoint (staff-only, cache-locked so tabs don't duplicate work):
+
+- runs `schedule:run` at most once per minute (due hourly/daily tasks),
+- syncs online bookings/orders for the current hotel at most once per
+  30-second window (when `ONLINE_API_*` is configured),
+- drains the jobs queue briefly (`queue:work --stop-when-empty
+  --max-time=10`), sending queued mail/notifications,
+
+and the page reloads itself only when something actually changed. So
+locally (Lerd or Laragon) you can stop the queue/schedule workers and just
+keep a staff tab open — verified with Lerd's workers stopped: a dispatched
+job was processed by the tab's poll. Caveat: with no tab open, nothing
+runs (jobs simply wait in the `jobs` table). Production keeps Supervisor +
+cron; the poll is harmless there but redundant.
+
 ## If the workers are not running
 
 - Emails/notifications accumulate in the `jobs` table and are sent the next

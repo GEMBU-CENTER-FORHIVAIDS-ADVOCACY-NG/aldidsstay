@@ -128,10 +128,12 @@ php artisan sync:online --full           # refetch everything
   stored per hotel in local settings, `api_sync.{slug}.last_synced_at`).
   Status changes made online (check-in, order ready/served, cancellations)
   update the local copies on the next run; payments upsert by reference.
-- When the two env vars above are set, the scheduler also runs it every
-  5 minutes automatically (`sync:online` in `routes/console.php`) — on
-  Laragon that means it fires while `schedule:work` is running (see
-  `docs/local-development.md`); leave the vars blank on the server itself.
+- When the two env vars above are set, an open staff tab also triggers it
+  automatically: the React poll (`POST /{hotel}/react-poll`, every 30s
+  while visible) syncs the current hotel at most once per 30-second
+  window — no Lerd queue/schedule workers needed locally (see
+  `docs/local-development.md`). Leave the vars blank on the server itself;
+  production keeps Supervisor + cron.
 - Data flows **one way** (online → local). Managing the live hotel happens
   in the online admin; the local copy is for development and reporting.
 

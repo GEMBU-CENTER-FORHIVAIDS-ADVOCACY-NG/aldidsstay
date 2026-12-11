@@ -6,6 +6,7 @@ import {
     Receipt,
     Store,
 } from 'lucide-react';
+import ReactPoll from '@/components/react-poll';
 import { Button } from '@/components/ui/button';
 import { restaurantDashboard } from '@/routes';
 import { index as orders } from '@/routes/admin/orders';
@@ -25,6 +26,7 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
 
     return (
         <div className="min-h-screen bg-muted/20">
+            <ReactPoll />
             <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur print:hidden">
                 <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3">
                     <div className="flex items-center gap-3">

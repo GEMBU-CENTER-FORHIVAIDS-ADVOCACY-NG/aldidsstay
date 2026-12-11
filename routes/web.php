@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\OfferController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\PosController;
+use App\Http\Controllers\Admin\ReactPollController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ReservationController;
 use App\Http\Controllers\Admin\RestaurantTableController;
@@ -99,6 +100,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::prefix('{current_team}')
     ->middleware(['auth', 'verified', EnsureTeamMembership::class])
     ->group(function () {
+        Route::post('react-poll', ReactPollController::class)
+            ->middleware('throttle:30,1')
+            ->name('admin.react-poll');
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::get('restaurant-dashboard', [DashboardController::class, 'restaurant'])
             ->name('restaurant-dashboard');

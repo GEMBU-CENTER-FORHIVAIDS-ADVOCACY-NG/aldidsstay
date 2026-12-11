@@ -30,11 +30,11 @@ Schedule::job(new CreateDailyCleaningTasks)
     ->dailyAt('08:00')
     ->description('Create daily cleaning tasks for occupied and available rooms');
 
-if (filled(config('services.aldidsstay_sync.base_url')) && filled(config('services.aldidsstay_sync.api_key'))) {
-    Schedule::command('sync:online')
-        ->everyFiveMinutes()
-        ->description('Pull bookings and orders from the hosted copy (local/dev sync)');
-}
+// Note: the online→local sync used to be scheduled here; it now runs from
+// the React poll endpoint (POST {hotel}/react-poll) every 30s while a staff
+// tab is open, which also runs `schedule:run` (once/minute) and drains the
+// queue — so locally no Lerd workers are needed. Production still uses
+// Supervisor + cron schedule:run as documented.
 
 Schedule::command('wallets:reconcile')
     ->daily()
