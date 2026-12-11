@@ -152,6 +152,10 @@ class PaymentFlowTest extends TestCase
             ['hotel' => $this->hotel->slug, 'payment' => $payment->reference],
         );
 
+        // Paystack appends its own parameters when redirecting back; the
+        // signed URL must still validate with them present.
+        $url .= '&reference=PSK-CALLBACK-1&trxref=PSK-CALLBACK-1';
+
         $this->get($url)->assertRedirect();
 
         $this->assertSame(PaymentStatus::Successful, $payment->fresh()->status);

@@ -74,7 +74,14 @@ class PaymentController extends Controller
 
     public function callback(Request $request, string $hotel, string $payment): RedirectResponse
     {
-        abort_unless($request->hasValidSignature(), 403);
+        // Paystack appends reference/trxref (Flutterwave: tx_ref,
+        // transaction_id, status) to the signed callback URL on redirect
+        // back. Laravel's signature check covers every query parameter, so
+        // those gateway parameters must be ignored or every real gateway
+        // return is rejected with 403 and the payment never confirms.
+        abort_unless($request->hasValidSignatureWhileIgnoring([
+            'reference', 'trxref', 'tx_ref', 'transaction_id', 'status',
+        ]), 403);
 
         $hotelModel = currentHotel();
         abort_unless($hotelModel !== null && $hotelModel->slug === $hotel, 404);
