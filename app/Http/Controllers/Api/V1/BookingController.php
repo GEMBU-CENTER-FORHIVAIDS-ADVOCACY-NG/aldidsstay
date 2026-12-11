@@ -58,12 +58,14 @@ class BookingController extends Controller
             'adults' => ['required', 'integer', 'min:1', 'max:20'],
             'children' => ['nullable', 'integer', 'min:0', 'max:10'],
             'full_name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email:rfc', 'max:120'],
+            'email' => ['required', 'email:rfc,dns', 'max:120'],
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string', 'max:255'],
             'nationality' => ['nullable', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'promo_code' => ['nullable', 'string', 'max:50'],
+        ], [
+            'email.email' => 'Please enter a valid email address.',
         ]);
 
         $checkIn = Carbon::parse($validated['check_in'])->startOfDay();

@@ -67,7 +67,7 @@ class BookingPromoTest extends TestCase
             'adults' => 2,
             'children' => 0,
             'full_name' => 'Promo Guest',
-            'email' => 'promo@example.com',
+            'email' => 'promo@gmail.com',
             'phone' => '08000000000',
             'promo_code' => 'save10',
         ]);
@@ -109,7 +109,7 @@ class BookingPromoTest extends TestCase
             'check_out' => $checkOut,
             'adults' => 2,
             'full_name' => 'Promo Guest',
-            'email' => 'promo@example.com',
+            'email' => 'promo@gmail.com',
             'phone' => '08000000000',
             'promo_code' => 'NOPE',
         ])->assertSessionHasErrors('promo_code');

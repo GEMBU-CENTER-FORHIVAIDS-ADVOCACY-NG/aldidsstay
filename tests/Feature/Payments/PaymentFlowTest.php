@@ -234,6 +234,38 @@ class PaymentFlowTest extends TestCase
                 ->where('payment.amount', 70000));
     }
 
+    public function test_gateway_initialize_failure_surfaces_as_payment_error(): void
+    {
+        Http::fake([
+            'api.paystack.co/transaction/initialize' => Http::response([
+                'status' => false,
+                'message' => '"email" must be a valid email',
+            ], 400),
+        ]);
+
+        $url = URL::temporarySignedRoute(
+            'public.payments.booking.initialize',
+            now()->addHour(),
+            ['hotel' => $this->hotel->slug, 'booking' => $this->booking->reference],
+        );
+
+        $this->from($url)
+            ->post($url, [
+                'provider' => 'paystack',
+                'payment_type' => 'full',
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors([
+                'payment' => 'Paystack initialization failed: "email" must be a valid email',
+            ]);
+
+        $this->assertDatabaseHas('payments', [
+            'team_id' => $this->hotel->id,
+            'payable_id' => $this->booking->id,
+            'status' => PaymentStatus::Failed->value,
+        ]);
+    }
+
     public function test_valid_webhook_settles_payment_once(): void
     {
         $payment = $this->payment('PAY-WEBHOOK-1', 'PSK-WEBHOOK-1');

@@ -146,7 +146,7 @@ class PublicApiTest extends TestCase
             'adults' => 2,
             'children' => 0,
             'full_name' => 'Api Guest',
-            'email' => 'api-guest@example.com',
+            'email' => 'api-guest@gmail.com',
             'phone' => '08010000000',
             'price' => 1, // tampered price must be ignored
         ];
@@ -166,13 +166,13 @@ class PublicApiTest extends TestCase
         // Tracking requires the guest email.
         $this->getJson("/api/v1/hotels/api-hotel/bookings/{$reference}")->assertNotFound();
         $this->getJson("/api/v1/hotels/api-hotel/bookings/{$reference}?email=wrong@example.com")->assertNotFound();
-        $this->getJson("/api/v1/hotels/api-hotel/bookings/{$reference}?email=api-guest@example.com")
+        $this->getJson("/api/v1/hotels/api-hotel/bookings/{$reference}?email=api-guest@gmail.com")
             ->assertOk()
             ->assertJsonPath('data.reference', $reference);
 
         // Cancel with the right email.
         $this->postJson("/api/v1/hotels/api-hotel/bookings/{$reference}/cancel", [
-            'email' => 'api-guest@example.com',
+            'email' => 'api-guest@gmail.com',
             'reason' => 'Plans changed',
         ])->assertOk()->assertJsonPath('data.status', 'cancelled');
     }
@@ -183,7 +183,7 @@ class PublicApiTest extends TestCase
             'type' => 'takeaway',
             'contact_name' => 'Api Guest',
             'contact_phone' => '08010000000',
-            'contact_email' => 'api-guest@example.com',
+            'contact_email' => 'api-guest@gmail.com',
             'payment_method' => 'pay_at_hotel',
             'items' => [['menu_item_id' => $this->item->id, 'quantity' => 2]],
         ])->assertCreated()
@@ -193,7 +193,7 @@ class PublicApiTest extends TestCase
         $number = $response->json('data.order_number');
 
         $this->getJson("/api/v1/hotels/api-hotel/orders/{$number}")->assertNotFound();
-        $this->getJson("/api/v1/hotels/api-hotel/orders/{$number}?email=api-guest@example.com")
+        $this->getJson("/api/v1/hotels/api-hotel/orders/{$number}?email=api-guest@gmail.com")
             ->assertOk()
             ->assertJsonPath('data.order_number', $number);
     }
@@ -212,7 +212,7 @@ class PublicApiTest extends TestCase
             'restaurant_table_id' => $this->table->id,
             'contact_name' => 'Api Guest',
             'contact_phone' => '08010000000',
-            'contact_email' => 'api-guest@example.com',
+            'contact_email' => 'api-guest@gmail.com',
             'reservation_date' => today()->addDay()->toDateString(),
             'reservation_time' => '19:00',
             'party_size' => 2,

@@ -36,6 +36,7 @@ type Props = {
 export default function BookingShow({ booking, payments, payment }: Props) {
     const hotel = usePage().props.hotel!;
     const flash = usePage().props.flash as { status?: string } | undefined;
+    const errors = (usePage().props.errors ?? {}) as Record<string, string>;
     const form = useForm({ reason: '' });
     const modifyForm = useForm({
         check_in: booking.checkIn,
@@ -221,6 +222,18 @@ export default function BookingShow({ booking, payments, payment }: Props) {
                             ))}
                         </ul>
                     </section>
+                ) : null}
+
+                {errors.payment ? (
+                    <div
+                        role="alert"
+                        className="mt-6 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
+                    >
+                        <p className="font-medium">
+                            Online payment could not be started.
+                        </p>
+                        <p className="mt-1">{errors.payment}</p>
+                    </div>
                 ) : null}
 
                 {payment && booking.outstanding > 0 ? (

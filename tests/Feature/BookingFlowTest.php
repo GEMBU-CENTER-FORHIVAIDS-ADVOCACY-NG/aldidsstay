@@ -147,7 +147,7 @@ class BookingFlowTest extends TestCase
             'adults' => 2,
             'children' => 0,
             'full_name' => 'Ada Guest',
-            'email' => 'ada@example.test',
+            'email' => 'ada@gmail.com',
             'phone' => '+2348012345678',
         ]);
 
@@ -167,7 +167,7 @@ class BookingFlowTest extends TestCase
 
         $this->assertDatabaseHas('guests', [
             'team_id' => $hotel->id,
-            'email' => 'ada@example.test',
+            'email' => 'ada@gmail.com',
             'full_name' => 'Ada Guest',
         ]);
 
@@ -208,7 +208,7 @@ class BookingFlowTest extends TestCase
 
         $guest = Guest::factory()->create([
             'team_id' => $hotel->id,
-            'email' => 'repeat@example.test',
+            'email' => 'repeat@gmail.com',
         ]);
 
         hotelContext()->clear();
@@ -220,7 +220,7 @@ class BookingFlowTest extends TestCase
             'adults' => 1,
             'children' => 0,
             'full_name' => 'Repeat Guest',
-            'email' => 'repeat@example.test',
+            'email' => 'repeat@gmail.com',
             'phone' => '+2348011111111',
         ])->assertRedirect();
 
@@ -251,7 +251,7 @@ class BookingFlowTest extends TestCase
                 'adults' => 2,
                 'children' => 0,
                 'full_name' => 'Late Guest',
-                'email' => 'late@example.test',
+                'email' => 'late@gmail.com',
                 'phone' => '+2348022222222',
             ])
             ->assertRedirect('/h/alpha-inn/book')
@@ -288,6 +288,37 @@ class BookingFlowTest extends TestCase
         $this->assertSame(0, Booking::count());
     }
 
+    public function test_booking_with_undeliverable_email_domain_is_rejected(): void
+    {
+        Notification::fake();
+
+        $hotel = $this->hotel();
+        $roomType = $this->roomType($hotel);
+        $room = $this->room($hotel, $roomType, '101');
+
+        hotelContext()->clear();
+
+        // Syntactically shaped but the domain does not exist — Paystack
+        // would reject this at payment time, so reject it at booking time.
+        $this->from('/h/alpha-inn/book')
+            ->post('/h/alpha-inn/book', [
+                'room_id' => $room->id,
+                'check_in' => now()->addDays(5)->toDateString(),
+                'check_out' => now()->addDays(7)->toDateString(),
+                'adults' => 2,
+                'children' => 0,
+                'full_name' => 'Bad Domain',
+                'email' => 'mac@donald.yaji',
+                'phone' => '+2348099999999',
+            ])
+            ->assertRedirect('/h/alpha-inn/book')
+            ->assertSessionHasErrors([
+                'email' => 'Please enter a valid email address.',
+            ]);
+
+        $this->assertSame(0, Booking::count());
+    }
+
     public function test_a_room_from_another_hotel_cannot_be_booked(): void
     {
         Notification::fake();
@@ -307,7 +338,7 @@ class BookingFlowTest extends TestCase
             'adults' => 1,
             'children' => 0,
             'full_name' => 'Sneaky Guest',
-            'email' => 'sneaky@example.test',
+            'email' => 'sneaky@gmail.com',
             'phone' => '+2348033333333',
         ])->assertSessionHasErrors('room_id');
 
@@ -339,7 +370,7 @@ class BookingFlowTest extends TestCase
             'adults' => 2,
             'children' => 0,
             'full_name' => 'Next Guest',
-            'email' => 'next@example.test',
+            'email' => 'next@gmail.com',
             'phone' => '+2348044444444',
         ])->assertRedirect();
 
@@ -481,7 +512,7 @@ class BookingFlowTest extends TestCase
             'adults' => 1,
             'children' => 2,
             'full_name' => 'Big Party',
-            'email' => 'party@example.test',
+            'email' => 'party@gmail.com',
             'phone' => '+2348055555555',
         ])
             ->assertRedirect('/h/alpha-inn/book')

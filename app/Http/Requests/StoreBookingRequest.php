@@ -29,7 +29,7 @@ class StoreBookingRequest extends FormRequest
             'adults' => ['required', 'integer', 'min:1', 'max:20'],
             'children' => ['nullable', 'integer', 'min:0', 'max:10'],
             'full_name' => ['nullable', 'string', 'max:150'],
-            'email' => ['nullable', 'email:rfc', 'max:120'],
+            'email' => ['nullable', 'email:rfc,dns', 'max:120'],
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string', 'max:255'],
             'nationality' => ['nullable', 'string', 'max:80'],
@@ -43,6 +43,16 @@ class StoreBookingRequest extends FormRequest
                 'min:8',
                 'confirmed',
             ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'email.email' => 'Please enter a valid email address.',
         ];
     }
 

@@ -230,6 +230,18 @@ export default function BookingConfirmation({
                     </div>
                 ) : null}
 
+                {errors.payment ? (
+                    <div
+                        role="alert"
+                        className="mt-8 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
+                    >
+                        <p className="font-medium">
+                            Online payment could not be started.
+                        </p>
+                        <p className="mt-1">{errors.payment}</p>
+                    </div>
+                ) : null}
+
                 {payment ? (
                     <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-xl border bg-muted/30 p-5 sm:flex-row">
                         <div>
