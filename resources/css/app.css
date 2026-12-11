@@ -13,6 +13,11 @@
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
+    --font-display:
+        'Playfair Display', 'Instrument Sans', ui-serif, Georgia, serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
@@ -180,6 +185,11 @@
 }
 
 @layer components {
+    .font-display {
+        font-family: var(--font-display);
+        letter-spacing: -0.01em;
+    }
+
     [data-slot='sidebar-inner'] {
         background: linear-gradient(
             180deg,
@@ -372,5 +382,33 @@
 @media print {
     .no-print {
         display: none !important;
+    }
+
+    [data-slot='sidebar'] {
+        display: none !important;
+    }
+
+    [data-slot='sidebar-inset'] {
+        margin: 0 !important;
+        max-width: 100% !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+
+    .report-print-page {
+        color: #111 !important;
+    }
+
+    .report-print-page .theme-table-wrap {
+        overflow: visible !important;
+        box-shadow: none !important;
+    }
+
+    .report-print-page thead {
+        display: table-header-group;
+    }
+
+    .report-print-page tr {
+        break-inside: avoid;
     }
 }

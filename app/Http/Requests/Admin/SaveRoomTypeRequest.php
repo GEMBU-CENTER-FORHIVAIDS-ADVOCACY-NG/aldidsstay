@@ -35,6 +35,7 @@ class SaveRoomTypeRequest extends FormRequest
             'amenities' => ['nullable', 'array'],
             'amenities.*' => ['string', 'max:80'],
             'is_active' => ['boolean'],
+            'image' => ['nullable', 'image', 'max:5120'],
         ];
     }
 }

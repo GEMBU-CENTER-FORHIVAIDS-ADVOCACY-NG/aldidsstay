@@ -11,6 +11,7 @@ use App\Models\Offer;
 use App\Models\Room;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\Wallets\WalletService;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -55,10 +56,11 @@ class BookingService
         BookingSource $source = BookingSource::Online,
         BookingStatus $status = BookingStatus::Pending,
         ?string $promoCode = null,
+        ?float $rateOverride = null,
     ): Booking {
         return DB::transaction(function () use (
             $hotel, $room, $checkIn, $checkOut, $guest, $adults, $children,
-            $notes, $user, $createdBy, $source, $status, $promoCode,
+            $notes, $user, $createdBy, $source, $status, $promoCode, $rateOverride,
         ): Booking {
             // Lock the room row so concurrent bookings serialise here.
             $lockedRoom = Room::query()->whereKey($room->id)->lockForUpdate()->firstOrFail();
@@ -67,8 +69,22 @@ class BookingService
                 throw new RoomUnavailableException;
             }
 
-            $offer = $this->resolveOffer($hotel, $promoCode);
+            $offer = $rateOverride === null ? $this->resolveOffer($hotel, $promoCode) : null;
             $pricing = $this->prices->calculate($lockedRoom->roomType, $checkIn, $checkOut, $hotel, $offer);
+
+            if ($rateOverride !== null) {
+                // Manager-approved override replaces the room subtotal; tax
+                // and service charge are still derived from it server-side.
+                $pricing['subtotal'] = round($rateOverride, 2);
+                $pricing['discount'] = 0.0;
+                $pricing['tax'] = ($hotel->show_tax ?? true)
+                    ? round($rateOverride * ((float) $hotel->tax_percent / 100), 2)
+                    : 0.0;
+                $pricing['service_charge'] = ($hotel->show_service_charge ?? true)
+                    ? round($rateOverride * ((float) $hotel->service_charge_percent / 100), 2)
+                    : 0.0;
+                $pricing['total'] = round($rateOverride + $pricing['tax'] + $pricing['service_charge'], 2);
+            }
             $guestModel = $this->resolveGuest($hotel, $guest, $user);
 
             $booking = Booking::create([
@@ -161,7 +177,7 @@ class BookingService
             return $existing;
         }
 
-        return Guest::create([
+        $model = Guest::create([
             'team_id' => $hotel->id,
             'user_id' => $user?->id,
             'full_name' => $guest['full_name'] ?? $user?->name ?? 'Guest',
@@ -171,5 +187,9 @@ class BookingService
             'nationality' => $guest['nationality'] ?? null,
             'notes' => $guest['notes'] ?? null,
         ]);
+
+        app(WalletService::class)->walletForGuest($hotel, $model);
+
+        return $model;
     }
 }

@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import PaginationControls from '@/components/pagination-controls';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { Paginator } from '@/types/wallets';
@@ -84,6 +85,13 @@ export default function AuditLogsIndex({
                         </tbody>
                     </table>
                 </div>
+                <PaginationControls
+                    links={logs.links}
+                    from={logs.from}
+                    to={logs.to}
+                    total={logs.total}
+                    label="audit logs"
+                />
             </div>
         </>
     );

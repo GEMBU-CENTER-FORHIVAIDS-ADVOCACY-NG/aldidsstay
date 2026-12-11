@@ -10,6 +10,7 @@ enum PaymentProvider: string
     case BankTransfer = 'bank_transfer';
     case Pos = 'pos';
     case Wallet = 'wallet';
+    case Other = 'other';
 
     public function label(): string
     {

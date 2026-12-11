@@ -224,8 +224,9 @@ class PosOperationsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/pos/kitchen')
-                ->where('orders.0.number', $order->order_number)
-                ->where('orders.0.items.0.name', $item->name));
+                ->where('orders.pending.data.0.number', $order->order_number)
+                ->where('orders.pending.data.0.items.0.name', $item->name)
+                ->where('orders.pending.total', 1));
 
         $this->actingAs($this->kitchen)
             ->get(route('admin.pos.orders.ticket', [$this->hotel->slug, $order->id]))
@@ -284,7 +285,9 @@ class PosOperationsTest extends TestCase
                 ->where('report.type', 'Z')
                 ->where('report.sales', 1000)
                 ->where('report.byMethod.0.total', 1000)
+                ->where('report.byCategory.0.quantity', 2)
                 ->where('report.byItem.0.label', $item->name)
+                ->where('report.byItem.0.total', 1000)
                 ->where('report.expectedCash', 2050)
                 ->where('report.variance', -500));
 
@@ -295,8 +298,33 @@ class PosOperationsTest extends TestCase
         $csv = $response->streamedContent();
 
         $this->assertStringContainsString('POS Z report', $csv);
+        $this->assertStringContainsString('"Grand total sales",1000', $csv);
+        $this->assertStringContainsString('"Payment method","Grand total",,1000', $csv);
+        $this->assertStringContainsString('Category,"Grand total",2,1000', $csv);
+        $this->assertStringContainsString('"Menu item","Grand total",2,1000', $csv);
+        $this->assertStringContainsString('"Cash movement","Net movement",,50', $csv);
         $this->assertStringContainsString($item->name, $csv);
         $this->assertStringContainsString('Float top-up', $csv);
+    }
+
+    public function test_pos_shift_print_route_streams_an_inline_pdf(): void
+    {
+        $shift = $this->openShift($this->cashier);
+
+        $response = $this->actingAs($this->cashier)
+            ->get(route('admin.pos.shifts.report', [
+                $this->hotel->slug,
+                $shift->id,
+                'type' => 'z',
+                'export' => 'pdf',
+                'print' => 1,
+            ]));
+
+        $response->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+        $this->assertStringStartsWith('inline;', $response->headers->get('Content-Disposition'));
     }
 
     public function test_report_excludes_cancelled_orders_and_post_close_payments(): void
@@ -353,6 +381,73 @@ class PosOperationsTest extends TestCase
                     && (float) $methods->first()['total'] === 500.0)
                 ->where('report.expectedCash', 1500)
                 ->where('report.variance', 0));
+    }
+
+    public function test_orders_can_be_transferred_merged_split_and_voided(): void
+    {
+        $this->openShift($this->cashier);
+        $item = $this->menuItem(1000);
+        $tableA = $this->table('Merge A');
+        $tableB = $this->table('Merge B');
+
+        $this->actingAs($this->cashier)
+            ->post(route('admin.orders.store', $this->hotel->slug), [
+                ...$this->orderPayload($item, 2),
+                'restaurant_table_id' => $tableA->id,
+            ])->assertRedirect();
+        $first = Order::query()->latest('id')->firstOrFail();
+
+        $this->actingAs($this->cashier)
+            ->post(route('admin.orders.store', $this->hotel->slug), [
+                ...$this->orderPayload($item, 1),
+                'restaurant_table_id' => $tableB->id,
+            ])->assertRedirect();
+        $second = Order::query()->whereKeyNot($first->id)->latest('id')->firstOrFail();
+
+        // Transfer the second order onto table A would clash after merge, so
+        // first merge it into the first order, then transfer the combined
+        // order to a free table.
+        $this->actingAs($this->cashier)
+            ->post(route('admin.pos.orders.merge', [$this->hotel->slug, $first->id]), [
+                'source_order_id' => $second->id,
+            ])->assertRedirect();
+
+        $this->assertDatabaseMissing('orders', ['id' => $second->id]);
+        $this->assertEquals(3000, (float) $first->fresh()->subtotal);
+        $this->assertCount(2, $first->fresh()->items);
+
+        $tableC = $this->table('Merge C');
+        $this->actingAs($this->cashier)
+            ->post(route('admin.pos.orders.transfer-table', [$this->hotel->slug, $first->id]), [
+                'restaurant_table_id' => $tableC->id,
+            ])->assertRedirect();
+        $this->assertSame($tableC->id, (int) $first->fresh()->restaurant_table_id);
+
+        // Split one unit off into its own bill.
+        $line = $first->fresh()->items()->firstOrFail();
+        $this->actingAs($this->cashier)
+            ->post(route('admin.pos.orders.split', [$this->hotel->slug, $first->id]), [
+                'items' => [['order_item_id' => $line->id, 'quantity' => 1]],
+            ])->assertRedirect();
+
+        $split = Order::query()->whereKeyNot($first->id)->latest('id')->firstOrFail();
+        $this->assertEquals(1000, (float) $split->subtotal);
+        $this->assertEquals(2000, (float) $first->fresh()->subtotal);
+
+        // A waiter cannot void items (manager/owner permission required),
+        // but the owner can, with a reason.
+        $this->actingAs($this->waiter)
+            ->post(route('admin.pos.orders.items.void', [$this->hotel->slug, $first->id, $line->id]), [
+                'reason' => 'Guest changed their mind',
+            ])->assertForbidden();
+
+        $this->actingAs($this->owner)
+            ->post(route('admin.pos.orders.items.void', [$this->hotel->slug, $first->id, $line->id]), [
+                'reason' => 'Guest changed their mind',
+            ])->assertRedirect();
+
+        $this->assertNull($line->fresh());
+        $this->assertEquals(1000, (float) $first->fresh()->subtotal);
     }
 
     private function member(TeamRole $role, string $name): User

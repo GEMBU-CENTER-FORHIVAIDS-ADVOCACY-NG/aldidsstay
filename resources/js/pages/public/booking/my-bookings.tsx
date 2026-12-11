@@ -4,15 +4,17 @@ import PublicLayout from '@/layouts/public/layout';
 import { EmptyState } from '@/components/public/empty-state';
 import { formatMoney } from '@/components/public/room-card';
 import { PageHeader } from '@/components/public/page-header';
+import PaginationControls from '@/components/pagination-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import * as bookingRoute from '@/routes/public/booking';
 import * as bookingsRoute from '@/routes/public/bookings';
 import { rooms as roomsRoute } from '@/routes/public';
 import type { BookingData } from '@/types';
+import type { Paginator } from '@/types/wallets';
 
 type Props = {
-    bookings: BookingData[];
+    bookings: Paginator<BookingData>;
 };
 
 function statusVariant(
@@ -45,9 +47,9 @@ export default function MyBookings({ bookings }: Props) {
                     </Button>
                 </div>
 
-                {bookings.length ? (
+                {bookings.data.length ? (
                     <div className="mt-12 space-y-4">
-                        {bookings.map((booking) => (
+                        {bookings.data.map((booking) => (
                             <article
                                 key={booking.id}
                                 className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between"
@@ -101,6 +103,13 @@ export default function MyBookings({ bookings }: Props) {
                                 </div>
                             </article>
                         ))}
+                        <PaginationControls
+                            links={bookings.links}
+                            from={bookings.from}
+                            to={bookings.to}
+                            total={bookings.total}
+                            label="bookings"
+                        />
                     </div>
                 ) : (
                     <div className="mt-12">

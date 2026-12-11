@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Booking;
+use App\Notifications\Concerns\HotelBrandedMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -10,7 +11,7 @@ use Illuminate\Notifications\Notification;
 
 class BookingCancelled extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use HotelBrandedMail, Queueable;
 
     public function __construct(
         public readonly Booking $booking,
@@ -36,6 +37,10 @@ class BookingCancelled extends Notification implements ShouldQueue
             $message->line('Reason: '.$this->reason);
         }
 
-        return $message->line('If you did not request this cancellation, please contact us.');
+        return $this->applyHotelBranding(
+            $message->line('If you did not request this cancellation, please contact us.'),
+            $hotel?->email,
+            $hotelName,
+        );
     }
 }

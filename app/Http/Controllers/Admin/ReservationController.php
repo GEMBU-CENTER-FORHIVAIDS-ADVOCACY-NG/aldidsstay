@@ -6,17 +6,23 @@ use App\Enums\ReservationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\RestaurantTable;
+use App\Models\Setting;
 use App\Models\TableReservation;
+use App\Notifications\ReservationConfirmed;
+use App\Services\Reservations\ReservationService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ReservationController extends Controller
 {
+    public function __construct(private readonly ReservationService $reservations) {}
+
     public function index(string $currentTeam, Request $request): Response
     {
         Gate::authorize('viewAny', TableReservation::class);
@@ -57,6 +63,8 @@ class ReservationController extends Controller
                     'id' => $table->id,
                     'label' => $table->name.' · '.$table->capacity.' seats',
                 ])->values()->all(),
+            'blockedDates' => $this->reservations->blockedDates(),
+            'blockedSlots' => $this->reservations->blockedSlots(),
         ]);
     }
 
@@ -79,26 +87,14 @@ class ReservationController extends Controller
 
         $table = RestaurantTable::query()->findOrFail($data['restaurant_table_id']);
 
-        abort_if($data['party_size'] > $table->capacity, 422, 'The party is larger than the table capacity.');
-
         $start = Carbon::parse($data['reservation_date'].' '.$data['reservation_time']);
-
-        $conflict = TableReservation::query()
-            ->where('restaurant_table_id', $table->id)
-            ->whereDate('reservation_date', $start->toDateString())
-            ->whereNotIn('status', [ReservationStatus::Cancelled, ReservationStatus::Completed])
-            ->get()
-            ->contains(function (TableReservation $reservation) use ($start): bool {
-                $existing = Carbon::parse($reservation->reservation_date->toDateString().' '.$reservation->reservation_time);
-
-                return abs($existing->diffInMinutes($start)) < 120;
-            });
-
-        if ($conflict) {
-            return back()->withErrors(['reservation_time' => 'That table is already reserved near this time.'])->withInput();
-        }
+        $this->reservations->assertAvailable($table, $start, (int) $data['party_size']);
 
         $reservation = TableReservation::create($data);
+
+        if (filled($reservation->contact_email)) {
+            Notification::route('mail', $reservation->contact_email)->notify(new ReservationConfirmed($reservation));
+        }
 
         $this->audit($request, $reservation, 'reservations.created', 'Created reservation for '.$reservation->contact_name.'.');
 
@@ -143,6 +139,59 @@ class ReservationController extends Controller
         $this->audit($request, $model, 'reservations.deleted', 'Deleted reservation for '.$model->contact_name.'.');
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Reservation deleted.')]);
+
+        return back();
+    }
+
+    public function blockDate(Request $request, string $currentTeam): RedirectResponse
+    {
+        Gate::authorize('create', TableReservation::class);
+
+        $data = $request->validate([
+            'date' => ['required', 'date'],
+            'time' => ['nullable', 'date_format:H:i'],
+        ]);
+
+        if (! empty($data['time'])) {
+            $slots = $this->reservations->blockedSlots();
+            $slots[] = ['date' => Carbon::parse($data['date'])->toDateString(), 'time' => $data['time']];
+            Setting::put('restaurant.blocked_slots', array_values(array_unique($slots, SORT_REGULAR)));
+        } else {
+            $dates = $this->reservations->blockedDates();
+            $dates[] = Carbon::parse($data['date'])->toDateString();
+            Setting::put('restaurant.blocked_dates', array_values(array_unique($dates)));
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Date blocked for reservations.')]);
+
+        return back();
+    }
+
+    public function unblockDate(Request $request, string $currentTeam): RedirectResponse
+    {
+        Gate::authorize('create', TableReservation::class);
+
+        $data = $request->validate([
+            'date' => ['required', 'date'],
+            'time' => ['nullable', 'date_format:H:i'],
+        ]);
+
+        $date = Carbon::parse($data['date'])->toDateString();
+
+        if (! empty($data['time'])) {
+            $slots = array_values(array_filter(
+                $this->reservations->blockedSlots(),
+                fn (array $slot) => ! ($slot['date'] === $date && $slot['time'] === $data['time']),
+            ));
+            Setting::put('restaurant.blocked_slots', $slots);
+        } else {
+            Setting::put('restaurant.blocked_dates', array_values(array_filter(
+                $this->reservations->blockedDates(),
+                fn (string $blocked) => $blocked !== $date,
+            )));
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Reservation block removed.')]);
 
         return back();
     }

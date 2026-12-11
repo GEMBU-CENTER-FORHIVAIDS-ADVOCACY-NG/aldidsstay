@@ -18,6 +18,7 @@ import {
 import type {
     WalletAdjustmentData,
     WalletSummary,
+    WalletWithdrawalData,
     WalletTopupData,
     WalletTransactionData,
 } from '@/types/wallets';
@@ -34,7 +35,8 @@ type Props = {
     transactions: WalletTransactionData[];
     topups: WalletTopupData[];
     adjustments: WalletAdjustmentData[];
-    rules: { enabled: boolean; requiresPin: boolean };
+    withdrawals: WalletWithdrawalData[];
+    rules: { enabled: boolean };
 };
 
 function money(amount: number, currency: string): string {
@@ -51,6 +53,7 @@ export default function WalletShow({
     transactions,
     topups,
     adjustments,
+    withdrawals,
     rules,
 }: Props) {
     const slug = useCurrentTeamSlug();
@@ -100,9 +103,7 @@ export default function WalletShow({
                         <p className="font-medium">Wallet rules</p>
                         <p className="mt-2 text-sm text-muted-foreground">
                             Online top-ups{' '}
-                            {rules.enabled ? 'enabled' : 'disabled'} · PIN{' '}
-                            {rules.requiresPin ? 'required' : 'not required'}{' '}
-                            for spending.
+                            {rules.enabled ? 'enabled' : 'disabled'}.
                         </p>
                     </div>
                 </div>
@@ -412,15 +413,24 @@ export default function WalletShow({
                                                 {topup.createdAt}
                                             </p>
                                         </div>
-                                        <Badge
-                                            variant={
-                                                topup.status === 'successful'
-                                                    ? 'default'
-                                                    : 'secondary'
-                                            }
-                                        >
-                                            {topup.statusLabel}
-                                        </Badge>
+                                        <div className="flex items-center gap-2">
+                                            <Badge
+                                                variant={
+                                                    topup.status ===
+                                                    'successful'
+                                                        ? 'default'
+                                                        : 'secondary'
+                                                }
+                                            >
+                                                {topup.statusLabel}
+                                            </Badge>
+                                            <a
+                                                href={`/${slug}/wallets/${wallet.id}/topups/${topup.id}/receipt`}
+                                                className="text-xs underline"
+                                            >
+                                                Receipt
+                                            </a>
+                                        </div>
                                     </div>
                                 ))
                             )}
@@ -458,15 +468,148 @@ export default function WalletShow({
                                             {adjustment.reason}
                                         </p>
                                         <p className="text-xs text-muted-foreground">
-                                            Approved by{' '}
-                                            {adjustment.approvedBy ?? 'staff'}
+                                            Requested by{' '}
+                                            {adjustment.requestedBy ?? 'staff'}
+                                            {adjustment.approvedBy
+                                                ? ` · Approved by ${adjustment.approvedBy}`
+                                                : ''}
                                         </p>
+                                        {adjustment.status === 'pending' &&
+                                        adjustment.canApprove ? (
+                                            <div className="mt-2 flex gap-2">
+                                                <Form
+                                                    method="post"
+                                                    action={`/${slug}/wallets/${wallet.id}/adjustments/${adjustment.id}/approve`}
+                                                >
+                                                    {({ processing }) => (
+                                                        <Button
+                                                            type="submit"
+                                                            size="sm"
+                                                            disabled={
+                                                                processing
+                                                            }
+                                                        >
+                                                            Approve
+                                                        </Button>
+                                                    )}
+                                                </Form>
+                                                <Form
+                                                    method="post"
+                                                    action={`/${slug}/wallets/${wallet.id}/adjustments/${adjustment.id}/reject`}
+                                                >
+                                                    {({ processing }) => (
+                                                        <Button
+                                                            type="submit"
+                                                            size="sm"
+                                                            variant="destructive"
+                                                            disabled={
+                                                                processing
+                                                            }
+                                                        >
+                                                            Reject
+                                                        </Button>
+                                                    )}
+                                                </Form>
+                                            </div>
+                                        ) : null}
                                     </div>
                                 ))
                             )}
                         </div>
                     </section>
                 </div>
+
+                <section className="space-y-3">
+                    <h2 className="text-lg font-semibold">Withdrawals</h2>
+                    <div className="theme-card divide-y">
+                        {withdrawals.length === 0 ? (
+                            <p className="p-4 text-sm text-muted-foreground">
+                                No withdrawal requests.
+                            </p>
+                        ) : (
+                            withdrawals.map((withdrawal) => (
+                                <div
+                                    key={withdrawal.id}
+                                    className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm"
+                                >
+                                    <div>
+                                        <p className="font-medium">
+                                            {money(
+                                                withdrawal.amount,
+                                                wallet.currency,
+                                            )}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {withdrawal.bankName ?? ''} ·{' '}
+                                            {withdrawal.accountNumber ?? ''} ·{' '}
+                                            {withdrawal.accountName ?? ''} ·{' '}
+                                            {withdrawal.createdAt ?? ''}
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <Badge variant="secondary">
+                                            {withdrawal.statusLabel}
+                                        </Badge>
+                                        {withdrawal.status === 'pending' && (
+                                            <>
+                                                <Form
+                                                    method="post"
+                                                    action={`/${slug}/wallets/${wallet.id}/withdrawals/${withdrawal.id}/approve`}
+                                                >
+                                                    {({ processing }) => (
+                                                        <Button
+                                                            type="submit"
+                                                            size="sm"
+                                                            disabled={
+                                                                processing
+                                                            }
+                                                        >
+                                                            Approve &amp; debit
+                                                        </Button>
+                                                    )}
+                                                </Form>
+                                                <Form
+                                                    method="post"
+                                                    action={`/${slug}/wallets/${wallet.id}/withdrawals/${withdrawal.id}/reject`}
+                                                >
+                                                    {({ processing }) => (
+                                                        <Button
+                                                            type="submit"
+                                                            size="sm"
+                                                            variant="destructive"
+                                                            disabled={
+                                                                processing
+                                                            }
+                                                        >
+                                                            Reject
+                                                        </Button>
+                                                    )}
+                                                </Form>
+                                            </>
+                                        )}
+                                        {withdrawal.status === 'approved' && (
+                                            <Form
+                                                method="post"
+                                                action={`/${slug}/wallets/${wallet.id}/withdrawals/${withdrawal.id}/pay`}
+                                            >
+                                                {({ processing }) => (
+                                                    <Button
+                                                        type="submit"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={processing}
+                                                    >
+                                                        Mark paid
+                                                    </Button>
+                                                )}
+                                            </Form>
+                                        )}
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </section>
             </div>
         </>
     );

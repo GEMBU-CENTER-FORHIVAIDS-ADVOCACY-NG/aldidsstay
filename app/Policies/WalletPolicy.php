@@ -10,7 +10,7 @@ class WalletPolicy extends HotelPolicy
 {
     public function viewAny(User $user): bool
     {
-        return true;
+        return $this->canAnyInCurrentHotel($user, [TeamPermission::ManageWallet, TeamPermission::ViewReports]);
     }
 
     public function view(User $user, Wallet $wallet): bool
@@ -19,7 +19,7 @@ class WalletPolicy extends HotelPolicy
             return true;
         }
 
-        return $this->allowed($user, $wallet, TeamPermission::ManageWallet);
+        return $this->canAny($user, $wallet, [TeamPermission::ManageWallet, TeamPermission::ViewReports]);
     }
 
     public function update(User $user, Wallet $wallet): bool

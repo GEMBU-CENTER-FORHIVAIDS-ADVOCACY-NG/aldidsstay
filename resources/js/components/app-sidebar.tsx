@@ -1,14 +1,16 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     BedDouble,
-    BookOpen,
+    Boxes,
     CalendarCheck,
     CalendarDays,
     ChartColumn,
     ChefHat,
     CreditCard,
     DoorOpen,
+    ClipboardCheck,
     FolderGit2,
+    Image as ImageIcon,
     LayoutGrid,
     LayoutList,
     MessageSquare,
@@ -20,7 +22,6 @@ import {
     Store,
     Table2,
     UserRound,
-    Users,
     UtensilsCrossed,
     Wallet,
 } from 'lucide-react';
@@ -41,7 +42,12 @@ import {
 import { dashboard } from '@/routes';
 import { index as bookings } from '@/routes/admin/bookings';
 import { index as contactMessages } from '@/routes/admin/contact-messages';
+import { index as customers } from '@/routes/admin/customers';
+import { index as gallery } from '@/routes/admin/gallery';
 import { index as guests } from '@/routes/admin/guests';
+import { index as housekeeping } from '@/routes/admin/housekeeping';
+import { index as loyalty } from '@/routes/admin/loyalty';
+import { index as rates } from '@/routes/admin/rates';
 import { index as menuCategories } from '@/routes/admin/menu-categories';
 import { index as menuItems } from '@/routes/admin/menu-items';
 import { index as orders } from '@/routes/admin/orders';
@@ -56,7 +62,6 @@ import { index as wallets } from '@/routes/admin/wallets';
 import { index as auditLogs } from '@/routes/admin/audit-logs';
 import { index as reports } from '@/routes/admin/reports';
 import { index as restaurantTables } from '@/routes/admin/restaurant-tables';
-import { index as staff } from '@/routes/admin/staff';
 import { index as frontDesk } from '@/routes/front-desk';
 import { portfolio } from '@/routes';
 import type { NavItem, NavSection } from '@/types';
@@ -79,6 +84,7 @@ export function AppSidebar() {
             title: 'Dashboard',
             href: dashboardUrl,
             icon: LayoutGrid,
+            when: can('report:view'),
         },
         {
             title: 'Front desk',
@@ -102,6 +108,24 @@ export function AppSidebar() {
             when: can('booking:manage') || can('report:view'),
         },
         {
+            title: 'Housekeeping',
+            href: housekeeping.url(slug),
+            icon: ClipboardCheck,
+            when: can('housekeeping:manage'),
+        },
+        {
+            title: 'Seasonal rates',
+            href: rates.url(slug),
+            icon: CalendarDays,
+            when: can('settings:update'),
+        },
+        {
+            title: 'Loyalty',
+            href: loyalty.url(slug),
+            icon: Star,
+            when: can('report:view') || can('wallet:manage'),
+        },
+        {
             title: 'Room types',
             href: roomTypes.url(slug),
             icon: BedDouble,
@@ -117,7 +141,13 @@ export function AppSidebar() {
             title: 'Payments',
             href: payments.url(slug),
             icon: CreditCard,
-            when: can('payment:take') || can('report:view'),
+            when: can('hotel-payment:take') || can('report:view'),
+        },
+        {
+            title: 'Gallery',
+            href: gallery.url(slug),
+            icon: ImageIcon,
+            when: can('settings:update'),
         },
         {
             title: 'Hotel report',
@@ -144,28 +174,6 @@ export function AppSidebar() {
             when: can('settings:update'),
         },
         {
-            title: 'Audit logs',
-            href: auditLogs.url(slug),
-            icon: ScrollText,
-            when: can('report:view'),
-        },
-        {
-            title: 'Wallets',
-            href: wallets.url(slug),
-            icon: Wallet,
-            when: can('wallet:manage') || can('report:view'),
-        },
-        {
-            title: 'Staff',
-            href: slug ? staff.url(slug) : '/',
-            icon: Users,
-            when:
-                can('member:add') ||
-                can('member:update') ||
-                can('member:remove') ||
-                can('invitation:create'),
-        },
-        {
             title: 'Portfolio',
             href: portfolio.url(),
             icon: FolderGit2,
@@ -175,10 +183,28 @@ export function AppSidebar() {
 
     const restaurantNavItems: NavItem[] = [
         {
+            title: 'Dashboard',
+            href: slug ? `/${slug}/restaurant-dashboard` : '/',
+            icon: LayoutGrid,
+            when: can('report:view'),
+        },
+        {
             title: 'Reservations',
             href: reservations.url(slug),
             icon: CalendarCheck,
-            when: can('order:take'),
+            when:
+                can('order:take') ||
+                can('booking:manage') ||
+                can('report:view'),
+        },
+        {
+            title: 'Customers',
+            href: customers.url(slug),
+            icon: UserRound,
+            when:
+                can('booking:manage') ||
+                can('order:take') ||
+                can('report:view'),
         },
         {
             title: 'Orders',
@@ -187,15 +213,14 @@ export function AppSidebar() {
             when:
                 can('order:take') ||
                 can('order:prepare') ||
-                can('payment:take') ||
+                can('restaurant-payment:take') ||
                 can('report:view'),
         },
         {
             title: 'POS',
             href: pos.url(slug),
             icon: Store,
-            when:
-                can('order:take') || can('payment:take') || can('shift:manage'),
+            when: can('order:take') || can('shift:manage'),
         },
         {
             title: 'Kitchen board',
@@ -222,6 +247,15 @@ export function AppSidebar() {
             when: can('settings:update'),
         },
         {
+            title: 'Inventory',
+            href: `/${slug}/inventory`,
+            icon: Boxes,
+            when:
+                can('settings:update') ||
+                can('order:take') ||
+                can('order:prepare'),
+        },
+        {
             title: 'Restaurant report',
             href: reports.url(slug, { query: { scope: 'restaurant' } }),
             icon: ChartColumn,
@@ -229,21 +263,32 @@ export function AppSidebar() {
         },
     ];
 
+    // The Restaurant section belongs to restaurant roles only (waiter,
+    // kitchen, cashier, manager, owner). Front-desk/reception staff —
+    // whose permissions are booking/payment/report based — never see it.
+    const restaurantSectionVisible =
+        can('order:take') || can('order:prepare') || can('shift:manage');
+
     const navSections: NavSection[] = [
         { title: 'Hotel', items: hotelNavItems },
-        { title: 'Restaurant', items: restaurantNavItems },
+        {
+            title: 'Restaurant',
+            items: restaurantSectionVisible ? restaurantNavItems : [],
+        },
     ];
 
     const footerNavItems: NavItem[] = [
         {
-            title: 'Repository',
-            href: 'https://github.com/laravel/react-starter-kit',
-            icon: FolderGit2,
+            title: 'Wallets',
+            href: wallets.url(slug),
+            icon: Wallet,
+            when: can('wallet:manage') || can('report:view'),
         },
         {
-            title: 'Documentation',
-            href: 'https://laravel.com/docs/starter-kits#react',
-            icon: BookOpen,
+            title: 'Audit logs',
+            href: auditLogs.url(slug),
+            icon: ScrollText,
+            when: can('report:view'),
         },
     ];
 

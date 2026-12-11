@@ -3,10 +3,12 @@ import { Image as ImageIcon } from 'lucide-react';
 import PublicLayout from '@/layouts/public/layout';
 import { EmptyState } from '@/components/public/empty-state';
 import { PageHeader } from '@/components/public/page-header';
+import PaginationControls from '@/components/pagination-controls';
 import type { HotelImage } from '@/types';
+import type { Paginator } from '@/types/wallets';
 
 type Props = {
-    images: HotelImage[];
+    images: Paginator<HotelImage>;
 };
 
 export default function Gallery({ images }: Props) {
@@ -23,9 +25,9 @@ export default function Gallery({ images }: Props) {
                     description={`A glimpse of life at ${hotel?.name ?? 'our hotel'}.`}
                 />
 
-                {images.length ? (
+                {images.data.length ? (
                     <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {images.map((image, index) => (
+                        {images.data.map((image, index) => (
                             <figure
                                 key={image.id}
                                 className={`overflow-hidden rounded-xl bg-muted ${
@@ -59,6 +61,16 @@ export default function Gallery({ images }: Props) {
                         />
                     </div>
                 )}
+
+                <div className="mt-8">
+                    <PaginationControls
+                        links={images.links}
+                        from={images.from}
+                        to={images.to}
+                        total={images.total}
+                        label="photos"
+                    />
+                </div>
 
                 <p className="mt-12 flex items-center justify-center gap-2 text-sm text-muted-foreground">
                     <ImageIcon className="h-4 w-4" /> Photos from {hotel?.name}

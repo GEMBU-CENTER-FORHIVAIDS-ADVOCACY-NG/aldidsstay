@@ -2,11 +2,13 @@ import { Head, Link } from '@inertiajs/react';
 import { type ColumnDef } from '@tanstack/react-table';
 import { Plus } from 'lucide-react';
 import Heading from '@/components/heading';
+import PaginationControls from '@/components/pagination-controls';
 import { DataTable } from '@/components/data-table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
-import { create, index as guests, show } from '@/routes/admin/guests';
+import { create, show } from '@/routes/admin/guests';
+import type { Paginator } from '@/types/wallets';
 
 type GuestRow = {
     id: number;
@@ -22,7 +24,7 @@ type GuestRow = {
 export default function GuestsIndex({
     guests: paginated,
 }: {
-    guests: { data: GuestRow[]; total: number };
+    guests: Paginator<GuestRow>;
 }) {
     const slug = useCurrentTeamSlug();
 
@@ -80,6 +82,14 @@ export default function GuestsIndex({
                     columns={columns}
                     data={paginated.data}
                     searchPlaceholder="Search guests…"
+                    enablePagination={false}
+                />
+                <PaginationControls
+                    links={paginated.links}
+                    from={paginated.from}
+                    to={paginated.to}
+                    total={paginated.total}
+                    label="guests"
                 />
             </div>
         </>

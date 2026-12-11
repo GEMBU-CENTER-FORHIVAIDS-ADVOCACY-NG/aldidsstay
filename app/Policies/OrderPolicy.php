@@ -10,12 +10,12 @@ class OrderPolicy extends HotelPolicy
 {
     public function viewAny(User $user): bool
     {
-        return true;
+        return $this->canAnyInCurrentHotel($user, [TeamPermission::TakeOrders, TeamPermission::PrepareOrders, TeamPermission::TakeRestaurantPayments, TeamPermission::ViewReports]);
     }
 
     public function view(User $user, Order $order): bool
     {
-        return $this->inHotel($user, $order);
+        return $this->canAny($user, $order, [TeamPermission::TakeOrders, TeamPermission::PrepareOrders, TeamPermission::TakeRestaurantPayments, TeamPermission::ViewReports]);
     }
 
     public function create(User $user): bool
@@ -35,7 +35,7 @@ class OrderPolicy extends HotelPolicy
 
     public function takePayment(User $user, Order $order): bool
     {
-        return $this->allowed($user, $order, TeamPermission::TakePayments);
+        return $this->allowed($user, $order, TeamPermission::TakeRestaurantPayments);
     }
 
     public function delete(User $user, Order $order): bool

@@ -19,6 +19,7 @@ type Props<T> = {
     data: T[];
     searchPlaceholder?: string;
     pageSize?: number;
+    enablePagination?: boolean;
 };
 
 export function DataTable<T>({
@@ -26,6 +27,7 @@ export function DataTable<T>({
     data,
     searchPlaceholder = 'Search…',
     pageSize = 10,
+    enablePagination = true,
 }: Props<T>) {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -43,8 +45,10 @@ export function DataTable<T>({
         getCoreRowModel: getCoreRowModel(),
         getSortedRowModel: getSortedRowModel(),
         getFilteredRowModel: getFilteredRowModel(),
-        getPaginationRowModel: getPaginationRowModel(),
-        initialState: { pagination: { pageSize } },
+        ...(enablePagination && {
+            getPaginationRowModel: getPaginationRowModel(),
+            initialState: { pagination: { pageSize } },
+        }),
     });
 
     return (
@@ -131,28 +135,30 @@ export function DataTable<T>({
                 </table>
             </div>
 
-            <div className="flex items-center justify-between gap-2">
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => table.previousPage()}
-                    disabled={!table.getCanPreviousPage()}
-                >
-                    Previous
-                </Button>
-                <span className="text-sm text-muted-foreground">
-                    Page {table.getState().pagination.pageIndex + 1} of{' '}
-                    {Math.max(1, table.getPageCount())}
-                </span>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => table.nextPage()}
-                    disabled={!table.getCanNextPage()}
-                >
-                    Next
-                </Button>
-            </div>
+            {enablePagination && (
+                <div className="flex items-center justify-between gap-2">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => table.previousPage()}
+                        disabled={!table.getCanPreviousPage()}
+                    >
+                        Previous
+                    </Button>
+                    <span className="text-sm text-muted-foreground">
+                        Page {table.getState().pagination.pageIndex + 1} of{' '}
+                        {Math.max(1, table.getPageCount())}
+                    </span>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => table.nextPage()}
+                        disabled={!table.getCanNextPage()}
+                    >
+                        Next
+                    </Button>
+                </div>
+            )}
         </div>
     );
 }

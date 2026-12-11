@@ -27,13 +27,18 @@ Route::prefix($prefix)->group(function (): void {
         ->name('public.payments.callback');
 
     Route::middleware('auth')->group(function (): void {
+        Route::get('dashboard', [BookingController::class, 'guestDashboard'])->name('public.dashboard');
         Route::get('wallet', [WalletController::class, 'index'])->name('public.wallet.index');
         Route::get('wallet/topup', [WalletController::class, 'topup'])->name('public.wallet.topup');
         Route::post('wallet/topups', [WalletController::class, 'storeTopup'])
             ->middleware('throttle:20,1')
             ->name('public.wallet.topups.store');
-        Route::patch('wallet/pin', [WalletController::class, 'setPin'])->name('public.wallet.pin');
         Route::get('wallet/statement', [WalletController::class, 'statement'])->name('public.wallet.statement');
+        Route::get('wallet/transactions/{transaction}', [WalletController::class, 'transactionDetail'])->name('public.wallet.transactions.show');
+        Route::post('wallet/topups/{topup}/retry', [WalletController::class, 'retryTopup'])->middleware('throttle:20,1')->name('public.wallet.topups.retry');
+        Route::post('wallet/loyalty/redeem', [WalletController::class, 'redeemLoyalty'])->middleware('throttle:20,1')->name('public.wallet.loyalty.redeem');
+        Route::post('wallet/transfer', [WalletController::class, 'transfer'])->middleware('throttle:20,1')->name('public.wallet.transfer');
+        Route::post('wallet/withdrawals', [WalletController::class, 'requestWithdrawal'])->middleware('throttle:10,1')->name('public.wallet.withdrawals.store');
         Route::post('bookings/{booking}/pay-wallet', [WalletController::class, 'payBookingWithWallet'])
             ->middleware('throttle:20,1')
             ->name('public.payments.booking.wallet');
@@ -43,5 +48,8 @@ Route::prefix($prefix)->group(function (): void {
         Route::post('my-bookings/{booking:reference}/cancel', [BookingController::class, 'cancel'])
             ->middleware('throttle:10,1')
             ->name('public.bookings.cancel');
+        Route::post('my-bookings/{booking:reference}/modify', [BookingController::class, 'modify'])
+            ->middleware('throttle:10,1')
+            ->name('public.bookings.modify');
     });
 });

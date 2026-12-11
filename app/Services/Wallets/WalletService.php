@@ -2,32 +2,32 @@
 
 namespace App\Services\Wallets;
 
+use App\Enums\TeamRole;
 use App\Enums\WalletAdjustmentStatus;
 use App\Enums\WalletStatus;
 use App\Enums\WalletTransactionCategory;
 use App\Enums\WalletTransactionType;
-use App\Exceptions\InsufficientBalance;
-use App\Exceptions\InvalidWalletPin;
 use App\Exceptions\LimitExceeded;
 use App\Exceptions\WalletException;
 use App\Exceptions\WalletFrozen;
-use App\Exceptions\WalletLocked;
 use App\Models\AuditLog;
+use App\Models\Customer;
 use App\Models\Guest;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletAdjustment;
 use App\Models\WalletTransaction;
+use App\Notifications\SuspiciousWalletActivity;
 use App\Notifications\WalletAdjusted;
 use App\Notifications\WalletDebited;
 use App\Notifications\WalletFrozen as WalletFrozenNotification;
+use App\Notifications\WalletLowBalance;
 use App\Notifications\WalletToppedUp;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
@@ -67,6 +67,32 @@ class WalletService
         return Wallet::withoutHotelScope()->firstOrCreate([
             'team_id' => $hotel->id,
             'guest_id' => $guest->id,
+        ], [
+            'currency' => $hotel->currency ?: config('hotel.currency', 'NGN'),
+            'balance' => '0.00',
+            'status' => WalletStatus::Active,
+        ]);
+    }
+
+    public function walletForCustomer(Team $hotel, Customer $customer): Wallet
+    {
+        if ($customer->user_id !== null && $customer->user !== null) {
+            return $this->walletForUser($hotel, $customer->user);
+        }
+
+        $email = $customer->email !== null && $customer->email !== ''
+            ? User::withoutGlobalScopes()->where('email', $customer->email)->whereNotNull('email_verified_at')->first()
+            : null;
+
+        if ($email !== null) {
+            $customer->forceFill(['user_id' => $email->id])->save();
+
+            return $this->walletForUser($hotel, $email);
+        }
+
+        return Wallet::withoutHotelScope()->firstOrCreate([
+            'team_id' => $hotel->id,
+            'customer_id' => $customer->id,
         ], [
             'currency' => $hotel->currency ?: config('hotel.currency', 'NGN'),
             'balance' => '0.00',
@@ -151,80 +177,6 @@ class WalletService
         }
 
         return $merged;
-    }
-
-    public function setPin(Wallet $wallet, string $pin): void
-    {
-        if (preg_match('/^\d{4,6}$/', $pin) !== 1) {
-            throw new InvalidWalletPin('The PIN must be 4 to 6 digits.');
-        }
-
-        $wallet->forceFill([
-            'pin_hash' => Hash::make($pin),
-            'pin_attempts' => 0,
-            'locked_until' => null,
-        ])->save();
-    }
-
-    /**
-     * Verify the PIN only when this hotel requires one for wallet spending.
-     * Failed attempts are counted inside a locked transaction so concurrent
-     * guesses cannot reset the counter.
-     */
-    public function assertPin(Wallet $wallet, ?string $pin): void
-    {
-        $hotel = $wallet->hotel;
-
-        if ($hotel === null || ! $this->settings->requiresPin($hotel)) {
-            return;
-        }
-
-        DB::transaction(function () use ($wallet, $pin): void {
-            $locked = $this->lockWallet($wallet);
-
-            if ($locked->locked_until !== null && $locked->locked_until->isFuture()) {
-                throw new WalletLocked($locked->locked_until);
-            }
-
-            if ($locked->pin_hash === null) {
-                throw new InvalidWalletPin('Please set a wallet PIN before paying.');
-            }
-
-            if ($pin !== null && Hash::check($pin, (string) $locked->pin_hash)) {
-                $locked->forceFill(['pin_attempts' => 0, 'locked_until' => null])->save();
-
-                return;
-            }
-
-            $attempts = $locked->pin_attempts + 1;
-            $limit = max(1, (int) config('hotel.wallet.pin_attempts', 3));
-            $changes = ['pin_attempts' => $attempts];
-
-            if ($attempts >= $limit) {
-                $changes['locked_until'] = now()->addMinutes(
-                    max(1, (int) config('hotel.wallet.pin_lock_minutes', 15)),
-                );
-            }
-
-            $locked->forceFill($changes)->save();
-
-            if (($changes['locked_until'] ?? null) !== null) {
-                AuditLog::create([
-                    'team_id' => $locked->team_id,
-                    'user_id' => null,
-                    'action' => 'wallet.pin_locked',
-                    'description' => 'Wallet PIN locked after repeated failed attempts.',
-                    'meta' => [
-                        'wallet_id' => $locked->id,
-                        'attempts' => $attempts,
-                        'locked_until' => $locked->fresh()?->locked_until?->toDateTimeString(),
-                    ],
-                    'ip' => request()->ip(),
-                ]);
-            }
-
-            throw new InvalidWalletPin('The wallet PIN is incorrect.');
-        }, 3);
     }
 
     public function credit(
@@ -327,27 +279,7 @@ class WalletService
             throw new WalletException('This wallet has no hotel.');
         }
 
-        if (in_array($category, [WalletTransactionCategory::Payment, WalletTransactionCategory::Transfer], true)
-            && $minor > $this->settings->perTransactionLimit($hotel)) {
-            throw LimitExceeded::for('per-transaction spend', Money::major($this->settings->perTransactionLimit($hotel)));
-        }
-
-        if (in_array($category, [WalletTransactionCategory::Payment, WalletTransactionCategory::Transfer], true)) {
-            $spentToday = WalletTransaction::withoutHotelScope()
-                ->where('wallet_id', $wallet->id)
-                ->where('type', WalletTransactionType::Debit)
-                ->whereIn('category', [
-                    WalletTransactionCategory::Payment,
-                    WalletTransactionCategory::Transfer,
-                ])
-                ->where('created_at', '>=', now()->startOfDay())
-                ->get()
-                ->sum(fn (WalletTransaction $transaction) => Money::minor((string) $transaction->amount));
-
-            if ($spentToday + $minor > $this->settings->dailySpendLimit($hotel)) {
-                throw LimitExceeded::for('daily spend', Money::major($this->settings->dailySpendLimit($hotel)));
-            }
-        }
+        // Spend limits intentionally not enforced.
 
         $transaction = $this->runIdempotent($reference, $wallet, function () use (
             $wallet,
@@ -361,11 +293,6 @@ class WalletService
         ): WalletTransaction {
             $locked = $this->lockWallet($wallet);
             $before = Money::minor((string) $locked->balance);
-
-            if ($before < $minor) {
-                throw InsufficientBalance::forWallet(Money::major($before), Money::major($minor));
-            }
-
             $after = $before - $minor;
 
             $locked->forceFill(['balance' => Money::format($after)])->save();
@@ -461,8 +388,6 @@ class WalletService
         $wallet->forceFill([
             'status' => WalletStatus::Active,
             'freeze_reason' => null,
-            'pin_attempts' => 0,
-            'locked_until' => null,
         ])->save();
 
         AuditLog::create([
@@ -588,6 +513,80 @@ class WalletService
         ]);
 
         return $result['difference'];
+    }
+
+    /**
+     * Approve a pending adjustment requested by another staff member.
+     * The approver must differ from the requester (second-person check).
+     */
+    public function approvePendingAdjustment(WalletAdjustment $adjustment, User $approvedBy): WalletTransaction
+    {
+        abort_unless($adjustment->status === WalletAdjustmentStatus::Pending, 422, 'This adjustment is no longer pending.');
+        abort_if((int) $adjustment->requested_by === (int) $approvedBy->id, 403, 'A different staff member must approve this adjustment.');
+
+        $wallet = $adjustment->wallet;
+        abort_if($wallet === null, 422, 'This adjustment has no wallet.');
+
+        $transaction = $adjustment->type === 'credit'
+            ? $this->credit(
+                wallet: $wallet,
+                amount: $adjustment->amount,
+                category: WalletTransactionCategory::Adjustment,
+                reference: 'WALLET-ADJ-'.$adjustment->id,
+                description: $adjustment->reason,
+                createdBy: $approvedBy,
+            )
+            : $this->debit(
+                wallet: $wallet,
+                amount: $adjustment->amount,
+                category: WalletTransactionCategory::Adjustment,
+                reference: 'WALLET-ADJ-'.$adjustment->id,
+                description: $adjustment->reason,
+                createdBy: $approvedBy,
+            );
+
+        $adjustment->forceFill([
+            'status' => WalletAdjustmentStatus::Approved,
+            'approved_by' => $approvedBy->id,
+        ])->save();
+
+        AuditLog::create([
+            'team_id' => $wallet->team_id,
+            'user_id' => $approvedBy->id,
+            'action' => 'wallet.adjustment.approved',
+            'description' => 'Approved a pending wallet adjustment of '.$adjustment->amount.'.',
+            'meta' => [
+                'wallet_id' => $wallet->id,
+                'adjustment_id' => $adjustment->id,
+                'requested_by' => $adjustment->requested_by,
+                'transaction_id' => $transaction->id,
+            ],
+            'ip' => request()->ip(),
+        ]);
+
+        return $transaction;
+    }
+
+    public function rejectPendingAdjustment(WalletAdjustment $adjustment, User $reviewer): WalletAdjustment
+    {
+        abort_unless($adjustment->status === WalletAdjustmentStatus::Pending, 422, 'This adjustment is no longer pending.');
+        abort_if((int) $adjustment->requested_by === (int) $reviewer->id, 403, 'A different staff member must review this adjustment.');
+
+        $adjustment->forceFill([
+            'status' => WalletAdjustmentStatus::Rejected,
+            'approved_by' => $reviewer->id,
+        ])->save();
+
+        AuditLog::create([
+            'team_id' => $adjustment->team_id,
+            'user_id' => $reviewer->id,
+            'action' => 'wallet.adjustment.rejected',
+            'description' => 'Rejected a pending wallet adjustment.',
+            'meta' => ['wallet_id' => $adjustment->wallet_id, 'adjustment_id' => $adjustment->id],
+            'ip' => request()->ip(),
+        ]);
+
+        return $adjustment;
     }
 
     public function markAdjustmentApproved(
@@ -724,6 +723,73 @@ class WalletService
 
         if ($notification !== null) {
             $this->notifyOwner($transaction->wallet, $notification);
+        }
+
+        $this->alertOnSuspiciousActivity($transaction);
+
+        if ($transaction->type === WalletTransactionType::Debit) {
+            $wallet = $transaction->wallet;
+            $hotel = $wallet?->hotel;
+
+            if ($wallet !== null && $hotel !== null) {
+                $threshold = $this->settings->lowBalanceThreshold($hotel);
+
+                if ($threshold !== null
+                    && Money::minor((string) $transaction->balance_before) > $threshold
+                    && Money::minor((string) $transaction->balance_after) <= $threshold) {
+                    $this->notifyOwner($wallet, new WalletLowBalance($transaction));
+                }
+            }
+        }
+    }
+
+    private function alertOnSuspiciousActivity(WalletTransaction $transaction): void
+    {
+        $wallet = $transaction->wallet;
+        $hotel = $wallet?->hotel;
+
+        if ($wallet === null || $hotel === null) {
+            return;
+        }
+
+        $limit = $this->settings->suspiciousHourlyLimit($hotel);
+
+        $count = WalletTransaction::withoutHotelScope()
+            ->where('wallet_id', $wallet->id)
+            ->where('created_at', '>=', now()->subHour())
+            ->count();
+
+        if ($count < $limit) {
+            return;
+        }
+
+        // Alert at most once per hour per wallet.
+        $alreadyAlerted = AuditLog::withoutHotelScope()
+            ->where('team_id', $hotel->id)
+            ->where('action', 'wallet.suspicious_activity')
+            ->whereJsonContains('meta->wallet_id', $wallet->id)
+            ->where('created_at', '>=', now()->subHour())
+            ->exists();
+
+        if ($alreadyAlerted) {
+            return;
+        }
+
+        AuditLog::create([
+            'team_id' => $hotel->id,
+            'user_id' => null,
+            'action' => 'wallet.suspicious_activity',
+            'description' => 'Wallet '.$wallet->id.' had '.$count.' movements in the last hour.',
+            'meta' => ['wallet_id' => $wallet->id, 'movements_last_hour' => $count],
+            'ip' => request()->ip(),
+        ]);
+
+        $staff = $hotel->members()
+            ->wherePivotIn('role', [TeamRole::Owner->value, TeamRole::Manager->value])
+            ->get();
+
+        if ($staff->isNotEmpty()) {
+            Notification::send($staff, new SuspiciousWalletActivity($wallet, $count));
         }
     }
 

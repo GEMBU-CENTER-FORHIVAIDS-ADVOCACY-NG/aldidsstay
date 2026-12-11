@@ -7,8 +7,10 @@ use App\Enums\TeamPermission;
 use App\Exceptions\PaymentGatewayException;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Setting;
+use App\Models\Team;
 use App\Models\WalletTopup;
 use App\Services\Payments\PaymentService;
 use Illuminate\Http\RedirectResponse;
@@ -78,27 +80,56 @@ class PaymentController extends Controller
         abort_unless($hotelModel !== null && $hotelModel->slug === $hotel, 404);
 
         $record = Payment::query()->where('reference', $payment)->firstOrFail();
-        $verified = $this->payments->verify($record);
+
+        try {
+            $verified = $this->payments->verify($record);
+        } catch (PaymentGatewayException $exception) {
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => $exception->getMessage(),
+            ]);
+
+            return redirect()->to($this->destination($hotelModel, $record));
+        }
 
         $payable = $record->payable;
         $isTopup = $payable instanceof WalletTopup;
 
-        $destination = $isTopup
-            ? route('public.wallet.index', $hotelModel->slug)
-            : URL::temporarySignedRoute(
-                'public.booking.confirmation',
-                now()->addDays(7),
-                ['hotel' => $hotelModel->slug, 'booking' => $payable?->reference],
-            );
+        $destination = $this->destination($hotelModel, $record);
 
         Inertia::flash('toast', [
             'type' => $verified ? 'success' : 'error',
             'message' => $verified
-                ? ($isTopup ? 'Wallet funded successfully.' : 'Payment confirmed. Your booking is updated.')
+                ? ($isTopup
+                    ? 'Wallet funded successfully.'
+                    : ($payable instanceof Order ? 'Payment confirmed. Your order is updated.' : 'Payment confirmed. Your booking is updated.'))
                 : 'We could not confirm that payment. Please try again or contact the hotel.',
         ]);
 
         return redirect()->to($destination);
+    }
+
+    private function destination(Team $hotel, Payment $payment): string
+    {
+        $payable = $payment->payable;
+
+        if ($payable instanceof WalletTopup) {
+            return route('public.wallet.index', $hotel->slug);
+        }
+
+        if ($payable instanceof Order) {
+            return URL::temporarySignedRoute(
+                'public.orders.show',
+                now()->addDays(7),
+                ['hotel' => $hotel->slug, 'orderNumber' => $payable->order_number],
+            );
+        }
+
+        return URL::temporarySignedRoute(
+            'public.booking.confirmation',
+            now()->addDays(7),
+            ['hotel' => $hotel->slug, 'booking' => $payable?->reference],
+        );
     }
 
     private function canAccess(Request $request, Booking $booking): bool
@@ -111,7 +142,7 @@ class PaymentController extends Controller
 
         return $user !== null && (
             $booking->user_id === $user->id
-            || $user->hasHotelPermission(TeamPermission::TakePayments, currentHotel())
+            || $user->hasHotelPermission(TeamPermission::TakeHotelPayments, currentHotel())
         );
     }
 }

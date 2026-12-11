@@ -8,6 +8,7 @@ use App\Enums\TeamPermission;
 use App\Enums\TeamRole;
 use App\Models\Membership;
 use App\Models\Team;
+use App\Services\Roles\RolePermissions;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -175,13 +176,14 @@ trait HasTeams
         $bypass = $this->isSuperAdmin();
 
         return new TeamPermissions(
-            canUpdateTeam: $bypass || ($role?->hasPermission(TeamPermission::UpdateTeam) ?? false),
-            canDeleteTeam: $bypass || ($role?->hasPermission(TeamPermission::DeleteTeam) ?? false),
-            canAddMember: $bypass || ($role?->hasPermission(TeamPermission::AddMember) ?? false),
-            canUpdateMember: $bypass || ($role?->hasPermission(TeamPermission::UpdateMember) ?? false),
-            canRemoveMember: $bypass || ($role?->hasPermission(TeamPermission::RemoveMember) ?? false),
-            canCreateInvitation: $bypass || ($role?->hasPermission(TeamPermission::CreateInvitation) ?? false),
-            canCancelInvitation: $bypass || ($role?->hasPermission(TeamPermission::CancelInvitation) ?? false),
+            canUpdateTeam: $bypass || $this->hasTeamPermission($team, TeamPermission::UpdateTeam),
+            canDeleteTeam: $bypass || $this->hasTeamPermission($team, TeamPermission::DeleteTeam),
+            canAddMember: $bypass || $this->hasTeamPermission($team, TeamPermission::AddMember),
+            canUpdateMember: $bypass || $this->hasTeamPermission($team, TeamPermission::UpdateMember),
+            canRemoveMember: $bypass || $this->hasTeamPermission($team, TeamPermission::RemoveMember),
+            canCreateInvitation: $bypass || $this->hasTeamPermission($team, TeamPermission::CreateInvitation),
+            canCancelInvitation: $bypass || $this->hasTeamPermission($team, TeamPermission::CancelInvitation),
+            canTransferOwnership: ! $team->is_personal && $this->hasTeamPermission($team, TeamPermission::TransferOwnership),
         );
     }
 
@@ -198,6 +200,15 @@ trait HasTeams
      */
     public function hasTeamPermission(Team $team, TeamPermission $permission): bool
     {
-        return $this->teamRole($team)?->hasPermission($permission) ?? false;
+        $role = $this->teamRole($team);
+
+        if ($role === null) {
+            return false;
+        }
+
+        // Per-hotel overrides from Settings → Roles & permissions, falling
+        // back to the TeamRole enum defaults. Owner always has everything.
+        return app(RolePermissions::class)
+            ->hasPermission($team, $role, $permission);
     }
 }

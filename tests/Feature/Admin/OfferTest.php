@@ -55,7 +55,40 @@ class OfferTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/offers/index')
-                ->has('offers', 1));
+                ->has('offers.data', 1)
+                ->where('offers.data.0.title', 'Deal')
+                ->where('offers.total', 1)
+                ->has('offers.links'));
+    }
+
+    public function test_offers_index_paginates_results(): void
+    {
+        $hotel = Team::factory()->create(['slug' => 'offer-pagination']);
+        $manager = User::factory()->create();
+        $manager->teams()->attach($hotel, ['role' => TeamRole::Manager->value]);
+
+        foreach (range(1, 21) as $number) {
+            Offer::create([
+                'team_id' => $hotel->id,
+                'title' => 'Deal '.$number,
+                'slug' => 'deal-'.$number,
+                'code' => 'DEAL'.$number,
+                'discount_type' => 'percent',
+                'discount_percent' => 5,
+                'is_active' => true,
+            ]);
+        }
+
+        hotelContext()->set($hotel);
+
+        $this->actingAs($manager)
+            ->get(route('admin.offers.index', [$hotel->slug, 'page' => 2]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('offers.current_page', 2)
+                ->where('offers.per_page', 20)
+                ->where('offers.total', 21)
+                ->has('offers.data', 1));
     }
 
     public function test_waiter_cannot_manage_offers(): void

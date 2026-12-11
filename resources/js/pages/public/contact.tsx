@@ -197,18 +197,34 @@ export default function Contact({ contact }: Props) {
                             </ul>
                         </div>
                         <div className="overflow-hidden rounded-xl border bg-muted">
-                            <div className="flex aspect-[4/3] flex-col items-center justify-center gap-2 text-center text-muted-foreground">
-                                <MapPin className="h-8 w-8" />
-                                <p className="px-6 text-sm">
-                                    {[
-                                        contact.address,
-                                        contact.city,
-                                        contact.country,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(', ') || 'Map coming soon'}
-                                </p>
-                            </div>
+                            {[
+                                contact.address,
+                                contact.city,
+                                contact.country,
+                            ].filter(Boolean).length > 0 ? (
+                                <iframe
+                                    title={`Map showing ${hotel?.name ?? 'the hotel'}`}
+                                    src={`https://maps.google.com/maps?q=${encodeURIComponent(
+                                        [
+                                            contact.address,
+                                            contact.city,
+                                            contact.state,
+                                            contact.country,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(', '),
+                                    )}&output=embed`}
+                                    className="aspect-[4/3] w-full"
+                                    loading="lazy"
+                                />
+                            ) : (
+                                <div className="flex aspect-[4/3] flex-col items-center justify-center gap-2 text-center text-muted-foreground">
+                                    <MapPin className="h-8 w-8" />
+                                    <p className="px-6 text-sm">
+                                        Map coming soon
+                                    </p>
+                                </div>
+                            )}
                         </div>
                     </aside>
                 </div>

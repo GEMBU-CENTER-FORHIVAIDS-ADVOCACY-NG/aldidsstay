@@ -6,10 +6,13 @@ use App\Enums\TeamRole;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\Room;
+use App\Models\RoomImage;
 use App\Models\RoomType;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -152,6 +155,65 @@ class HotelResourcesTest extends TestCase
             ->assertSessionHasErrors('room_type_id');
     }
 
+    public function test_owner_can_upload_images_to_a_room_type_gallery(): void
+    {
+        hotelContext()->set($this->hotel);
+        Storage::fake('public');
+
+        $this->actingAs($this->owner)
+            ->post(route('admin.room-types.store', $this->hotel->slug), [
+                'name' => 'Garden Suite',
+                'base_price' => 125000,
+                'capacity' => 2,
+                'is_active' => true,
+                'image' => UploadedFile::fake()->image('garden-suite.jpg'),
+            ])
+            ->assertSessionHasNoErrors();
+
+        $type = RoomType::query()->where('name', 'Garden Suite')->firstOrFail();
+        $image = RoomImage::query()->where('room_type_id', $type->id)->firstOrFail();
+
+        $this->assertSame($this->hotel->id, $image->team_id);
+        $this->assertStringStartsWith('hotels/'.$this->hotel->id.'/rooms/', $image->path);
+        Storage::disk('public')->assertExists($image->path);
+
+        $this->actingAs($this->owner)
+            ->put(route('admin.room-types.update', [$this->hotel->slug, $type->id]), [
+                'name' => 'Garden Suite',
+                'base_price' => 125000,
+                'capacity' => 2,
+                'is_active' => true,
+                'image' => UploadedFile::fake()->image('garden-suite-interior.jpg'),
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(2, RoomImage::query()->where('room_type_id', $type->id)->count());
+        $newImage = RoomImage::query()
+            ->where('room_type_id', $type->id)
+            ->orderByDesc('sort_order')
+            ->firstOrFail();
+        Storage::disk('public')->assertExists($newImage->path);
+    }
+
+    public function test_room_creation_rejects_room_image_uploads(): void
+    {
+        hotelContext()->set($this->hotel);
+        $type = RoomType::factory()->create();
+        Storage::fake('public');
+
+        $this->actingAs($this->owner)
+            ->post(route('admin.rooms.store', $this->hotel->slug), [
+                'room_type_id' => $type->id,
+                'number' => 'A-103',
+                'status' => 'available',
+                'image' => UploadedFile::fake()->image('room.jpg'),
+            ])
+            ->assertSessionHasErrors('image');
+
+        $this->assertDatabaseMissing('rooms', ['number' => 'A-103']);
+        $this->assertDatabaseMissing('room_images', ['room_type_id' => $type->id]);
+    }
+
     public function test_owner_can_manage_menu_categories(): void
     {
         $this->actingAs($this->owner)
@@ -238,14 +300,15 @@ class HotelResourcesTest extends TestCase
         ]);
     }
 
-    public function test_receptionists_can_view_resources_but_cannot_change_them(): void
+    public function test_receptionists_cannot_view_or_change_configuration_resources(): void
     {
         $receptionist = User::factory()->create();
         $receptionist->teams()->attach($this->hotel, ['role' => TeamRole::Receptionist->value]);
 
+        // Room/menu configuration belongs to settings managers only.
         $this->actingAs($receptionist)
             ->get(route('admin.room-types.index', $this->hotel->slug))
-            ->assertOk();
+            ->assertForbidden();
 
         $this->actingAs($receptionist)
             ->get(route('admin.room-types.create', $this->hotel->slug))

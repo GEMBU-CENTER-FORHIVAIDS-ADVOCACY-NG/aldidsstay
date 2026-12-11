@@ -5,8 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentProvider;
+use App\Enums\PaymentStatus;
+use App\Enums\RefundDestination;
 use App\Enums\RefundStatus;
 use App\Enums\RoomStatus;
+use App\Enums\TeamPermission;
+use App\Enums\WalletTransactionCategory;
 use App\Exceptions\PaymentGatewayException;
 use App\Exceptions\RoomUnavailableException;
 use App\Http\Controllers\Controller;
@@ -14,16 +18,23 @@ use App\Http\Requests\Admin\SaveBookingRequest;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\BookingCharge;
+use App\Models\Guest;
 use App\Models\Payment;
 use App\Models\Review;
 use App\Models\Room;
+use App\Models\User;
+use App\Notifications\BookingPaymentLink;
 use App\Notifications\ReviewInvite;
 use App\Services\AvailabilityService;
 use App\Services\BookingService;
+use App\Services\Housekeeping\HousekeepingService;
 use App\Services\Payments\PaymentService;
+use App\Services\PriceCalculator;
+use App\Services\Wallets\WalletService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
@@ -36,15 +47,28 @@ class BookingController extends Controller
         private readonly BookingService $bookings,
         private readonly AvailabilityService $availability,
         private readonly PaymentService $payments,
+        private readonly PriceCalculator $prices,
+        private readonly WalletService $wallets,
     ) {}
 
     public function index(string $currentTeam, Request $request): Response
     {
+        if ($request->query('view') !== 'list') {
+            return $this->calendar($currentTeam, $request);
+        }
+
         Gate::authorize('viewAny', Booking::class);
+
+        $date = $request->validate([
+            'date' => ['nullable', 'date_format:Y-m-d'],
+        ])['date'] ?? today()->toDateString();
 
         $bookings = Booking::query()
             ->with(['room.roomType', 'guest', 'user'])
             ->when($request->string('status')->toString(), fn ($query, string $status) => $query->where('status', $status))
+            ->where(fn ($query) => $query
+                ->whereDate('check_in', $date)
+                ->orWhereDate('check_out', $date))
             ->when($request->string('q')->toString(), function ($query, string $search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->where('reference', 'like', '%'.$search.'%')
@@ -67,6 +91,7 @@ class BookingController extends Controller
             'filters' => [
                 'q' => $request->string('q')->toString(),
                 'status' => $request->string('status')->toString(),
+                'date' => $date,
             ],
             'statuses' => collect(BookingStatus::cases())
                 ->map(fn (BookingStatus $status) => ['value' => $status->value, 'label' => $status->label()])
@@ -79,9 +104,11 @@ class BookingController extends Controller
     {
         Gate::authorize('viewAny', Booking::class);
 
-        $start = Carbon::parse($request->input('start', now()->startOfWeek()->toDateString()))->startOfDay();
-        $days = max(7, min(31, $request->integer('days', 14)));
+        $start = Carbon::parse($request->input('start', today()->toDateString()))->startOfDay();
+        $days = max(7, min(31, $request->integer('days', 7)));
         $end = $start->copy()->addDays($days - 1)->endOfDay();
+        $startDate = $start->toDateString();
+        $endDate = $end->toDateString();
 
         $rooms = Room::query()
             ->with(['roomType', 'bookings' => function ($query) use ($start, $end): void {
@@ -92,7 +119,7 @@ class BookingController extends Controller
                         BookingStatus::CheckedIn,
                     ])
                     ->whereDate('check_in', '<=', $end->toDateString())
-                    ->whereDate('check_out', '>', $start->toDateString())
+                    ->whereDate('check_out', '>=', $start->toDateString())
                     ->orderBy('check_in');
             }])
             ->orderBy('number')
@@ -102,15 +129,32 @@ class BookingController extends Controller
                 'number' => $room->number,
                 'roomType' => $room->roomType?->name,
                 'status' => $room->status?->value,
-                'bookings' => $room->bookings->map(fn (Booking $booking) => [
-                    'id' => $booking->id,
-                    'reference' => $booking->reference,
-                    'guestName' => $booking->guest?->full_name ?? $booking->user?->name ?? 'Guest',
-                    'checkIn' => $booking->check_in?->toDateString(),
-                    'checkOut' => $booking->check_out?->toDateString(),
-                    'status' => $booking->status->value,
-                    'statusLabel' => $booking->status->label(),
-                ])->values()->all(),
+                'bookings' => $room->bookings->map(function (Booking $booking) use ($startDate, $endDate): array {
+                    $checkIn = $booking->check_in?->toDateString();
+                    $checkOut = $booking->check_out?->toDateString();
+
+                    $calendarDate = match (true) {
+                        $checkIn >= $startDate && $checkIn <= $endDate => $checkIn,
+                        $checkOut >= $startDate && $checkOut <= $endDate => $checkOut,
+                        default => $startDate,
+                    };
+
+                    return [
+                        'id' => $booking->id,
+                        'reference' => $booking->reference,
+                        'guestName' => $booking->guest?->full_name ?? $booking->user?->name ?? 'Guest',
+                        'checkIn' => $checkIn,
+                        'checkOut' => $checkOut,
+                        'calendarDate' => $calendarDate,
+                        'calendarEvent' => match ($calendarDate) {
+                            $checkIn => 'Check-in',
+                            $checkOut => 'Check-out',
+                            default => 'In-house',
+                        },
+                        'status' => $booking->status->value,
+                        'statusLabel' => $booking->status->label(),
+                    ];
+                })->values()->all(),
             ])
             ->values()
             ->all();
@@ -137,6 +181,18 @@ class BookingController extends Controller
             'rooms' => $this->roomOptions(),
             'statuses' => $this->statusOptions(),
             'sources' => $this->sourceOptions(),
+            'guests' => Guest::query()
+                ->orderBy('full_name')
+                ->limit(200)
+                ->get(['id', 'full_name', 'email', 'phone'])
+                ->map(fn (Guest $guest) => [
+                    'id' => $guest->id,
+                    'name' => $guest->full_name,
+                    'email' => $guest->email,
+                    'phone' => $guest->phone,
+                ])
+                ->values()
+                ->all(),
         ]);
     }
 
@@ -147,6 +203,17 @@ class BookingController extends Controller
         $room = Room::query()->findOrFail($request->integer('room_id'));
         $status = BookingStatus::from($request->string('status')->toString());
 
+        if ($request->filled('rate_override')) {
+            abort_unless(
+                $request->user()?->hasHotelPermission(TeamPermission::ApproveDiscounts, currentHotel()),
+                403,
+                'A manager must approve rate overrides.',
+            );
+        }
+        $existingGuest = $request->integer('guest_id')
+            ? Guest::query()->findOrFail($request->integer('guest_id'))
+            : null;
+
         try {
             $booking = $this->bookings->create(
                 hotel: currentHotel(),
@@ -154,21 +221,29 @@ class BookingController extends Controller
                 checkIn: Carbon::parse($request->input('check_in'))->startOfDay(),
                 checkOut: Carbon::parse($request->input('check_out'))->startOfDay(),
                 guest: [
-                    'full_name' => $request->string('full_name')->toString(),
-                    'email' => $request->input('email'),
-                    'phone' => $request->input('phone'),
-                    'address' => $request->input('address'),
-                    'nationality' => $request->input('nationality'),
+                    'full_name' => $existingGuest?->full_name ?? $request->string('full_name')->toString(),
+                    'email' => $existingGuest?->email ?? $request->input('email'),
+                    'phone' => $existingGuest?->phone ?? $request->input('phone'),
+                    'address' => $existingGuest?->address ?? $request->input('address'),
+                    'nationality' => $existingGuest?->nationality ?? $request->input('nationality'),
                 ],
                 adults: $request->integer('adults'),
                 children: $request->integer('children', 0),
                 notes: $request->input('notes'),
-                user: null,
+                user: $existingGuest?->user,
                 createdBy: $request->user(),
                 source: BookingSource::from($request->string('source')->toString()),
                 status: $status,
                 promoCode: $request->string('promo_code')->toString() ?: null,
+                rateOverride: $request->filled('rate_override') ? (float) $request->input('rate_override') : null,
             );
+
+            if ($request->filled('rate_override')) {
+                $this->audit($request, $booking, 'booking.rate_overridden', 'Applied a manager rate override of '.number_format((float) $request->input('rate_override'), 2).' to booking '.$booking->reference.'.', [
+                    'rate_override' => (float) $request->input('rate_override'),
+                    'reason' => $request->string('rate_override_reason')->toString(),
+                ]);
+            }
         } catch (RoomUnavailableException) {
             return back()->withErrors(['room_id' => 'That room is not available for the selected dates.'])->withInput();
         }
@@ -222,42 +297,72 @@ class BookingController extends Controller
         $model = $this->find($booking);
         Gate::authorize('create', Payment::class);
 
+        // Backward-compatible: accept a single payment or repeatable payments[] rows.
+        if (! $request->has('payments')) {
+            $request->merge([
+                'payments' => [[
+                    'provider' => $request->input('provider'),
+                    'amount' => $request->input('amount'),
+                ]],
+            ]);
+        }
+
         $data = $request->validate([
-            'provider' => ['required', Rule::enum(PaymentProvider::class)],
-            'amount' => ['required', 'numeric', 'min:0.01'],
-            'pin' => ['nullable', 'string'],
+            'payments' => ['required', 'array', 'min:1'],
+            'payments.*.provider' => ['required', Rule::enum(PaymentProvider::class)],
+            'payments.*.amount' => ['required', 'numeric', 'min:0.01'],
         ]);
 
-        $provider = PaymentProvider::from($data['provider']);
-        $amount = (float) $data['amount'];
+        $rows = collect($data['payments'])
+            ->map(fn (array $row): array => [
+                'provider' => PaymentProvider::from($row['provider']),
+                'amount' => (float) $row['amount'],
+            ])
+            ->values();
+
+        $total = (float) $rows->sum('amount');
+        $outstanding = $model->outstandingAmount();
+        if ($total > $outstanding + 0.01) {
+            return back()
+                ->withErrors(['payment' => 'The total payment amount cannot exceed the outstanding balance of '.number_format(max(0, $outstanding), 2).'.'])
+                ->withInput();
+        }
 
         try {
-            $payment = $provider === PaymentProvider::Wallet
-                ? $this->payments->payBookingWithWallet(
-                    booking: $model,
-                    amount: $amount,
-                    actor: $request->user(),
-                    pin: $data['pin'] ?? null,
-                )
-                : $this->payments->recordOfflineBookingPayment(
-                    booking: $model,
-                    provider: $provider,
-                    amount: $amount,
-                    createdBy: $request->user(),
-                );
+            DB::transaction(function () use ($rows, $model, $request): void {
+                foreach ($rows as $row) {
+                    $model->refresh();
+
+                    $payment = $row['provider'] === PaymentProvider::Wallet
+                        ? $this->payments->payBookingWithWallet(
+                            booking: $model,
+                            amount: $row['amount'],
+                            actor: $request->user(),
+                        )
+                        : $this->payments->recordOfflineBookingPayment(
+                            booking: $model,
+                            provider: $row['provider'],
+                            amount: $row['amount'],
+                            createdBy: $request->user(),
+                        );
+
+                    $this->audit(
+                        $request,
+                        $model,
+                        'booking.payment_recorded',
+                        'Recorded '.$row['provider']->label().' payment of '.number_format((float) $payment->amount, 2).' for '.$model->reference.'.',
+                        ['payment_reference' => $payment->reference],
+                    );
+                }
+            });
         } catch (PaymentGatewayException $exception) {
             return back()->withErrors(['payment' => $exception->getMessage()])->withInput();
         }
 
-        $this->audit(
-            $request,
-            $model,
-            'booking.payment_recorded',
-            'Recorded '.$provider->label().' payment of '.number_format((float) $payment->amount, 2).' for '.$model->reference.'.',
-            ['payment_reference' => $payment->reference],
-        );
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Payment recorded.')]);
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $rows->count() > 1 ? __('Payments recorded.') : __('Payment recorded.'),
+        ]);
 
         return back();
     }
@@ -280,6 +385,7 @@ class BookingController extends Controller
         $newRoom = Room::query()->findOrFail($data['room_id']);
         $checkIn = Carbon::parse($data['check_in'])->startOfDay();
         $checkOut = Carbon::parse($data['check_out'])->startOfDay();
+        $previousCheckOut = $model->check_out->copy();
 
         $conflict = Booking::query()
             ->where('id', '!=', $model->id)
@@ -294,23 +400,62 @@ class BookingController extends Controller
         }
 
         $oldRoomId = $model->room_id;
-        $model->fill([
-            'room_id' => $newRoom->id,
-            'check_in' => $checkIn,
-            'check_out' => $checkOut,
-            'adults' => $data['adults'],
-            'children' => $data['children'] ?? 0,
-            'notes' => $data['notes'] ?? null,
-            'internal_notes' => $data['internal_notes'] ?? null,
-        ])->save();
+        $extensionPricing = $checkIn->toDateString() === $model->check_in->toDateString()
+            && $checkOut->greaterThan($previousCheckOut)
+            ? $this->prices->calculate($newRoom->roomType, $previousCheckOut, $checkOut, currentHotel())
+            : null;
+
+        DB::transaction(function () use ($data, $extensionPricing, $model, $newRoom, $checkIn, $checkOut, $previousCheckOut, $request): void {
+            $model->fill([
+                'room_id' => $newRoom->id,
+                'check_in' => $checkIn,
+                'check_out' => $checkOut,
+                'adults' => $data['adults'],
+                'children' => $data['children'] ?? 0,
+                'notes' => $data['notes'] ?? null,
+                'internal_notes' => $data['internal_notes'] ?? null,
+            ])->save();
+
+            if ($extensionPricing !== null && $extensionPricing['total'] > 0) {
+                $nights = $extensionPricing['nights'];
+                $model->charges()->create([
+                    'team_id' => $model->team_id,
+                    'description' => sprintf(
+                        'Room extension: %d additional %s (%s to %s)',
+                        $nights,
+                        $nights === 1 ? 'night' : 'nights',
+                        $previousCheckOut->toDateString(),
+                        $checkOut->toDateString(),
+                    ),
+                    'amount' => $extensionPricing['total'],
+                    'source' => 'room_extension',
+                    'posted_by' => $request->user()?->id,
+                ]);
+            }
+        });
 
         if ($oldRoomId !== $newRoom->id && $model->status === BookingStatus::CheckedIn) {
             Room::query()->whereKey($oldRoomId)->update(['status' => RoomStatus::Cleaning]);
             $newRoom->update(['status' => RoomStatus::Occupied]);
         }
 
-        $this->audit($request, $model, 'booking.updated', 'Updated booking '.$model->reference.'.');
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Booking updated.')]);
+        $extensionAdded = $extensionPricing !== null && $extensionPricing['total'] > 0;
+        $this->audit(
+            $request,
+            $model,
+            'booking.updated',
+            'Updated booking '.$model->reference.'.',
+            $extensionAdded ? [
+                'room_extension_nights' => $extensionPricing['nights'],
+                'room_extension_amount' => $extensionPricing['total'],
+            ] : [],
+        );
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $extensionAdded
+                ? __('Booking updated and additional room charges were added to the guest folio.')
+                : __('Booking updated.'),
+        ]);
 
         return back();
     }
@@ -324,6 +469,30 @@ class BookingController extends Controller
         $model->forceFill(['status' => BookingStatus::NoShow, 'cancelled_at' => now()])->save();
         $this->audit($request, $model, 'booking.no_show', 'Marked booking '.$model->reference.' as no-show.');
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Booking marked as no-show.')]);
+
+        return back();
+    }
+
+    public function sendPaymentLink(Request $request, string $currentTeam, string $booking): RedirectResponse
+    {
+        $model = $this->find($booking);
+        Gate::authorize('update', $model);
+
+        abort_if($model->outstandingAmount() <= 0.01, 422, 'This booking has no outstanding balance.');
+        abort_if($model->status->isCancelled() || $model->status === BookingStatus::CheckedOut, 422, 'This booking cannot be paid.');
+
+        $email = $model->guest?->email ?? $model->user?->email;
+        abort_unless(filled($email), 422, 'This guest has no email address on file.');
+
+        if ($model->user !== null) {
+            $model->user->notify(new BookingPaymentLink($model));
+        } else {
+            Notification::route('mail', $email)->notify(new BookingPaymentLink($model));
+        }
+
+        $this->audit($request, $model, 'booking.payment_link_sent', 'Sent a payment link for booking '.$model->reference.'.');
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Payment link sent to the guest.')]);
 
         return back();
     }
@@ -381,13 +550,33 @@ class BookingController extends Controller
 
         abort_if($model->status !== BookingStatus::CheckedIn, 422, 'Only checked-in bookings can be checked out.');
 
-        $model->forceFill([
-            'status' => BookingStatus::CheckedOut,
-            'checked_out_at' => now(),
-        ])->save();
+        $refundAmount = 0.0;
+        DB::transaction(function () use ($model, $request, &$refundAmount): void {
+            $lockedBooking = Booking::query()->lockForUpdate()->findOrFail($model->id);
+            abort_if($lockedBooking->status !== BookingStatus::CheckedIn, 422, 'Only checked-in bookings can be checked out.');
+
+            $refundAmount = $this->refundUnusedNightsToWallet($lockedBooking, $request->user());
+
+            $lockedBooking->forceFill([
+                'status' => BookingStatus::CheckedOut,
+                'checked_out_at' => now(),
+            ])->save();
+        });
+        $model->refresh();
         $model->room?->update(['status' => RoomStatus::Cleaning]);
 
-        $this->audit($request, $model, 'booking.checked_out', 'Checked out booking '.$model->reference.'.');
+        if ($model->room !== null) {
+            app(HousekeepingService::class)
+                ->createForRoom($model->room, $model, 'normal', $request->user());
+        }
+
+        $this->audit(
+            $request,
+            $model,
+            'booking.checked_out',
+            'Checked out booking '.$model->reference.'.',
+            $refundAmount > 0 ? ['wallet_refund_amount' => $refundAmount] : [],
+        );
         $this->sendReviewInvite($model);
 
         if ($model->outstandingAmount() > 0.01) {
@@ -398,10 +587,128 @@ class BookingController extends Controller
                 ]),
             ]);
         } else {
-            Inertia::flash('toast', ['type' => 'success', 'message' => __('Guest checked out.')]);
+            Inertia::flash('toast', [
+                'type' => 'success',
+                'message' => $refundAmount > 0
+                    ? __('Guest checked out. :amount was refunded to the guest wallet.', [
+                        'amount' => number_format($refundAmount, 2),
+                    ])
+                    : __('Guest checked out.'),
+            ]);
         }
 
         return back();
+    }
+
+    private function refundUnusedNightsToWallet(Booking $booking, ?User $actor): float
+    {
+        if ($booking->outstandingAmount() > 0.01) {
+            return 0.0;
+        }
+
+        $today = today()->startOfDay();
+        $scheduledNights = $booking->nights();
+        $unusedNights = $today->lt($booking->check_out)
+            ? min($scheduledNights, (int) $today->diffInDays($booking->check_out))
+            : 0;
+
+        if ($unusedNights === 0) {
+            return 0.0;
+        }
+
+        $roomCharges = round(
+            (float) $booking->total + (float) $booking->charges()->where('source', 'room_extension')->sum('amount'),
+            2,
+        );
+        $amount = round($roomCharges * $unusedNights / $scheduledNights, 2);
+
+        if ($amount <= 0) {
+            return 0.0;
+        }
+
+        $hotel = $booking->hotel;
+        if ($hotel === null) {
+            return 0.0;
+        }
+
+        $user = $booking->user;
+        $guest = $booking->guest;
+        $wallet = $user !== null
+            ? $this->wallets->walletForUser($hotel, $user)
+            : ($guest !== null ? $this->wallets->walletForGuest($hotel, $guest) : null);
+
+        if ($wallet === null) {
+            return 0.0;
+        }
+
+        $remaining = $amount;
+        $payments = $booking->payments()
+            ->with('refunds')
+            ->whereIn('status', [PaymentStatus::Successful, PaymentStatus::PartiallyRefunded])
+            ->orderBy('id')
+            ->get();
+
+        foreach ($payments as $payment) {
+            $alreadyRefunded = (float) $payment->refunds
+                ->where('status', RefundStatus::Completed)
+                ->sum('amount');
+            $available = round((float) $payment->amount - $alreadyRefunded, 2);
+            $paymentRefund = min($remaining, $available);
+
+            if ($paymentRefund <= 0) {
+                continue;
+            }
+
+            $this->payments->refund(
+                payment: $payment,
+                amount: $paymentRefund,
+                reason: sprintf('Early checkout: %d unused nights for booking %s.', $unusedNights, $booking->reference),
+                processedBy: $actor,
+                destination: RefundDestination::Wallet,
+            );
+
+            $remaining = round($remaining - $paymentRefund, 2);
+
+            if ($remaining <= 0.01) {
+                $remaining = 0.0;
+
+                break;
+            }
+        }
+
+        if ($remaining > 0) {
+            $this->wallets->credit(
+                wallet: $wallet,
+                amount: $remaining,
+                category: WalletTransactionCategory::Refund,
+                reference: 'BOOKING-EARLY-CHECKOUT-'.$booking->id,
+                source: $booking,
+                description: 'Unused room nights refunded for booking '.$booking->reference,
+                createdBy: $actor,
+                meta: [
+                    'booking_reference' => $booking->reference,
+                    'unused_nights' => $unusedNights,
+                    'scheduled_nights' => $scheduledNights,
+                ],
+            );
+
+            $booking->refresh();
+            $booking->forceFill([
+                'deposit_paid' => max(0, round((float) $booking->deposit_paid - $remaining, 2)),
+            ])->save();
+        } else {
+            $booking->refresh();
+        }
+
+        $booking->charges()->create([
+            'team_id' => $booking->team_id,
+            'description' => sprintf('Early checkout refund: %d unused nights', $unusedNights),
+            'amount' => -$amount,
+            'source' => 'early_refund',
+            'posted_by' => $actor?->id,
+        ]);
+
+        return $amount;
     }
 
     public function cancel(Request $request, string $currentTeam, string $booking): RedirectResponse
@@ -496,6 +803,9 @@ class BookingController extends Controller
             'sourceLabel' => $booking->source?->label(),
             'checkIn' => $booking->check_in?->toDateString(),
             'checkOut' => $booking->check_out?->toDateString(),
+            'nights' => $booking->check_in && $booking->check_out
+                ? (int) $booking->check_in->diffInDays($booking->check_out)
+                : null,
             'adults' => $booking->adults,
             'children' => $booking->children,
             'roomId' => $booking->room_id,
@@ -521,7 +831,11 @@ class BookingController extends Controller
                 'id' => $charge->id,
                 'description' => $charge->description,
                 'amount' => (float) $charge->amount,
-                'source' => $charge->source,
+                'source' => match ($charge->source) {
+                    'room_extension' => 'Room extension',
+                    'early_refund' => 'Early checkout refund',
+                    default => $charge->source,
+                },
                 'postedBy' => $charge->poster?->name,
                 'createdAt' => $charge->created_at?->toDayDateTimeString(),
             ])->values()->all();

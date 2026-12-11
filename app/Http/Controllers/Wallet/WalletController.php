@@ -6,12 +6,17 @@ use App\Enums\PaymentProvider;
 use App\Enums\WalletTopupStatus;
 use App\Enums\WalletTransactionCategory;
 use App\Enums\WalletTransactionType;
+use App\Enums\WalletWithdrawalStatus;
 use App\Exceptions\PaymentGatewayException;
 use App\Exceptions\WalletException;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Team;
+use App\Models\User;
 use App\Models\WalletTopup;
+use App\Models\WalletWithdrawal;
+use App\Services\Loyalty\LoyaltyService;
+use App\Services\Loyalty\LoyaltySettings;
 use App\Services\Payments\PaymentService;
 use App\Services\Payments\PaymentSettings;
 use App\Services\Wallets\WalletService;
@@ -32,6 +37,8 @@ class WalletController extends Controller
         private readonly WalletSettings $settings,
         private readonly PaymentService $payments,
         private readonly PaymentSettings $gateways,
+        private readonly LoyaltyService $loyalty,
+        private readonly LoyaltySettings $loyaltySettings,
     ) {}
 
     public function index(Request $request, string $hotel): InertiaResponse
@@ -45,6 +52,8 @@ class WalletController extends Controller
                 $request->string('category')->toString(),
                 fn ($query, string $category) => $query->where('category', $category),
             )
+            ->when($request->string('from')->toString(), fn ($query, string $from) => $query->whereDate('created_at', '>=', $from))
+            ->when($request->string('to')->toString(), fn ($query, string $to) => $query->whereDate('created_at', '<=', $to))
             ->latest()
             ->paginate(15)
             ->withQueryString()
@@ -73,13 +82,26 @@ class WalletController extends Controller
             'filters' => [
                 'type' => $request->string('type')->toString(),
                 'category' => $request->string('category')->toString(),
+                'from' => $request->string('from')->toString(),
+                'to' => $request->string('to')->toString(),
             ],
             'types' => $this->options(WalletTransactionType::cases()),
             'categories' => $this->options(WalletTransactionCategory::cases()),
             'rules' => $this->settings->presentation($hotelModel),
+            'loyalty' => $this->loyaltyData($hotelModel, $request->user()),
+            'providers' => collect($this->gateways->available($hotelModel))
+                ->map(fn ($config) => ['value' => $config->provider->value, 'label' => $config->provider->label()])
+                ->values()->all(),
+            'withdrawals' => $wallet->withdrawals()->latest()->limit(10)->get()->map(fn (WalletWithdrawal $withdrawal) => [
+                'id' => $withdrawal->id,
+                'amount' => (float) $withdrawal->amount,
+                'status' => $withdrawal->status?->value,
+                'statusLabel' => $withdrawal->status?->label(),
+                'bankName' => $withdrawal->bank_name,
+                'createdAt' => $withdrawal->created_at?->toDayDateTimeString(),
+            ])->values()->all(),
             'topupUrl' => route('public.wallet.topup', $hotelModel->slug),
             'statementUrl' => route('public.wallet.statement', $hotelModel->slug),
-            'pinUrl' => route('public.wallet.pin', $hotelModel->slug),
             'csrfToken' => csrf_token(),
         ]);
     }
@@ -162,20 +184,201 @@ class WalletController extends Controller
         return redirect()->away($checkout->checkoutUrl);
     }
 
-    public function setPin(Request $request, string $hotel): RedirectResponse
+    public function transactionDetail(Request $request, string $hotel, string $transaction): InertiaResponse
     {
         $hotelModel = $this->hotel($hotel);
         $wallet = $this->wallets->walletForUser($hotelModel, $request->user());
+        $model = $wallet->transactions()->whereKey($transaction)->firstOrFail();
+        $model->loadMissing('source');
+
+        $source = $model->source;
+        $sourceLabel = null;
+        $sourceReference = null;
+
+        if ($source !== null) {
+            $sourceReference = data_get($source, 'reference') ?? data_get($source, 'order_number') ?? null;
+            $sourceLabel = class_basename($model->source_type).($sourceReference !== null ? ' '.$sourceReference : '');
+        }
+
+        return Inertia::render('public/wallet/transaction', [
+            'hotelSlug' => $hotelModel->slug,
+            'transaction' => array_merge($this->transactionData($model), [
+                'balanceBefore' => (float) $model->balance_before,
+                'sourceLabel' => $sourceLabel,
+                'sourceReference' => $sourceReference,
+                'meta' => $model->meta,
+                'paymentReference' => $model->meta['payment_reference'] ?? null,
+            ]),
+            'wallet' => $this->walletData($wallet),
+        ]);
+    }
+
+    public function retryTopup(Request $request, string $hotel, string $topup): RedirectResponse
+    {
+        $hotelModel = $this->hotel($hotel);
+        abort_unless($this->settings->enabled($hotelModel), 404);
 
         $validated = $request->validate([
-            'pin' => ['required', 'digits_between:4,6'],
+            'provider' => ['required', Rule::enum(PaymentProvider::class)],
         ]);
 
-        $this->wallets->setPin($wallet, $validated['pin']);
+        $provider = PaymentProvider::from($validated['provider']);
+        abort_unless($provider->isOnline(), 422, 'Choose an online payment method.');
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Wallet PIN updated.')]);
+        $wallet = $this->wallets->walletForUser($hotelModel, $request->user());
+        $model = $wallet->topups()->whereKey($topup)->firstOrFail();
+
+        abort_if($model->status === WalletTopupStatus::Successful, 422, 'This top-up already completed.');
+
+        if ($model->status === WalletTopupStatus::Failed) {
+            $model->forceFill(['status' => WalletTopupStatus::Pending])->save();
+        }
+
+        try {
+            $payment = $this->payments->createWalletTopupPayment($model, $provider, $request->user());
+            $callback = URL::temporarySignedRoute(
+                'public.payments.callback',
+                now()->addHours(6),
+                ['hotel' => $hotelModel->slug, 'payment' => $payment->reference],
+            );
+            $checkout = $this->payments->initialize($payment, $callback, [
+                'email' => $request->user()->email,
+                'name' => $request->user()->name,
+            ]);
+        } catch (PaymentGatewayException $exception) {
+            return back()->withErrors(['payment' => $exception->getMessage()]);
+        }
+
+        return redirect()->away($checkout->checkoutUrl);
+    }
+
+    public function redeemLoyalty(Request $request, string $hotel): RedirectResponse
+    {
+        $hotelModel = $this->hotel($hotel);
+        abort_unless($this->loyaltySettings->enabled($hotelModel), 404);
+
+        $validated = $request->validate([
+            'points' => ['required', 'integer', 'min:1'],
+            'reference' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        $wallet = $this->wallets->walletForUser($hotelModel, $request->user());
+        $account = $this->loyalty->accountFor($hotelModel, $request->user());
+        abort_if($account === null, 422, 'No loyalty account found.');
+
+        try {
+            $this->loyalty->redeemToWallet(
+                $account,
+                (int) $validated['points'],
+                $wallet,
+                $validated['reference'] ?? 'LOYALTY-REDEEM-'.$request->user()->id.'-'.now()->timestamp,
+                $request->user(),
+            );
+        } catch (WalletException $exception) {
+            return back()->withErrors(['loyalty' => $exception->getMessage()]);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Points redeemed to your wallet.')]);
 
         return back();
+    }
+
+    public function transfer(Request $request, string $hotel): RedirectResponse
+    {
+        $hotelModel = $this->hotel($hotel);
+        abort_unless($this->settings->transfersEnabled($hotelModel), 404, 'Wallet transfers are not enabled at this hotel.');
+
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:120'],
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'reference' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        $target = User::query()->where('email', strtolower($validated['email']))->first();
+        abort_if($target === null, 422, 'No account found for that email.');
+        abort_if($target->is($request->user()), 422, 'You cannot transfer to yourself.');
+
+        $wallet = $this->wallets->walletForUser($hotelModel, $request->user());
+        $targetWallet = $this->wallets->walletForUser($hotelModel, $target);
+
+        try {
+            $this->wallets->transfer(
+                $wallet,
+                $targetWallet,
+                (string) $validated['amount'],
+                $validated['reference'] ?? 'TRANSFER-'.$wallet->id.'-'.now()->timestamp,
+                'Wallet transfer to '.$target->name,
+                $request->user(),
+            );
+        } catch (WalletException $exception) {
+            return back()->withErrors(['transfer' => $exception->getMessage()]);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Transfer sent.')]);
+
+        return back();
+    }
+
+    public function requestWithdrawal(Request $request, string $hotel): RedirectResponse
+    {
+        $hotelModel = $this->hotel($hotel);
+        abort_unless($this->settings->withdrawalsEnabled($hotelModel), 404, 'Wallet withdrawals are not enabled at this hotel.');
+
+        $validated = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'bank_name' => ['required', 'string', 'max:100'],
+            'account_number' => ['required', 'string', 'max:50'],
+            'account_name' => ['required', 'string', 'max:150'],
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $wallet = $this->wallets->walletForUser($hotelModel, $request->user());
+        $minor = Money::minor((string) $validated['amount']);
+
+        abort_if($minor > Money::minor((string) $wallet->balance), 422, 'Withdrawal amount exceeds your wallet balance.');
+
+        WalletWithdrawal::create([
+            'team_id' => $hotelModel->id,
+            'wallet_id' => $wallet->id,
+            'amount' => Money::format($minor),
+            'status' => WalletWithdrawalStatus::Pending,
+            'bank_name' => $validated['bank_name'],
+            'account_number' => $validated['account_number'],
+            'account_name' => $validated['account_name'],
+            'reason' => $validated['reason'] ?? null,
+        ]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Withdrawal requested. Our team will review it.')]);
+
+        return back();
+    }
+
+    /** @return array<string, mixed>|null */
+    private function loyaltyData(Team $hotel, ?User $user): ?array
+    {
+        if ($user === null || ! $this->loyaltySettings->enabled($hotel)) {
+            return null;
+        }
+
+        $account = $this->loyalty->accountFor($hotel, $user);
+
+        if ($account === null) {
+            return null;
+        }
+
+        return [
+            'points' => (int) $account->points_balance,
+            'lifetimePoints' => (int) $account->lifetime_points,
+            'redeemValue' => Money::major($this->loyaltySettings->redeemValueMinor($hotel)),
+            'minRedeemPoints' => $this->loyaltySettings->minRedeemPoints($hotel),
+            'transactions' => $account->transactions()->latest()->limit(10)->get()->map(fn ($transaction) => [
+                'type' => $transaction->type?->value,
+                'points' => $transaction->points,
+                'balanceAfter' => $transaction->balance_after,
+                'description' => $transaction->description,
+                'createdAt' => $transaction->created_at?->toDayDateTimeString(),
+            ])->values()->all(),
+        ];
     }
 
     public function statement(Request $request, string $hotel): Response
@@ -183,7 +386,13 @@ class WalletController extends Controller
         $hotelModel = $this->hotel($hotel);
         $wallet = $this->wallets->walletForUser($hotelModel, $request->user());
 
-        $rows = $wallet->transactions()->latest()->get();
+        $rows = $wallet->transactions()
+            ->when($request->string('type')->toString(), fn ($query, string $type) => $query->where('type', $type))
+            ->when($request->string('category')->toString(), fn ($query, string $category) => $query->where('category', $category))
+            ->when($request->string('from')->toString(), fn ($query, string $from) => $query->whereDate('created_at', '>=', $from))
+            ->when($request->string('to')->toString(), fn ($query, string $to) => $query->whereDate('created_at', '<=', $to))
+            ->latest()
+            ->get();
         $handle = fopen('php://temp', 'r+');
 
         fputcsv($handle, ['Reference', 'Date', 'Type', 'Category', 'Amount', 'Balance before', 'Balance after', 'Description']);
@@ -227,7 +436,6 @@ class WalletController extends Controller
 
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01'],
-            'pin' => ['sometimes', 'digits_between:4,6'],
         ]);
 
         try {
@@ -235,7 +443,6 @@ class WalletController extends Controller
                 booking: $reservation,
                 amount: $validated['amount'],
                 actor: $request->user(),
-                pin: $validated['pin'] ?? null,
             );
         } catch (WalletException|PaymentGatewayException $exception) {
             return back()->withErrors(['wallet' => $exception->getMessage()])->withInput();
@@ -268,7 +475,6 @@ class WalletController extends Controller
             'currency' => $wallet->currency,
             'status' => $wallet->status?->value ?? 'active',
             'statusLabel' => $wallet->status?->label() ?? 'Active',
-            'hasPin' => $wallet->pin_hash !== null,
         ];
     }
 

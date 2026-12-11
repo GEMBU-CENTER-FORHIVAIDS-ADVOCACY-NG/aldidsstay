@@ -1,9 +1,11 @@
 import { Form, Head } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import PaginationControls from '@/components/pagination-controls';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
+import type { Paginator } from '@/types/wallets';
 import {
     destroy,
     index as tablesIndex,
@@ -19,7 +21,11 @@ type Table = {
     isActive: boolean;
 };
 
-export default function RestaurantTablesIndex({ tables }: { tables: Table[] }) {
+export default function RestaurantTablesIndex({
+    tables: result,
+}: {
+    tables: Paginator<Table>;
+}) {
     const slug = useCurrentTeamSlug();
     return (
         <>
@@ -92,7 +98,7 @@ export default function RestaurantTablesIndex({ tables }: { tables: Table[] }) {
                             </tr>
                         </thead>
                         <tbody>
-                            {tables.length === 0 ? (
+                            {result.data.length === 0 ? (
                                 <tr>
                                     <td
                                         className="px-4 py-8 text-center text-muted-foreground"
@@ -102,7 +108,7 @@ export default function RestaurantTablesIndex({ tables }: { tables: Table[] }) {
                                     </td>
                                 </tr>
                             ) : (
-                                tables.map((table) => (
+                                result.data.map((table) => (
                                     <tr
                                         key={table.id}
                                         className="border-t align-top"
@@ -190,6 +196,13 @@ export default function RestaurantTablesIndex({ tables }: { tables: Table[] }) {
                         </tbody>
                     </table>
                 </div>
+                <PaginationControls
+                    links={result.links}
+                    from={result.from}
+                    to={result.to}
+                    total={result.total}
+                    label="tables"
+                />
             </div>
         </>
     );

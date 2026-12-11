@@ -31,8 +31,8 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'name', 'slug', 'is_personal', 'description', 'logo_path', 'cover_path',
     'address', 'city', 'state', 'country', 'phone', 'email', 'website',
-    'timezone', 'currency', 'star_rating', 'status', 'tax_percent',
-    'service_charge_percent', 'check_in_time', 'check_out_time', 'policies',
+    'timezone', 'currency', 'star_rating', 'status', 'tax_percent', 'show_tax',
+    'service_charge_percent', 'show_service_charge', 'check_in_time', 'check_out_time', 'policies',
     'seo_title', 'seo_description', 'primary_color', 'is_public',
 ])]
 class Team extends Model
@@ -257,7 +257,9 @@ class Team extends Model
             'is_public' => 'boolean',
             'status' => HotelStatus::class,
             'tax_percent' => 'decimal:2',
+            'show_tax' => 'boolean',
             'service_charge_percent' => 'decimal:2',
+            'show_service_charge' => 'boolean',
         ];
     }
 

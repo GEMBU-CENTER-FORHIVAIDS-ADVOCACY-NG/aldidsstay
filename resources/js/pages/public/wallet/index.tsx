@@ -1,7 +1,6 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { Download, Plus } from 'lucide-react';
 import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,10 +20,31 @@ type Props = {
     wallet: WalletSummary;
     transactions: Paginator<WalletTransactionData>;
     topups: WalletTopupData[];
-    filters: { type: string; category: string };
+    filters: { type: string; category: string; from: string; to: string };
     types: Option[];
     categories: Option[];
     rules: WalletRules;
+    providers: Array<{ value: string; label: string }>;
+    loyalty: {
+        points: number;
+        lifetimePoints: number;
+        redeemValue: number;
+        minRedeemPoints: number;
+        transactions: Array<{
+            type: string | null;
+            points: number;
+            balanceAfter: number;
+            description: string | null;
+            createdAt: string | null;
+        }>;
+    } | null;
+    withdrawals: Array<{
+        id: number;
+        amount: number;
+        statusLabel: string | null;
+        bankName: string | null;
+        createdAt: string | null;
+    }>;
 };
 
 function money(amount: number, currency: string): string {
@@ -44,6 +64,9 @@ export default function WalletIndex({
     types,
     categories,
     rules,
+    providers,
+    loyalty,
+    withdrawals,
 }: Props) {
     const page = usePage();
     const hotel = page.props.hotel!;
@@ -76,7 +99,7 @@ export default function WalletIndex({
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-3">
-                    <div className="rounded-xl border bg-card p-5 sm:col-span-2">
+                    <div className="rounded-xl border bg-card p-5 sm:col-span-3">
                         <p className="text-sm text-muted-foreground">
                             Available balance
                         </p>
@@ -99,44 +122,247 @@ export default function WalletIndex({
                             </span>
                         </div>
                     </div>
-                    <div className="rounded-xl border bg-card p-5">
-                        <p className="font-medium">Wallet PIN</p>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            {wallet.hasPin
-                                ? 'A PIN is set on this wallet.'
-                                : 'No PIN has been set yet.'}
-                        </p>
-                        <Form
-                            {...walletRoutes.pin.form(hotelSlug)}
-                            className="mt-3 space-y-2"
-                        >
-                            {({ errors: pinErrors, processing }) => (
-                                <>
-                                    <div className="flex gap-2">
-                                        <Input
-                                            name="pin"
-                                            type="password"
-                                            inputMode="numeric"
-                                            placeholder="4–6 digits"
-                                            minLength={4}
-                                            maxLength={6}
-                                            required
-                                        />
+                </div>
+
+                {loyalty ? (
+                    <section className="rounded-xl border bg-card p-5">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h2 className="font-semibold">
+                                    Loyalty points
+                                </h2>
+                                <p className="text-sm text-muted-foreground">
+                                    You have {loyalty.points} points (
+                                    {loyalty.lifetimePoints} earned all time). 1
+                                    point ={' '}
+                                    {money(
+                                        loyalty.redeemValue,
+                                        wallet.currency,
+                                    )}{' '}
+                                    in your wallet.
+                                </p>
+                            </div>
+                            <Form
+                                method="post"
+                                action={`/h/${hotelSlug}/wallet/loyalty/redeem`}
+                                className="flex items-end gap-2"
+                            >
+                                {({ processing, errors }) => (
+                                    <>
+                                        <div>
+                                            <label
+                                                htmlFor="loyalty-points"
+                                                className="text-xs text-muted-foreground"
+                                            >
+                                                Points to redeem (min{' '}
+                                                {loyalty.minRedeemPoints})
+                                            </label>
+                                            <Input
+                                                id="loyalty-points"
+                                                name="points"
+                                                type="number"
+                                                min={loyalty.minRedeemPoints}
+                                                max={loyalty.points}
+                                                required
+                                                className="mt-1 w-36"
+                                            />
+                                            {errors.loyalty && (
+                                                <p className="mt-1 text-xs text-destructive">
+                                                    {errors.loyalty}
+                                                </p>
+                                            )}
+                                            {errors.points && (
+                                                <p className="mt-1 text-xs text-destructive">
+                                                    {errors.points}
+                                                </p>
+                                            )}
+                                        </div>
                                         <Button
                                             type="submit"
-                                            size="sm"
                                             variant="outline"
-                                            disabled={processing}
+                                            disabled={
+                                                processing ||
+                                                loyalty.points <
+                                                    loyalty.minRedeemPoints
+                                            }
                                         >
-                                            Save
+                                            Redeem to wallet
                                         </Button>
-                                    </div>
-                                    <InputError message={pinErrors.pin} />
-                                </>
-                            )}
-                        </Form>
-                    </div>
-                </div>
+                                    </>
+                                )}
+                            </Form>
+                        </div>
+                        {loyalty.transactions.length > 0 ? (
+                            <ul className="mt-3 divide-y text-sm">
+                                {loyalty.transactions.map((entry, index) => (
+                                    <li
+                                        key={index}
+                                        className="flex justify-between py-1.5"
+                                    >
+                                        <span>
+                                            {entry.description ?? entry.type}
+                                        </span>
+                                        <span className="text-muted-foreground">
+                                            {entry.type === 'earn'
+                                                ? '+'
+                                                : entry.type === 'redeem'
+                                                  ? '−'
+                                                  : ''}
+                                            {entry.points} pts ·{' '}
+                                            {entry.createdAt ?? ''}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : null}
+                    </section>
+                ) : null}
+
+                {rules.transfersEnabled || rules.withdrawalsEnabled ? (
+                    <section className="grid gap-4 md:grid-cols-2">
+                        {rules.transfersEnabled ? (
+                            <div className="rounded-xl border bg-card p-5">
+                                <h2 className="font-semibold">
+                                    Send to another guest
+                                </h2>
+                                <Form
+                                    method="post"
+                                    action={`/h/${hotelSlug}/wallet/transfer`}
+                                    className="mt-3 space-y-2"
+                                >
+                                    {({ processing, errors }) => (
+                                        <>
+                                            <Input
+                                                name="email"
+                                                type="email"
+                                                required
+                                                placeholder="Recipient email"
+                                                aria-label="Recipient email"
+                                            />
+                                            <Input
+                                                name="amount"
+                                                type="number"
+                                                min="0.01"
+                                                step="0.01"
+                                                required
+                                                placeholder="Amount"
+                                                aria-label="Transfer amount"
+                                            />
+                                            {errors.transfer && (
+                                                <p className="text-xs text-destructive">
+                                                    {errors.transfer}
+                                                </p>
+                                            )}
+                                            {errors.email && (
+                                                <p className="text-xs text-destructive">
+                                                    {errors.email}
+                                                </p>
+                                            )}
+                                            {errors.amount && (
+                                                <p className="text-xs text-destructive">
+                                                    {errors.amount}
+                                                </p>
+                                            )}
+                                            <Button
+                                                type="submit"
+                                                variant="outline"
+                                                disabled={processing}
+                                            >
+                                                Send transfer
+                                            </Button>
+                                        </>
+                                    )}
+                                </Form>
+                            </div>
+                        ) : null}
+                        {rules.withdrawalsEnabled ? (
+                            <div className="rounded-xl border bg-card p-5">
+                                <h2 className="font-semibold">
+                                    Withdraw to bank
+                                </h2>
+                                <Form
+                                    method="post"
+                                    action={`/h/${hotelSlug}/wallet/withdrawals`}
+                                    className="mt-3 space-y-2"
+                                >
+                                    {({ processing, errors }) => (
+                                        <>
+                                            <Input
+                                                name="amount"
+                                                type="number"
+                                                min="0.01"
+                                                step="0.01"
+                                                required
+                                                placeholder="Amount"
+                                                aria-label="Withdrawal amount"
+                                            />
+                                            <Input
+                                                name="bank_name"
+                                                required
+                                                placeholder="Bank name"
+                                                aria-label="Bank name"
+                                            />
+                                            <div className="grid gap-2 sm:grid-cols-2">
+                                                <Input
+                                                    name="account_number"
+                                                    required
+                                                    placeholder="Account number"
+                                                    aria-label="Account number"
+                                                />
+                                                <Input
+                                                    name="account_name"
+                                                    required
+                                                    placeholder="Account name"
+                                                    aria-label="Account name"
+                                                />
+                                            </div>
+                                            {errors.withdrawal && (
+                                                <p className="text-xs text-destructive">
+                                                    {errors.withdrawal}
+                                                </p>
+                                            )}
+                                            {errors.amount && (
+                                                <p className="text-xs text-destructive">
+                                                    {errors.amount}
+                                                </p>
+                                            )}
+                                            <Button
+                                                type="submit"
+                                                variant="outline"
+                                                disabled={processing}
+                                            >
+                                                Request withdrawal
+                                            </Button>
+                                        </>
+                                    )}
+                                </Form>
+                                {withdrawals.length > 0 ? (
+                                    <ul className="mt-3 divide-y text-sm">
+                                        {withdrawals.map((withdrawal) => (
+                                            <li
+                                                key={withdrawal.id}
+                                                className="flex justify-between py-1.5"
+                                            >
+                                                <span>
+                                                    {money(
+                                                        withdrawal.amount,
+                                                        wallet.currency,
+                                                    )}{' '}
+                                                    ·{' '}
+                                                    {withdrawal.bankName ?? ''}
+                                                </span>
+                                                <span className="text-muted-foreground">
+                                                    {withdrawal.statusLabel} ·{' '}
+                                                    {withdrawal.createdAt ?? ''}
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : null}
+                            </div>
+                        ) : null}
+                    </section>
+                ) : null}
 
                 {topups.length > 0 ? (
                     <section className="space-y-3">
@@ -180,6 +406,50 @@ export default function WalletIndex({
                                             bonus
                                         </p>
                                     ) : null}
+                                    {['pending', 'failed'].includes(
+                                        topup.status,
+                                    ) && providers.length > 0 ? (
+                                        <Form
+                                            method="post"
+                                            action={`/h/${hotelSlug}/wallet/topups/${topup.id}/retry`}
+                                            className="mt-2 flex items-center gap-1"
+                                        >
+                                            {({ processing }) => (
+                                                <>
+                                                    <select
+                                                        name="provider"
+                                                        className="rounded-md border bg-background px-2 py-1 text-xs"
+                                                        aria-label="Payment provider for retry"
+                                                    >
+                                                        {providers.map(
+                                                            (provider) => (
+                                                                <option
+                                                                    key={
+                                                                        provider.value
+                                                                    }
+                                                                    value={
+                                                                        provider.value
+                                                                    }
+                                                                >
+                                                                    {
+                                                                        provider.label
+                                                                    }
+                                                                </option>
+                                                            ),
+                                                        )}
+                                                    </select>
+                                                    <Button
+                                                        type="submit"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={processing}
+                                                    >
+                                                        Retry payment
+                                                    </Button>
+                                                </>
+                                            )}
+                                        </Form>
+                                    ) : null}
                                 </div>
                             ))}
                         </div>
@@ -217,6 +487,20 @@ export default function WalletIndex({
                                     </option>
                                 ))}
                             </select>
+                            <Input
+                                type="date"
+                                name="from"
+                                defaultValue={filters.from}
+                                className="w-40"
+                                aria-label="From date"
+                            />
+                            <Input
+                                type="date"
+                                name="to"
+                                defaultValue={filters.to}
+                                className="w-40"
+                                aria-label="To date"
+                            />
                             <Button type="submit" size="sm" variant="outline">
                                 Filter
                             </Button>
@@ -259,9 +543,12 @@ export default function WalletIndex({
                                             className="border-t align-top"
                                         >
                                             <td className="px-4 py-3">
-                                                <p className="font-mono text-xs">
+                                                <Link
+                                                    href={`/h/${hotelSlug}/wallet/transactions/${transaction.id}`}
+                                                    className="font-mono text-xs underline-offset-2 hover:underline"
+                                                >
                                                     {transaction.reference}
-                                                </p>
+                                                </Link>
                                                 <p className="text-xs text-muted-foreground">
                                                     {transaction.createdAt}
                                                 </p>

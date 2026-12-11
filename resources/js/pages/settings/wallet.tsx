@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import SettingsLayout from '@/layouts/settings/layout';
 import { update as updateWallet } from '@/routes/settings/wallet';
 import type { WalletRules } from '@/types/wallets';
 
@@ -48,7 +47,7 @@ export default function WalletSettings({
     };
 
     return (
-        <SettingsLayout>
+        <>
             <Head title="Wallet settings" />
 
             <Heading
@@ -94,31 +93,6 @@ export default function WalletSettings({
                                 <label className="flex items-start gap-3 text-sm">
                                     <input
                                         type="hidden"
-                                        name="requires_pin"
-                                        value="0"
-                                    />
-                                    <input
-                                        type="checkbox"
-                                        name="requires_pin"
-                                        value="1"
-                                        defaultChecked={rules.requiresPin}
-                                        className="mt-1"
-                                    />
-                                    <span>
-                                        <span className="font-medium">
-                                            Require wallet PIN for spending
-                                        </span>
-                                        <span className="block text-muted-foreground">
-                                            Guests must set a PIN before paying
-                                            with their wallet.
-                                        </span>
-                                    </span>
-                                </label>
-                                <InputError message={errors.requires_pin} />
-
-                                <label className="flex items-start gap-3 text-sm">
-                                    <input
-                                        type="hidden"
                                         name="refund_to_wallet_default"
                                         value="0"
                                     />
@@ -143,6 +117,62 @@ export default function WalletSettings({
                                 </label>
                                 <InputError
                                     message={errors.refund_to_wallet_default}
+                                />
+
+                                <label className="flex items-start gap-3 text-sm">
+                                    <input
+                                        type="hidden"
+                                        name="transfers_enabled"
+                                        value="0"
+                                    />
+                                    <input
+                                        type="checkbox"
+                                        name="transfers_enabled"
+                                        value="1"
+                                        defaultChecked={rules.transfersEnabled}
+                                        className="mt-1"
+                                    />
+                                    <span>
+                                        <span className="font-medium">
+                                            Allow wallet-to-wallet transfers
+                                        </span>
+                                        <span className="block text-muted-foreground">
+                                            Guests can send wallet funds to
+                                            another guest account at this hotel.
+                                        </span>
+                                    </span>
+                                </label>
+                                <InputError
+                                    message={errors.transfers_enabled}
+                                />
+
+                                <label className="flex items-start gap-3 text-sm">
+                                    <input
+                                        type="hidden"
+                                        name="withdrawals_enabled"
+                                        value="0"
+                                    />
+                                    <input
+                                        type="checkbox"
+                                        name="withdrawals_enabled"
+                                        value="1"
+                                        defaultChecked={
+                                            rules.withdrawalsEnabled
+                                        }
+                                        className="mt-1"
+                                    />
+                                    <span>
+                                        <span className="font-medium">
+                                            Allow withdrawals to bank
+                                        </span>
+                                        <span className="block text-muted-foreground">
+                                            Guests can request a payout; staff
+                                            approve it before money moves.
+                                        </span>
+                                    </span>
+                                </label>
+                                <InputError
+                                    message={errors.withdrawals_enabled}
                                 />
                             </div>
 
@@ -192,35 +222,55 @@ export default function WalletSettings({
                                     <InputError message={errors.max_balance} />
                                 </div>
                                 <div className="grid gap-2">
-                                    <Label htmlFor="per_transaction_limit">
-                                        Per-transaction spend limit ({currency})
+                                    <Label htmlFor="low_balance_threshold">
+                                        Low-balance alert threshold ({currency})
                                     </Label>
                                     <Input
-                                        id="per_transaction_limit"
-                                        name="per_transaction_limit"
+                                        id="low_balance_threshold"
+                                        name="low_balance_threshold"
                                         type="number"
                                         min="0"
                                         step="0.01"
-                                        defaultValue={rules.perTransactionLimit}
+                                        placeholder="Off"
+                                        defaultValue={
+                                            rules.lowBalanceThreshold ?? ''
+                                        }
                                     />
+                                    <p className="text-xs text-muted-foreground">
+                                        Guests are emailed when a payment brings
+                                        their balance to or below this amount.
+                                        Leave empty to disable.
+                                    </p>
                                     <InputError
-                                        message={errors.per_transaction_limit}
+                                        message={errors.low_balance_threshold}
                                     />
                                 </div>
-                                <div className="grid gap-2 md:col-span-2">
-                                    <Label htmlFor="daily_spend_limit">
-                                        Daily spend limit ({currency})
+                                <div className="grid gap-2">
+                                    <Label htmlFor="adjustment_approval_threshold">
+                                        Adjustment approval threshold (
+                                        {currency})
                                     </Label>
                                     <Input
-                                        id="daily_spend_limit"
-                                        name="daily_spend_limit"
+                                        id="adjustment_approval_threshold"
+                                        name="adjustment_approval_threshold"
                                         type="number"
                                         min="0"
                                         step="0.01"
-                                        defaultValue={rules.dailySpendLimit}
+                                        placeholder="Off — apply immediately"
+                                        defaultValue={
+                                            rules.adjustmentApprovalThreshold ??
+                                            ''
+                                        }
                                     />
+                                    <p className="text-xs text-muted-foreground">
+                                        Manual adjustments at or above this
+                                        amount need approval from a second staff
+                                        member.
+                                    </p>
                                     <InputError
-                                        message={errors.daily_spend_limit}
+                                        message={
+                                            errors.adjustment_approval_threshold
+                                        }
                                     />
                                 </div>
                             </div>
@@ -390,6 +440,6 @@ export default function WalletSettings({
                     )}
                 </Form>
             )}
-        </SettingsLayout>
+        </>
     );
 }

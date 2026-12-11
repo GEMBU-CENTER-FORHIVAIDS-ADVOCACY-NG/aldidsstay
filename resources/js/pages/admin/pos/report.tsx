@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
 import Heading from '@/components/heading';
+import ReportPrintButton from '@/components/report-print-button';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -36,9 +37,9 @@ type Report = {
     movements: Row[];
 };
 
-type Props = { report: Report; downloadUrl: string };
+type Props = { report: Report; downloadUrl: string; printUrl: string };
 
-export default function PosReport({ report, downloadUrl }: Props) {
+export default function PosReport({ report, downloadUrl, printUrl }: Props) {
     const currency = usePage().props.hotel?.currency ?? 'NGN';
     const money = (amount: number | null | undefined): string =>
         new Intl.NumberFormat('en-US', {
@@ -46,11 +47,16 @@ export default function PosReport({ report, downloadUrl }: Props) {
             currency,
             maximumFractionDigits: 2,
         }).format(amount ?? 0);
+    const netCashMovements = report.movements.reduce(
+        (total, row) =>
+            total + (row.type === 'in' ? 1 : -1) * (row.amount ?? 0),
+        0,
+    );
 
     return (
         <>
             <Head title={`POS ${report.type} report`} />
-            <div className="space-y-6">
+            <div className="report-print-page space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <Heading
                         title={`POS ${report.type} report`}
@@ -60,17 +66,26 @@ export default function PosReport({ report, downloadUrl }: Props) {
                         <Badge variant="secondary">
                             Opened {report.openedAt ?? '—'}
                         </Badge>
-                        <Button asChild variant="outline">
-                            <a href={downloadUrl}>
-                                <Download className="size-4" /> Export CSV
-                            </a>
-                        </Button>
+                        <div className="flex gap-2 print:hidden">
+                            <ReportPrintButton url={printUrl} />
+                            <Button asChild variant="outline">
+                                <a href={downloadUrl}>
+                                    <Download className="size-4" /> Export CSV
+                                </a>
+                            </Button>
+                        </div>
                     </div>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                    <Card label="Orders" value={String(report.orders)} />
-                    <Card label="Sales" value={money(report.sales)} />
+                    <Card
+                        label="Grand total orders"
+                        value={String(report.orders)}
+                    />
+                    <Card
+                        label="Grand total sales"
+                        value={money(report.sales)}
+                    />
                     <Card
                         label="Opening float"
                         value={money(report.openingFloat)}
@@ -101,6 +116,16 @@ export default function PosReport({ report, downloadUrl }: Props) {
                                 value={money(row.total)}
                             />
                         ))}
+                        <RowLine
+                            label="Grand total"
+                            value={money(
+                                report.byMethod.reduce(
+                                    (sum, row) => sum + (row.total ?? 0),
+                                    0,
+                                ),
+                            )}
+                            total
+                        />
                     </TableCard>
                     <TableCard title="Sales by category">
                         {report.byCategory.map((row, index) => (
@@ -110,6 +135,16 @@ export default function PosReport({ report, downloadUrl }: Props) {
                                 value={money(row.total)}
                             />
                         ))}
+                        <RowLine
+                            label={`Grand total (${report.byCategory.reduce((sum, row) => sum + (row.quantity ?? 0), 0)})`}
+                            value={money(
+                                report.byCategory.reduce(
+                                    (sum, row) => sum + (row.total ?? 0),
+                                    0,
+                                ),
+                            )}
+                            total
+                        />
                     </TableCard>
                     <TableCard title="Sales by waiter">
                         {report.byWaiter.map((row, index) => (
@@ -119,6 +154,16 @@ export default function PosReport({ report, downloadUrl }: Props) {
                                 value={money(row.total)}
                             />
                         ))}
+                        <RowLine
+                            label={`Grand total (${report.byWaiter.reduce((sum, row) => sum + (row.orders ?? 0), 0)} orders)`}
+                            value={money(
+                                report.byWaiter.reduce(
+                                    (sum, row) => sum + (row.total ?? 0),
+                                    0,
+                                ),
+                            )}
+                            total
+                        />
                     </TableCard>
                     <TableCard title="Top menu items">
                         {report.byItem.map((row, index) => (
@@ -128,6 +173,16 @@ export default function PosReport({ report, downloadUrl }: Props) {
                                 value={money(row.total)}
                             />
                         ))}
+                        <RowLine
+                            label={`Grand total (${report.byItem.reduce((sum, row) => sum + (row.quantity ?? 0), 0)})`}
+                            value={money(
+                                report.byItem.reduce(
+                                    (sum, row) => sum + (row.total ?? 0),
+                                    0,
+                                ),
+                            )}
+                            total
+                        />
                     </TableCard>
                     <TableCard title="Cash movements">
                         {report.movements.map((row) => (
@@ -141,6 +196,11 @@ export default function PosReport({ report, downloadUrl }: Props) {
                                 value={money(row.amount)}
                             />
                         ))}
+                        <RowLine
+                            label="Net cash movement"
+                            value={money(netCashMovements)}
+                            total
+                        />
                     </TableCard>
                 </div>
             </div>
@@ -172,10 +232,22 @@ function TableCard({
     );
 }
 
-function RowLine({ label, value }: { label: string; value: string }) {
+function RowLine({
+    label,
+    value,
+    total = false,
+}: {
+    label: string;
+    value: string;
+    total?: boolean;
+}) {
     return (
-        <div className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground capitalize">{label}</span>
+        <div
+            className={`flex items-center justify-between gap-3 ${total ? 'border-t pt-2 font-semibold' : ''}`}
+        >
+            <span className={total ? '' : 'text-muted-foreground capitalize'}>
+                {label}
+            </span>
             <span className="font-medium">{value}</span>
         </div>
     );

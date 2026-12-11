@@ -29,6 +29,11 @@ class Guest extends Model
         return $this->hasMany(Booking::class);
     }
 
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
     public function wallet(): HasOne
     {
         return $this->hasOne(Wallet::class);

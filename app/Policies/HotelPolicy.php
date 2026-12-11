@@ -45,6 +45,52 @@ abstract class HotelPolicy
     }
 
     /**
+     * Whether the user holds any of the given permissions in the current
+     * hotel (used for list/index visibility — staff only see the sections
+     * their role actually belongs to).
+     *
+     * @param  array<int, TeamPermission>  $permissions
+     */
+    protected function canAnyInCurrentHotel(User $user, array $permissions): bool
+    {
+        $hotel = currentHotel();
+
+        if ($user->isSuperAdmin()) {
+            return $hotel !== null;
+        }
+
+        return $hotel !== null
+            && $user->belongsToTeam($hotel)
+            && collect($permissions)->contains(
+                fn (TeamPermission $permission) => $user->hasTeamPermission($hotel, $permission),
+            );
+    }
+
+    /**
+     * Record-level version of canAnyInCurrentHotel: the record must belong
+     * to the user's hotel and the user must hold one of the permissions
+     * there (per-hotel overrides included).
+     *
+     * @param  array<int, TeamPermission>  $permissions
+     */
+    protected function canAny(User $user, Model $model, array $permissions): bool
+    {
+        if (! $this->inHotel($user, $model)) {
+            return false;
+        }
+
+        if ($user->isSuperAdmin()) {
+            return true;
+        }
+
+        $hotel = $model->hotel;
+
+        return $hotel !== null && collect($permissions)->contains(
+            fn (TeamPermission $permission) => $user->hasTeamPermission($hotel, $permission),
+        );
+    }
+
+    /**
      * Authorize creation against the hotel in the current context.
      */
     protected function canCreateInCurrentHotel(User $user, TeamPermission $permission, $hotel = null): bool

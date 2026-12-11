@@ -2,12 +2,18 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\TeamPermission;
+use App\Enums\WalletAdjustmentStatus;
 use App\Enums\WalletTopupStatus;
 use App\Enums\WalletTransactionCategory;
+use App\Enums\WalletWithdrawalStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Wallet;
+use App\Models\WalletAdjustment;
 use App\Models\WalletTopup;
+use App\Models\WalletTransaction;
+use App\Services\Orders\PosShiftService;
 use App\Services\Wallets\WalletService;
 use App\Services\Wallets\WalletSettings;
 use App\Support\Money;
@@ -17,6 +23,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class WalletController extends Controller
 {
@@ -32,7 +39,7 @@ class WalletController extends Controller
         $search = $request->string('q')->toString();
 
         $wallets = Wallet::query()
-            ->with(['user', 'guest'])
+            ->with(['user', 'guest', 'customer'])
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->whereHas('user', fn ($user) => $user
@@ -40,6 +47,10 @@ class WalletController extends Controller
                         ->orWhere('email', 'like', '%'.$search.'%'))
                         ->orWhereHas('guest', fn ($guest) => $guest
                             ->where('full_name', 'like', '%'.$search.'%')
+                            ->orWhere('phone', 'like', '%'.$search.'%')
+                            ->orWhere('email', 'like', '%'.$search.'%'))
+                        ->orWhereHas('customer', fn ($customer) => $customer
+                            ->where('name', 'like', '%'.$search.'%')
                             ->orWhere('phone', 'like', '%'.$search.'%')
                             ->orWhere('email', 'like', '%'.$search.'%'));
                 });
@@ -58,16 +69,57 @@ class WalletController extends Controller
         ]);
     }
 
+    public function export(Request $request, string $currentTeam): StreamedResponse
+    {
+        Gate::authorize('viewAny', Wallet::class);
+
+        $filename = 'wallet-transactions-'.now()->toDateString().'.csv';
+
+        return response()->streamDownload(function () use ($request): void {
+            $handle = fopen('php://output', 'w+');
+            fputcsv($handle, ['Reference', 'Wallet', 'Holder', 'Type', 'Category', 'Amount', 'Balance before', 'Balance after', 'Description', 'Created by', 'Created at']);
+
+            WalletTransaction::query()
+                ->with(['wallet.user', 'wallet.guest', 'wallet.customer', 'creator'])
+                ->when($request->string('type')->toString(), fn ($query, string $type) => $query->where('type', $type))
+                ->when($request->string('category')->toString(), fn ($query, string $category) => $query->where('category', $category))
+                ->when($request->string('from')->toString(), fn ($query, string $from) => $query->whereDate('created_at', '>=', $from))
+                ->when($request->string('to')->toString(), fn ($query, string $to) => $query->whereDate('created_at', '<=', $to))
+                ->latest()
+                ->chunk(200, function ($transactions) use ($handle): void {
+                    foreach ($transactions as $transaction) {
+                        $wallet = $transaction->wallet;
+                        fputcsv($handle, [
+                            $transaction->reference,
+                            $wallet?->id,
+                            $wallet?->user?->name ?? $wallet?->guest?->full_name ?? $wallet?->customer?->name,
+                            $transaction->type?->value,
+                            $transaction->category?->value,
+                            (string) $transaction->amount,
+                            (string) $transaction->balance_before,
+                            (string) $transaction->balance_after,
+                            $transaction->description,
+                            $transaction->creator?->name,
+                            $transaction->created_at?->toDateTimeString(),
+                        ]);
+                    }
+                });
+
+            fclose($handle);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
     public function show(string $currentTeam, Wallet $wallet): Response
     {
         Gate::authorize('view', $wallet);
+        $wallet->load(['user', 'guest', 'customer']);
 
         return Inertia::render('admin/wallets/show', [
             'wallet' => $this->walletData($wallet),
             'holder' => [
-                'name' => $wallet->user?->name ?? $wallet->guest?->full_name ?? 'Guest',
-                'email' => $wallet->user?->email ?? $wallet->guest?->email,
-                'phone' => $wallet->user?->phone ?? $wallet->guest?->phone,
+                'name' => $wallet->user?->name ?? $wallet->guest?->full_name ?? $wallet->customer?->name ?? 'Guest',
+                'email' => $wallet->user?->email ?? $wallet->guest?->email ?? $wallet->customer?->email,
+                'phone' => $wallet->user?->phone ?? $wallet->guest?->phone ?? $wallet->customer?->phone,
             ],
             'transactions' => $wallet->transactions()
                 ->with('creator')
@@ -107,6 +159,25 @@ class WalletController extends Controller
                     'requestedBy' => $adjustment->requester?->name,
                     'approvedBy' => $adjustment->approver?->name,
                     'status' => $adjustment->status?->value,
+                    'canApprove' => $adjustment->status?->value === 'pending'
+                        && (int) $adjustment->requested_by !== (int) auth()->id()
+                        && auth()->user()?->hasHotelPermission(TeamPermission::ManageWallet, $wallet->hotel) === true,
+                ]),
+            'withdrawals' => $wallet->withdrawals()
+                ->with('reviewer')
+                ->latest()
+                ->limit(50)
+                ->get()
+                ->map(fn ($withdrawal) => [
+                    'id' => $withdrawal->id,
+                    'amount' => (float) $withdrawal->amount,
+                    'status' => $withdrawal->status?->value,
+                    'statusLabel' => $withdrawal->status?->label(),
+                    'bankName' => $withdrawal->bank_name,
+                    'accountNumber' => $withdrawal->account_number,
+                    'accountName' => $withdrawal->account_name,
+                    'reviewedBy' => $withdrawal->reviewer?->name,
+                    'createdAt' => $withdrawal->created_at?->toDayDateTimeString(),
                 ]),
             'rules' => $this->settings->presentation($wallet->hotel),
         ]);
@@ -142,6 +213,8 @@ class WalletController extends Controller
             'status' => WalletTopupStatus::Successful,
         ]);
 
+        $shift = app(PosShiftService::class)->current();
+
         $this->wallets->credit(
             wallet: $wallet,
             amount: $minor,
@@ -150,7 +223,7 @@ class WalletController extends Controller
             source: $topup,
             description: 'Front desk top-up via '.$validated['method'],
             createdBy: $request->user(),
-            meta: ['method' => $validated['method'], 'reason' => $validated['reason'] ?? null],
+            meta: ['method' => $validated['method'], 'reason' => $validated['reason'] ?? null, 'shift_id' => $shift?->id],
         );
 
         if ($bonus > 0) {
@@ -175,6 +248,7 @@ class WalletController extends Controller
                 'topup_id' => $topup->id,
                 'method' => $validated['method'],
                 'amount' => Money::format($minor),
+                'shift_id' => $shift?->id,
             ],
             'ip' => $request->ip(),
         ]);
@@ -194,6 +268,27 @@ class WalletController extends Controller
             'reason' => ['required', 'string', 'max:500'],
         ]);
 
+        $hotel = $wallet->hotel;
+        $threshold = $hotel !== null ? $this->settings->adjustmentApprovalThreshold($hotel) : null;
+        $minor = Money::minor((string) $validated['amount']);
+
+        if ($threshold !== null && $minor >= $threshold) {
+            WalletAdjustment::create([
+                'team_id' => $wallet->team_id,
+                'wallet_id' => $wallet->id,
+                'type' => $validated['direction'],
+                'amount' => Money::format($minor),
+                'reason' => $validated['reason'],
+                'requested_by' => $request->user()->id,
+                'approved_by' => null,
+                'status' => WalletAdjustmentStatus::Pending,
+            ]);
+
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('Large adjustment submitted — a second staff member must approve it.')]);
+
+            return back();
+        }
+
         try {
             $this->wallets->markAdjustmentApproved(
                 wallet: $wallet,
@@ -210,6 +305,130 @@ class WalletController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Wallet adjustment applied.')]);
 
         return back();
+    }
+
+    public function approveAdjustment(Request $request, string $currentTeam, Wallet $wallet, string $adjustment): RedirectResponse
+    {
+        Gate::authorize('update', $wallet);
+        $model = $wallet->adjustments()->whereKey($adjustment)->firstOrFail();
+
+        try {
+            $this->wallets->approvePendingAdjustment($model, $request->user());
+        } catch (\Throwable $exception) {
+            return back()->withErrors(['adjustment' => $exception->getMessage()]);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Adjustment approved and applied.')]);
+
+        return back();
+    }
+
+    public function rejectAdjustment(Request $request, string $currentTeam, Wallet $wallet, string $adjustment): RedirectResponse
+    {
+        Gate::authorize('update', $wallet);
+        $model = $wallet->adjustments()->whereKey($adjustment)->firstOrFail();
+
+        $this->wallets->rejectPendingAdjustment($model, $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Adjustment rejected.')]);
+
+        return back();
+    }
+
+    public function approveWithdrawal(Request $request, string $currentTeam, Wallet $wallet, string $withdrawal): RedirectResponse
+    {
+        Gate::authorize('update', $wallet);
+        $model = $wallet->withdrawals()->whereKey($withdrawal)->firstOrFail();
+
+        abort_unless($model->status === WalletWithdrawalStatus::Pending, 422, 'This withdrawal is no longer pending.');
+
+        try {
+            $this->wallets->debit(
+                wallet: $wallet,
+                amount: Money::minor((string) $model->amount),
+                category: WalletTransactionCategory::Payment,
+                reference: 'WITHDRAW-'.$model->id.'-DEBIT',
+                description: 'Wallet withdrawal to '.($model->bank_name ?? 'bank').' '.($model->account_number ?? ''),
+                createdBy: $request->user(),
+                meta: ['withdrawal_id' => $model->id],
+            );
+        } catch (\Throwable $exception) {
+            return back()->withErrors(['withdrawal' => $exception->getMessage()]);
+        }
+
+        $model->forceFill([
+            'status' => WalletWithdrawalStatus::Approved,
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+        ])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Withdrawal approved and debited from the wallet.')]);
+
+        return back();
+    }
+
+    public function rejectWithdrawal(Request $request, string $currentTeam, Wallet $wallet, string $withdrawal): RedirectResponse
+    {
+        Gate::authorize('update', $wallet);
+        $model = $wallet->withdrawals()->whereKey($withdrawal)->firstOrFail();
+
+        abort_unless($model->status === WalletWithdrawalStatus::Pending, 422, 'This withdrawal is no longer pending.');
+
+        $model->forceFill([
+            'status' => WalletWithdrawalStatus::Rejected,
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+        ])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Withdrawal rejected.')]);
+
+        return back();
+    }
+
+    public function markWithdrawalPaid(Request $request, string $currentTeam, Wallet $wallet, string $withdrawal): RedirectResponse
+    {
+        Gate::authorize('update', $wallet);
+        $model = $wallet->withdrawals()->whereKey($withdrawal)->firstOrFail();
+
+        abort_unless($model->status === WalletWithdrawalStatus::Approved, 422, 'Only approved withdrawals can be marked paid.');
+
+        $model->forceFill([
+            'status' => WalletWithdrawalStatus::Paid,
+            'paid_at' => now(),
+        ])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Withdrawal marked as paid.')]);
+
+        return back();
+    }
+
+    public function topupReceipt(string $currentTeam, Wallet $wallet, string $topup): Response
+    {
+        Gate::authorize('view', $wallet);
+        $model = $wallet->topups()->whereKey($topup)->firstOrFail();
+        $transaction = $wallet->transactions()
+            ->where('source_type', $model->getMorphClass())
+            ->where('source_id', $model->id)
+            ->where('category', WalletTransactionCategory::Topup->value)
+            ->first();
+
+        return Inertia::render('admin/wallets/topup-receipt', [
+            'topup' => [
+                'id' => $model->id,
+                'amount' => (float) $model->amount,
+                'bonus' => (float) $model->bonus_amount,
+                'statusLabel' => $model->status?->label(),
+                'method' => $transaction?->meta['method'] ?? 'Front desk',
+                'shiftId' => $transaction?->meta['shift_id'] ?? null,
+                'createdAt' => $model->created_at?->toDayDateTimeString(),
+                'reference' => $transaction?->reference,
+            ],
+            'wallet' => $this->walletData($wallet->loadMissing(['user', 'guest', 'customer'])),
+            'hotel' => [
+                'name' => currentHotel()?->name ?? config('app.name'),
+                'currency' => $wallet->currency,
+            ],
+        ]);
     }
 
     public function freeze(Request $request, string $currentTeam, Wallet $wallet): RedirectResponse
@@ -248,9 +467,9 @@ class WalletController extends Controller
             'status' => $wallet->status?->value ?? 'active',
             'statusLabel' => $wallet->status?->label() ?? 'Active',
             'freezeReason' => $wallet->freeze_reason,
-            'holderName' => $wallet->user?->name ?? $wallet->guest?->full_name ?? 'Guest',
-            'holderEmail' => $wallet->user?->email ?? $wallet->guest?->email,
-            'holderPhone' => $wallet->user?->phone ?? $wallet->guest?->phone,
+            'holderName' => $wallet->user?->name ?? $wallet->guest?->full_name ?? $wallet->customer?->name ?? 'Guest',
+            'holderEmail' => $wallet->user?->email ?? $wallet->guest?->email ?? $wallet->customer?->email,
+            'holderPhone' => $wallet->user?->phone ?? $wallet->guest?->phone ?? $wallet->customer?->phone,
             'createdAt' => $wallet->created_at?->toDayDateTimeString(),
         ];
     }

@@ -10,12 +10,12 @@ class RoomPolicy extends HotelPolicy
 {
     public function viewAny(User $user): bool
     {
-        return true;
+        return $this->canAnyInCurrentHotel($user, [TeamPermission::ManageSettings]);
     }
 
     public function view(User $user, Room $room): bool
     {
-        return $this->inHotel($user, $room);
+        return $this->canAny($user, $room, [TeamPermission::ManageSettings]);
     }
 
     public function create(User $user): bool

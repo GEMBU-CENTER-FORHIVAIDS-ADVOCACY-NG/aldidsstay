@@ -16,11 +16,17 @@ import {
     YAxis,
 } from 'recharts';
 import Heading from '@/components/heading';
+import ReportPrintButton from '@/components/report-print-button';
 import { StatCard } from '@/components/stat-card';
 import { Button } from '@/components/ui/button';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
 import { index as pos } from '@/routes/admin/pos';
-import { index as reports } from '@/routes/admin/reports';
+import {
+    customers as reportCustomers,
+    index as reports,
+    items as reportItems,
+    roomsGuests as reportRoomsGuests,
+} from '@/routes/admin/reports';
 
 type Scope = 'hotel' | 'restaurant';
 
@@ -31,6 +37,7 @@ type Report = {
         bookings: number;
         orders: number;
         roomCharges: number;
+        walletFunding: number;
         averageOrder: number;
         openShiftId: number | null;
     };
@@ -48,8 +55,12 @@ type Report = {
     bookingsByStatus: Array<{ status: string; count: number }>;
     bookingsBySource: Array<{ source: string; count: number; revenue: number }>;
     salesByMethod: Array<{ method: string; total: number }>;
-    salesByHour: Array<{ hour: string; total: number }>;
-    topMenuItems: Array<{ name: string; qty: number; total: number }>;
+    salesByRoomCategory: Array<{
+        category: string;
+        rooms: number;
+        bookings: number;
+        total: number;
+    }>;
     restaurantSalesByCategory: Array<{ label: string; total: number }>;
     restaurantSalesByChannel: Array<{ label: string; total: number }>;
 };
@@ -89,6 +100,15 @@ export default function ReportsIndex({ scope, days, from, to, report }: Props) {
         reports.url(slug, {
             query: { scope, days, from, to, export: format },
         });
+    const printUrl = reports.url(slug, {
+        query: { scope, days, from, to, export: 'pdf', print: 1 },
+    });
+    const itemSalesUrl = reportItems.url(slug, { query: { from, to } });
+    const customerSalesUrl = reportCustomers.url(slug, { query: { from, to } });
+    const roomGuestSalesUrl = reportRoomsGuests.url(slug, {
+        query: { from, to },
+    });
+    const inventoryReportUrl = `/${slug}/reports/inventory?${new URLSearchParams({ days: String(days), from, to })}`;
 
     const scopeUrl = (next: Scope) =>
         reports.url(slug, { query: { scope: next, days, from, to } });
@@ -96,19 +116,26 @@ export default function ReportsIndex({ scope, days, from, to, report }: Props) {
     return (
         <>
             <Head title={isRestaurant ? 'Restaurant report' : 'Hotel report'} />
-            <div className="space-y-6 p-4">
+            <div className="report-print-page space-y-6 p-4 print:p-0">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        title={
-                            isRestaurant ? 'Restaurant report' : 'Hotel report'
-                        }
-                        description={
-                            isRestaurant
-                                ? 'Orders, restaurant revenue, menu performance and payment methods for this hotel.'
-                                : 'Room revenue, occupancy, bookings and payment methods for this hotel.'
-                        }
-                    />
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div>
+                        <Heading
+                            title={
+                                isRestaurant
+                                    ? 'Restaurant report'
+                                    : 'Hotel report'
+                            }
+                            description={
+                                isRestaurant
+                                    ? 'Orders, restaurant revenue, menu performance and payment methods for this hotel.'
+                                    : 'Room revenue, occupancy, bookings and payment methods for this hotel.'
+                            }
+                        />
+                        <p className="hidden text-sm text-muted-foreground print:block">
+                            Period: {from} to {to}
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 print:hidden">
                         <div className="flex items-center gap-1 rounded-md border bg-background p-1">
                             <Button
                                 asChild
@@ -182,12 +209,36 @@ export default function ReportsIndex({ scope, days, from, to, report }: Props) {
                                     PDF
                                 </a>
                             </Button>
+                            <ReportPrintButton url={printUrl} />
                         </div>
                         {isRestaurant ? (
+                            <>
+                                <Button asChild variant="outline">
+                                    <Link href={itemSalesUrl}>
+                                        Sales by items
+                                    </Link>
+                                </Button>
+                                <Button asChild variant="outline">
+                                    <Link href={inventoryReportUrl}>
+                                        Inventory stock report
+                                    </Link>
+                                </Button>
+                                <Button asChild variant="outline">
+                                    <Link href={customerSalesUrl}>
+                                        Sales by customer
+                                    </Link>
+                                </Button>
+                                <Button asChild variant="outline">
+                                    <Link href={pos.url(slug)}>POS shift</Link>
+                                </Button>
+                            </>
+                        ) : (
                             <Button asChild variant="outline">
-                                <Link href={pos.url(slug)}>POS shift</Link>
+                                <Link href={roomGuestSalesUrl}>
+                                    Sales by guest &amp; room
+                                </Link>
                             </Button>
-                        ) : null}
+                        )}
                     </div>
                 </div>
 
@@ -206,19 +257,26 @@ function HotelReport({ report, days }: { report: Report; days: number }) {
 
     return (
         <>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
                 <Metric
-                    label={`Revenue (${days}d)`}
+                    label="Grand total revenue"
                     value={money(metrics.revenue)}
                 />
                 <Metric
                     label="Occupancy now"
                     value={`${metrics.occupancyPercent}%`}
                 />
-                <Metric label="Bookings" value={String(metrics.bookings)} />
                 <Metric
-                    label="Room charges"
+                    label="Grand total bookings"
+                    value={String(metrics.bookings)}
+                />
+                <Metric
+                    label="Grand total room charges"
                     value={money(metrics.roomCharges)}
+                />
+                <Metric
+                    label="Wallet funding"
+                    value={money(metrics.walletFunding)}
                 />
             </div>
 
@@ -271,7 +329,7 @@ function HotelReport({ report, days }: { report: Report; days: number }) {
 
                 <ChartCard
                     title="Occupancy over time"
-                    subtitle="Percent of rooms occupied nightly"
+                    subtitle={`Occupied room nights: ${report.occupancySeries.reduce((sum, row) => sum + row.occupiedRooms, 0)}`}
                 >
                     <ResponsiveContainer width="100%" height="100%">
                         <LineChart
@@ -314,7 +372,10 @@ function HotelReport({ report, days }: { report: Report; days: number }) {
             </div>
 
             <div className="grid gap-4 xl:grid-cols-3">
-                <ChartCard title="Bookings by source">
+                <ChartCard
+                    title="Bookings by source"
+                    subtitle={`${report.bookingsBySource.reduce((sum, row) => sum + row.count, 0)} bookings · ${money(report.bookingsBySource.reduce((sum, row) => sum + row.revenue, 0))}`}
+                >
                     {report.bookingsBySource.length === 0 ? (
                         <EmptyChart />
                     ) : (
@@ -351,7 +412,10 @@ function HotelReport({ report, days }: { report: Report; days: number }) {
                     )}
                 </ChartCard>
 
-                <ChartCard title="Sales by payment method">
+                <ChartCard
+                    title="Sales by payment method"
+                    subtitle={`Grand total: ${money(report.salesByMethod.reduce((sum, row) => sum + row.total, 0))}`}
+                >
                     {report.salesByMethod.length === 0 ? (
                         <EmptyChart />
                     ) : (
@@ -396,9 +460,59 @@ function HotelReport({ report, days }: { report: Report; days: number }) {
                                 <span className="font-medium">{row.count}</span>
                             </div>
                         ))}
+                        <div className="flex items-center justify-between border-t pt-2 font-semibold">
+                            <span>Grand total</span>
+                            <span>
+                                {report.bookingsByStatus.reduce(
+                                    (sum, row) => sum + row.count,
+                                    0,
+                                )}
+                            </span>
+                        </div>
                     </div>
                 </div>
             </div>
+
+            <ReportTable
+                title="Sales by room category"
+                rows={report.salesByRoomCategory}
+                empty="No room category sales in this period."
+                footer={[
+                    'Grand total',
+                    report.salesByRoomCategory.reduce(
+                        (sum, row) => sum + row.rooms,
+                        0,
+                    ),
+                    report.salesByRoomCategory.reduce(
+                        (sum, row) => sum + row.bookings,
+                        0,
+                    ),
+                    money(
+                        report.salesByRoomCategory.reduce(
+                            (sum, row) => sum + row.total,
+                            0,
+                        ),
+                    ),
+                ]}
+                columns={[
+                    { label: 'Category', render: (row) => row.category },
+                    {
+                        label: 'Rooms',
+                        align: 'right',
+                        render: (row) => row.rooms,
+                    },
+                    {
+                        label: 'Bookings',
+                        align: 'right',
+                        render: (row) => row.bookings,
+                    },
+                    {
+                        label: 'Revenue',
+                        align: 'right',
+                        render: (row) => money(row.total),
+                    },
+                ]}
+            />
         </>
     );
 }
@@ -408,12 +522,15 @@ function RestaurantReport({ report, days }: { report: Report; days: number }) {
 
     return (
         <>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
                 <Metric
-                    label={`Revenue (${days}d)`}
+                    label="Grand total revenue"
                     value={money(metrics.revenue)}
                 />
-                <Metric label="Orders" value={String(metrics.orders)} />
+                <Metric
+                    label="Grand total orders"
+                    value={String(metrics.orders)}
+                />
                 <Metric
                     label="Average order"
                     value={money(metrics.averageOrder)}
@@ -421,6 +538,10 @@ function RestaurantReport({ report, days }: { report: Report; days: number }) {
                 <Metric
                     label="Room charges"
                     value={money(metrics.roomCharges)}
+                />
+                <Metric
+                    label="Wallet funding"
+                    value={money(metrics.walletFunding)}
                 />
             </div>
 
@@ -471,43 +592,10 @@ function RestaurantReport({ report, days }: { report: Report; days: number }) {
                     </ResponsiveContainer>
                 </ChartCard>
 
-                <ChartCard title="Today's sales by hour">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <BarChart
-                            data={report.salesByHour}
-                            margin={{ top: 8, right: 8, bottom: 8, left: 8 }}
-                        >
-                            <CartesianGrid
-                                strokeDasharray="3 3"
-                                vertical={false}
-                            />
-                            <XAxis
-                                dataKey="hour"
-                                fontSize={10}
-                                tickLine={false}
-                                axisLine={false}
-                                interval={3}
-                            />
-                            <YAxis
-                                fontSize={10}
-                                tickLine={false}
-                                axisLine={false}
-                            />
-                            <Tooltip
-                                formatter={(value) => money(Number(value))}
-                            />
-                            <Bar
-                                dataKey="total"
-                                fill="#16a34a"
-                                radius={[3, 3, 0, 0]}
-                            />
-                        </BarChart>
-                    </ResponsiveContainer>
-                </ChartCard>
-            </div>
-
-            <div className="grid gap-4 xl:grid-cols-3">
-                <ChartCard title="Sales by payment method">
+                <ChartCard
+                    title="Sales by payment method"
+                    subtitle={`Grand total: ${money(report.salesByMethod.reduce((sum, row) => sum + row.total, 0))}`}
+                >
                     {report.salesByMethod.length === 0 ? (
                         <EmptyChart />
                     ) : (
@@ -539,8 +627,13 @@ function RestaurantReport({ report, days }: { report: Report; days: number }) {
                         </ResponsiveContainer>
                     )}
                 </ChartCard>
+            </div>
 
-                <ChartCard title="Sales by category">
+            <div className="grid gap-4 xl:grid-cols-2">
+                <ChartCard
+                    title="Sales by category"
+                    subtitle={`Grand total: ${money(report.restaurantSalesByCategory.reduce((sum, row) => sum + row.total, 0))}`}
+                >
                     {report.restaurantSalesByCategory.length === 0 ? (
                         <EmptyChart />
                     ) : (
@@ -582,7 +675,10 @@ function RestaurantReport({ report, days }: { report: Report; days: number }) {
                     )}
                 </ChartCard>
 
-                <ChartCard title="Sales by channel">
+                <ChartCard
+                    title="Sales by channel"
+                    subtitle={`Grand total: ${money(report.restaurantSalesByChannel.reduce((sum, row) => sum + row.total, 0))}`}
+                >
                     {report.restaurantSalesByChannel.length === 0 ? (
                         <EmptyChart />
                     ) : (
@@ -624,46 +720,99 @@ function RestaurantReport({ report, days }: { report: Report; days: number }) {
                     )}
                 </ChartCard>
             </div>
-
-            <div className="theme-card p-4">
-                <h2 className="mb-4 font-medium">Top menu items</h2>
-                <div className="theme-table-wrap">
-                    <table className="w-full text-sm">
-                        <thead className="text-left text-muted-foreground">
-                            <tr>
-                                <th className="py-2">Item</th>
-                                <th className="py-2 text-right">Qty</th>
-                                <th className="py-2 text-right">Revenue</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {report.topMenuItems.length === 0 ? (
-                                <tr>
-                                    <td
-                                        className="py-4 text-muted-foreground"
-                                        colSpan={3}
-                                    >
-                                        No order data yet.
-                                    </td>
-                                </tr>
-                            ) : (
-                                report.topMenuItems.map((item) => (
-                                    <tr key={item.name} className="border-t">
-                                        <td className="py-2">{item.name}</td>
-                                        <td className="py-2 text-right">
-                                            {item.qty}
-                                        </td>
-                                        <td className="py-2 text-right">
-                                            {money(item.total)}
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
         </>
+    );
+}
+
+function ReportTable<T>({
+    title,
+    rows,
+    columns,
+    empty,
+    footer,
+}: {
+    title: string;
+    rows: T[];
+    columns: Array<{
+        label: string;
+        align?: 'left' | 'right';
+        render: (row: T) => React.ReactNode;
+    }>;
+    empty: string;
+    footer: React.ReactNode[];
+}) {
+    return (
+        <div className="theme-card p-4">
+            <h2 className="mb-4 font-medium">{title}</h2>
+            <div className="theme-table-wrap">
+                <table className="w-full text-sm">
+                    <thead className="text-left text-muted-foreground">
+                        <tr>
+                            {columns.map((column) => (
+                                <th
+                                    key={column.label}
+                                    className={`py-2 ${
+                                        column.align === 'right'
+                                            ? 'text-right'
+                                            : ''
+                                    }`}
+                                >
+                                    {column.label}
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.length === 0 ? (
+                            <tr>
+                                <td
+                                    className="py-4 text-muted-foreground"
+                                    colSpan={columns.length}
+                                >
+                                    {empty}
+                                </td>
+                            </tr>
+                        ) : (
+                            rows.map((row, index) => (
+                                <tr
+                                    key={`${title}-${index}`}
+                                    className="border-t"
+                                >
+                                    {columns.map((column) => (
+                                        <td
+                                            key={column.label}
+                                            className={`py-2 ${
+                                                column.align === 'right'
+                                                    ? 'text-right'
+                                                    : ''
+                                            }`}
+                                        >
+                                            {column.render(row)}
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))
+                        )}
+                    </tbody>
+                    <tfoot className="border-t font-semibold">
+                        <tr>
+                            {columns.map((column, index) => (
+                                <td
+                                    key={column.label}
+                                    className={`py-2 ${
+                                        column.align === 'right'
+                                            ? 'text-right'
+                                            : ''
+                                    }`}
+                                >
+                                    {footer[index]}
+                                </td>
+                            ))}
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
     );
 }
 

@@ -5,6 +5,7 @@ import PublicLayout from '@/layouts/public/layout';
 import { EmptyState } from '@/components/public/empty-state';
 import { MenuItemCard } from '@/components/public/menu-item-card';
 import { PageHeader } from '@/components/public/page-header';
+import PaginationControls from '@/components/pagination-controls';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { menu as menuRoute } from '@/routes/public';
@@ -13,28 +14,49 @@ import type { MenuCategoryData } from '@/types';
 type Props = {
     categories: MenuCategoryData[];
     search: string;
+    filters: {
+        category: string | null;
+        dietary: string | null;
+        max_price: number | null;
+    };
+    categoriesList: Array<{ id: number; name: string; slug: string }>;
+    dietaryOptions: string[];
+    pagination: {
+        links: Array<{ url: string | null; label: string; active: boolean }>;
+        from: number | null;
+        to: number | null;
+        total: number;
+    };
 };
 
-export default function Menu({ categories, search }: Props) {
+export default function Menu({
+    categories,
+    search,
+    filters,
+    categoriesList,
+    dietaryOptions,
+    pagination,
+}: Props) {
     const hotel = usePage().props.hotel!;
     const [term, setTerm] = useState(search);
+    const [category, setCategory] = useState(filters.category ?? '');
+    const [dietary, setDietary] = useState(filters.dietary ?? '');
+    const [maxPrice, setMaxPrice] = useState(
+        filters.max_price === null ? '' : String(filters.max_price),
+    );
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        router.get(
-            menuRoute(hotel.slug).url,
-            term.trim() ? { search: term } : {},
-            {
-                preserveState: true,
-                preserveScroll: true,
-            },
-        );
+        const params: Record<string, string> = {};
+        if (term.trim()) params.search = term.trim();
+        if (category) params.category = category;
+        if (dietary) params.dietary = dietary;
+        if (maxPrice.trim()) params.max_price = maxPrice.trim();
+        router.get(menuRoute(hotel.slug).url, params, {
+            preserveState: true,
+            preserveScroll: true,
+        });
     };
-
-    const totalItems = categories.reduce(
-        (count, category) => count + category.items.length,
-        0,
-    );
 
     return (
         <PublicLayout title="Menu">
@@ -49,9 +71,9 @@ export default function Menu({ categories, search }: Props) {
 
                 <form
                     onSubmit={submit}
-                    className="mx-auto mt-10 flex max-w-xl gap-2"
+                    className="mx-auto mt-10 flex max-w-3xl flex-wrap justify-center gap-2"
                 >
-                    <div className="relative flex-1">
+                    <div className="relative min-w-52 flex-1">
                         <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             type="search"
@@ -61,7 +83,43 @@ export default function Menu({ categories, search }: Props) {
                             className="pl-9"
                         />
                     </div>
-                    <Button type="submit">Search</Button>
+                    <select
+                        value={category}
+                        onChange={(event) => setCategory(event.target.value)}
+                        className="rounded-md border bg-background px-3 py-2 text-sm"
+                        aria-label="Category"
+                    >
+                        <option value="">All categories</option>
+                        {categoriesList.map((option) => (
+                            <option key={option.id} value={option.slug}>
+                                {option.name}
+                            </option>
+                        ))}
+                    </select>
+                    <select
+                        value={dietary}
+                        onChange={(event) => setDietary(event.target.value)}
+                        className="rounded-md border bg-background px-3 py-2 text-sm capitalize"
+                        aria-label="Dietary"
+                    >
+                        <option value="">Any diet</option>
+                        {dietaryOptions.map((option) => (
+                            <option key={option} value={option}>
+                                {option.replace('-', ' ')}
+                            </option>
+                        ))}
+                    </select>
+                    <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={maxPrice}
+                        onChange={(event) => setMaxPrice(event.target.value)}
+                        placeholder="Max price"
+                        className="w-32"
+                        aria-label="Maximum price"
+                    />
+                    <Button type="submit">Filter</Button>
                 </form>
 
                 {categories.length ? (
@@ -79,7 +137,8 @@ export default function Menu({ categories, search }: Props) {
                         </nav>
 
                         <p className="mt-8 text-center text-sm text-muted-foreground">
-                            {totalItems} {totalItems === 1 ? 'dish' : 'dishes'}
+                            {pagination.total}{' '}
+                            {pagination.total === 1 ? 'dish' : 'dishes'}
                             {search ? ` matching “${search}”` : ''}
                         </p>
 
@@ -103,6 +162,15 @@ export default function Menu({ categories, search }: Props) {
                                     </div>
                                 </section>
                             ))}
+                        </div>
+                        <div className="mt-8">
+                            <PaginationControls
+                                links={pagination.links}
+                                from={pagination.from}
+                                to={pagination.to}
+                                total={pagination.total}
+                                label="dishes"
+                            />
                         </div>
                     </>
                 ) : (

@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import PaginationControls from '@/components/pagination-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,6 +13,7 @@ import {
     store,
 } from '@/routes/admin/reservations';
 import { index as restaurantTables } from '@/routes/admin/restaurant-tables';
+import type { Paginator } from '@/types/wallets';
 
 type Reservation = {
     id: number;
@@ -29,10 +31,12 @@ type Reservation = {
 };
 type Option = { value: string; label: string };
 type Props = {
-    reservations: { data: Reservation[] };
+    reservations: Paginator<Reservation>;
     filters: { status: string; date: string; q: string };
     statuses: Option[];
     tables: Array<{ id: number; label: string }>;
+    blockedDates: string[];
+    blockedSlots: Array<{ date: string; time: string }>;
 };
 
 export default function ReservationsIndex({
@@ -40,6 +44,8 @@ export default function ReservationsIndex({
     filters,
     statuses,
     tables,
+    blockedDates,
+    blockedSlots,
 }: Props) {
     const slug = useCurrentTeamSlug();
 
@@ -166,6 +172,117 @@ export default function ReservationsIndex({
                             </>
                         )}
                     </Form>
+                </div>
+
+                <div className="theme-card p-4">
+                    <h2 className="mb-3 font-medium">Blocked dates & times</h2>
+                    <p className="mb-3 text-sm text-muted-foreground">
+                        Block a full date (holidays, private events) or a single
+                        time slot so guests cannot reserve then.
+                    </p>
+                    <Form
+                        method="post"
+                        action={`/${slug}/reservations/blocked-dates`}
+                        className="flex flex-wrap items-end gap-2"
+                    >
+                        {({ processing }) => (
+                            <>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="blocked_date">Date</Label>
+                                    <Input
+                                        id="blocked_date"
+                                        name="date"
+                                        type="date"
+                                        required
+                                    />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="blocked_time">
+                                        Time (optional)
+                                    </Label>
+                                    <Input
+                                        id="blocked_time"
+                                        name="time"
+                                        type="time"
+                                    />
+                                </div>
+                                <Button
+                                    type="submit"
+                                    variant="outline"
+                                    disabled={processing}
+                                >
+                                    Block
+                                </Button>
+                            </>
+                        )}
+                    </Form>
+                    {blockedDates.length > 0 || blockedSlots.length > 0 ? (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                            {blockedDates.map((date) => (
+                                <Form
+                                    key={`date-${date}`}
+                                    method="post"
+                                    action={`/${slug}/reservations/blocked-dates/remove`}
+                                    className="inline-flex"
+                                >
+                                    <input
+                                        type="hidden"
+                                        name="date"
+                                        value={date}
+                                    />
+                                    <Badge
+                                        variant="secondary"
+                                        className="gap-2"
+                                    >
+                                        {date} (all day)
+                                        <button
+                                            type="submit"
+                                            className="font-semibold"
+                                            aria-label={`Unblock ${date}`}
+                                        >
+                                            ×
+                                        </button>
+                                    </Badge>
+                                </Form>
+                            ))}
+                            {blockedSlots.map((slot) => (
+                                <Form
+                                    key={`slot-${slot.date}-${slot.time}`}
+                                    method="post"
+                                    action={`/${slug}/reservations/blocked-dates/remove`}
+                                    className="inline-flex"
+                                >
+                                    <input
+                                        type="hidden"
+                                        name="date"
+                                        value={slot.date}
+                                    />
+                                    <input
+                                        type="hidden"
+                                        name="time"
+                                        value={slot.time}
+                                    />
+                                    <Badge
+                                        variant="secondary"
+                                        className="gap-2"
+                                    >
+                                        {slot.date} {slot.time}
+                                        <button
+                                            type="submit"
+                                            className="font-semibold"
+                                            aria-label={`Unblock ${slot.date} ${slot.time}`}
+                                        >
+                                            ×
+                                        </button>
+                                    </Badge>
+                                </Form>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="mt-3 text-sm text-muted-foreground">
+                            No dates are currently blocked.
+                        </p>
+                    )}
                 </div>
 
                 <Form
@@ -329,6 +446,13 @@ export default function ReservationsIndex({
                         </tbody>
                     </table>
                 </div>
+                <PaginationControls
+                    links={reservations.links}
+                    from={reservations.from}
+                    to={reservations.to}
+                    total={reservations.total}
+                    label="reservations"
+                />
             </div>
         </>
     );

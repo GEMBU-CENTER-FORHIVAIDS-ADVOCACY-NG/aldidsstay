@@ -14,6 +14,9 @@ return [
 
     'currency' => env('APP_CURRENCY', 'NGN'),
 
+    // Maximum non-personal hotels a single user can own (0 = unlimited).
+    'max_hotels_per_owner' => (int) env('HOTEL_MAX_PER_OWNER', 0),
+
     'locale' => env('APP_LOCALE', 'en'),
 
     'timezone' => env('APP_TIMEZONE', 'Africa/Lagos'),
@@ -32,16 +35,19 @@ return [
 
     'max_wallet_balance' => 5000000,
 
-    'daily_spend_limit' => 1000000,
+    'daily_spend_limit' => null,
 
     'wallet' => [
         'enabled' => true,
-        'per_transaction_limit' => 500000,
-        'requires_pin' => false,
-        'pin_attempts' => 3,
-        'pin_lock_minutes' => 15,
+        'per_transaction_limit' => null,
+        'low_balance_threshold' => null,
         'refund_to_wallet_default' => true,
         'bonus_rules' => [],
+    ],
+
+    // Show unavailable dishes as "sold out" on the public menu instead of hiding them.
+    'menu' => [
+        'show_sold_out' => env('HOTEL_MENU_SHOW_SOLD_OUT', true),
     ],
 
     'payments' => [

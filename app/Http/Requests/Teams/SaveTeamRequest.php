@@ -32,7 +32,9 @@ class SaveTeamRequest extends FormRequest
             'star_rating' => ['nullable', 'integer', 'min:1', 'max:5'],
             'status' => ['nullable', Rule::enum(HotelStatus::class)],
             'tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'show_tax' => ['nullable', 'boolean'],
             'service_charge_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'show_service_charge' => ['nullable', 'boolean'],
             'check_in_time' => ['nullable', 'date_format:H:i'],
             'check_out_time' => ['nullable', 'date_format:H:i'],
             'policies' => ['nullable', 'string', 'max:2000'],
@@ -40,6 +42,7 @@ class SaveTeamRequest extends FormRequest
             'seo_description' => ['nullable', 'string', 'max:500'],
             'primary_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'is_public' => ['nullable', 'boolean'],
+            'starter_data' => ['nullable', 'boolean'],
         ];
     }
 }

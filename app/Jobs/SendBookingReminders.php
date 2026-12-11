@@ -7,6 +7,7 @@ use App\Enums\HotelStatus;
 use App\Models\Booking;
 use App\Models\Team;
 use App\Notifications\BookingReminder;
+use App\Services\Messaging\SmsService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Notification;
@@ -41,6 +42,11 @@ class SendBookingReminders implements ShouldQueue
                     } else {
                         return;
                     }
+
+                    app(SmsService::class)->sendSms(
+                        $booking->guest?->phone ?? $booking->user?->phone,
+                        "Reminder: your stay ({$booking->reference}) starts tomorrow. We look forward to welcoming you.",
+                    );
 
                     $booking->forceFill(['reminder_sent_at' => now()])->save();
                 });

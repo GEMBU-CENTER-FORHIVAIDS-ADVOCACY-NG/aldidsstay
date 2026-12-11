@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import PaginationControls from '@/components/pagination-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
@@ -10,12 +11,13 @@ import {
     index as items,
 } from '@/routes/admin/menu-items';
 import type { MenuItemData } from '@/types/admin';
+import type { Paginator } from '@/types/wallets';
 
 type Props = {
-    items: MenuItemData[];
+    items: Paginator<MenuItemData>;
 };
 
-export default function MenuItemsIndex({ items }: Props) {
+export default function MenuItemsIndex({ items: result }: Props) {
     const slug = useCurrentTeamSlug();
 
     return (
@@ -42,6 +44,7 @@ export default function MenuItemsIndex({ items }: Props) {
                                     Category
                                 </th>
                                 <th className="px-4 py-3 font-medium">Price</th>
+                                <th className="px-4 py-3 font-medium">Stock</th>
                                 <th className="px-4 py-3 font-medium">
                                     Availability
                                 </th>
@@ -51,17 +54,17 @@ export default function MenuItemsIndex({ items }: Props) {
                             </tr>
                         </thead>
                         <tbody>
-                            {items.length === 0 ? (
+                            {result.data.length === 0 ? (
                                 <tr>
                                     <td
                                         className="px-4 py-8 text-center text-muted-foreground"
-                                        colSpan={5}
+                                        colSpan={6}
                                     >
                                         No menu items yet.
                                     </td>
                                 </tr>
                             ) : (
-                                items.map((item) => (
+                                result.data.map((item) => (
                                     <tr className="border-t" key={item.id}>
                                         <td className="px-4 py-3">
                                             <div className="font-medium">
@@ -77,6 +80,25 @@ export default function MenuItemsIndex({ items }: Props) {
                                         <td className="px-4 py-3">
                                             {new Intl.NumberFormat().format(
                                                 item.price,
+                                            )}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            {item.trackStock ? (
+                                                <div className="space-y-1">
+                                                    <div className="text-sm">
+                                                        {item.stockQuantity ??
+                                                            0}
+                                                    </div>
+                                                    {item.isLowStock && (
+                                                        <Badge variant="destructive">
+                                                            Low
+                                                        </Badge>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <span className="text-muted-foreground">
+                                                    Not tracked
+                                                </span>
                                             )}
                                         </td>
                                         <td className="px-4 py-3">
@@ -130,6 +152,13 @@ export default function MenuItemsIndex({ items }: Props) {
                         </tbody>
                     </table>
                 </div>
+                <PaginationControls
+                    links={result.links}
+                    from={result.from}
+                    to={result.to}
+                    total={result.total}
+                    label="menu items"
+                />
             </div>
         </>
     );

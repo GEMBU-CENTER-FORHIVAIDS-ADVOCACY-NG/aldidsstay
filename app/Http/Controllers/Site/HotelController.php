@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Site;
 
+use App\Enums\HotelStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ContactRequest;
 use App\Http\Requests\Site\StoreReviewRequest;
@@ -18,11 +19,37 @@ use App\Models\Team;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class HotelController extends Controller
 {
+    public function index(): Response
+    {
+        $hotels = Team::query()
+            ->where('is_public', true)
+            ->where('status', HotelStatus::Active->value)
+            ->where('is_personal', false)
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug', 'city', 'state', 'logo_path', 'cover_path', 'description', 'star_rating']);
+
+        return Inertia::render('public/hotels', [
+            'hotels' => $hotels->map(fn (Team $hotel) => [
+                'id' => $hotel->id,
+                'name' => $hotel->name,
+                'slug' => $hotel->slug,
+                'city' => $hotel->city,
+                'state' => $hotel->state,
+                'description' => $hotel->description,
+                'starRating' => $hotel->star_rating,
+                'logoUrl' => $hotel->logoUrl(),
+                'coverUrl' => $hotel->coverUrl(),
+                'url' => route('public.home', $hotel->slug),
+            ])->values(),
+        ]);
+    }
+
     private function hotel(): Team
     {
         $hotel = currentHotel();
@@ -36,6 +63,29 @@ class HotelController extends Controller
     {
         $this->hotel();
 
+        $featuredItems = MenuItem::query()
+            ->where('is_available', true)
+            ->where('is_featured', true)
+            ->orderBy('id')
+            ->limit(6)
+            ->get();
+
+        if ($featuredItems->isEmpty()) {
+            $featuredItems = MenuItem::query()
+                ->where('is_available', true)
+                ->orderBy('id')
+                ->limit(6)
+                ->get();
+        }
+
+        $gallery = GalleryImage::query()
+            ->orderBy('sort_order')
+            ->get(['id', 'path', 'caption', 'sort_order']);
+
+        $restaurantImage = $gallery->first(
+            fn (GalleryImage $image) => str_contains(mb_strtolower((string) $image->caption), 'restaurant'),
+        ) ?? $gallery->first();
+
         return Inertia::render('public/home', [
             'featuredRooms' => RoomType::query()
                 ->where('is_active', true)
@@ -44,23 +94,19 @@ class HotelController extends Controller
                 ->limit(6)
                 ->get()
                 ->map(fn (RoomType $type) => $this->roomTypeData($type)),
-            'featuredItems' => MenuItem::query()
-                ->where('is_available', true)
-                ->where('is_featured', true)
-                ->limit(6)
-                ->get()
+            'featuredItems' => $featuredItems
                 ->map(fn (MenuItem $item) => $this->menuItemData($item)),
             'amenities' => Amenity::query()->orderBy('name')->limit(12)->get(['id', 'name', 'icon']),
             'reviews' => $this->approvedReviews(6),
-            'gallery' => GalleryImage::query()
-                ->orderBy('sort_order')
-                ->limit(6)
-                ->get(['id', 'path', 'caption'])
+            'gallery' => $gallery
+                ->take(6)
                 ->map(fn (GalleryImage $image) => [
                     'id' => $image->id,
                     'url' => $image->url(),
                     'caption' => $image->caption,
-                ]),
+                ])
+                ->values(),
+            'restaurantImage' => $restaurantImage?->url(),
         ]);
     }
 
@@ -109,8 +155,12 @@ class HotelController extends Controller
         }
 
         return Inertia::render('public/rooms', [
-            'roomTypes' => $query->with('images')->orderBy('base_price')->get()
-                ->map(fn (RoomType $type) => $this->roomTypeData($type)),
+            'roomTypes' => $query->with('images')
+                ->orderBy('base_price')
+                ->orderBy('id')
+                ->paginate(12)
+                ->withQueryString()
+                ->through(fn (RoomType $type) => $this->roomTypeData($type)),
             'amenitiesList' => Amenity::query()->orderBy('name')->get(['id', 'name', 'slug']),
             'filters' => [
                 'capacity' => $request->integer('capacity') ?: null,
@@ -122,14 +172,26 @@ class HotelController extends Controller
         ]);
     }
 
-    public function room(string $slug): Response
+    public function room(Request $request): Response
     {
-        $this->hotel();
+        $hotel = $this->hotel();
+        $slug = trim((string) $request->route('slug'));
 
-        $roomType = RoomType::query()
-            ->where('slug', $slug)
+        $roomType = RoomType::withoutHotelScope()
             ->with(['images', 'hotelAmenities'])
-            ->firstOrFail();
+            ->where('team_id', $hotel->id)
+            ->where('is_active', true)
+            ->where(function ($query) use ($slug): void {
+                $query->where('slug', $slug)
+                    ->orWhereRaw('LOWER(slug) = ?', [mb_strtolower($slug)]);
+
+                if (ctype_digit($slug)) {
+                    $query->orWhereKey((int) $slug);
+                }
+            })
+            ->first();
+
+        abort_unless($roomType !== null, 404);
 
         return Inertia::render('public/room-show', [
             'roomType' => [
@@ -166,34 +228,77 @@ class HotelController extends Controller
     {
         $this->hotel();
 
-        $categories = MenuCategory::query()
-            ->where('is_active', true)
-            ->with(['items' => fn ($q) => $q->orderBy('name')])
-            ->orderBy('sort_order')
-            ->get();
+        $search = trim($request->string('search')->toString());
+        $categorySlug = trim($request->string('category')->toString());
+        $dietary = trim($request->string('dietary')->toString());
+        $maxPrice = $request->input('max_price');
 
-        $search = $request->string('search')->toString();
+        $items = MenuItem::query()
+            ->with('category')
+            ->whereHas('category', fn ($query) => $query->where('is_active', true))
+            ->when(config('hotel.menu.show_sold_out', true) === false, fn ($query) => $query->where('is_available', true))
+            ->when($categorySlug !== '', fn ($query) => $query->whereHas(
+                'category',
+                fn ($category) => $category->where('slug', $categorySlug),
+            ))
+            ->when($dietary !== '', fn ($query) => $query->whereJsonContains('dietary_tags', $dietary))
+            ->when(is_numeric($maxPrice) && (float) $maxPrice > 0, fn ($query) => $query->where('price', '<=', (float) $maxPrice))
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
+                $query->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('description', 'like', '%'.$search.'%');
+            }))
+            ->orderBy(MenuCategory::query()
+                ->select('sort_order')
+                ->whereColumn('menu_categories.id', 'menu_items.category_id'))
+            ->orderBy('name')
+            ->orderBy('id')
+            ->paginate(24)
+            ->withQueryString();
 
-        if ($search !== '') {
-            $term = '%'.$search.'%';
-            $categories = $categories->map(function (MenuCategory $category) use ($term): MenuCategory {
-                $category->setRelation('items', $category->items->filter(
-                    fn (MenuItem $item) => str_contains(strtolower($item->name), strtolower(trim($term, '%')))
-                        || str_contains(strtolower($item->description ?? ''), strtolower(trim($term, '%'))),
-                )->values());
+        $categories = $items->getCollection()
+            ->groupBy('category_id')
+            ->map(function ($categoryItems): array {
+                $category = $categoryItems->first()->category;
 
-                return $category;
-            })->filter(fn (MenuCategory $category) => $category->items->isNotEmpty())->values();
-        }
+                return [
+                    'id' => $category->id,
+                    'name' => $category->name,
+                    'slug' => $category->slug,
+                    'items' => $categoryItems->map(fn (MenuItem $item) => $this->menuItemData($item))->values()->all(),
+                ];
+            })
+            ->values()
+            ->all();
 
         return Inertia::render('public/menu', [
-            'categories' => $categories->map(fn (MenuCategory $category) => [
-                'id' => $category->id,
-                'name' => $category->name,
-                'slug' => $category->slug,
-                'items' => $category->items->map(fn (MenuItem $item) => $this->menuItemData($item))->values()->all(),
-            ])->values()->all(),
+            'categories' => $categories,
+            'pagination' => [
+                'links' => $items->linkCollection(),
+                'from' => $items->firstItem(),
+                'to' => $items->lastItem(),
+                'total' => $items->total(),
+            ],
             'search' => $search,
+            'filters' => [
+                'category' => $categorySlug !== '' ? $categorySlug : null,
+                'dietary' => $dietary !== '' ? $dietary : null,
+                'max_price' => is_numeric($maxPrice) && (float) $maxPrice > 0 ? (float) $maxPrice : null,
+            ],
+            'categoriesList' => Cache::remember(
+                hotelCacheKey('menu:categories-list'),
+                now()->addMinutes(10),
+                fn () => MenuCategory::query()
+                    ->where('is_active', true)
+                    ->orderBy('sort_order')
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'slug'])
+                    ->map(fn (MenuCategory $category) => [
+                        'id' => $category->id,
+                        'name' => $category->name,
+                        'slug' => $category->slug,
+                    ])->values()->all(),
+            ),
+            'dietaryOptions' => ['vegetarian', 'vegan', 'gluten-free', 'spicy'],
         ]);
     }
 
@@ -204,8 +309,10 @@ class HotelController extends Controller
         return Inertia::render('public/gallery', [
             'images' => GalleryImage::query()
                 ->orderBy('sort_order')
-                ->get()
-                ->map(fn (GalleryImage $image) => [
+                ->orderBy('id')
+                ->paginate(24)
+                ->withQueryString()
+                ->through(fn (GalleryImage $image) => [
                     'id' => $image->id,
                     'url' => $image->url(),
                     'caption' => $image->caption,
@@ -335,6 +442,7 @@ class HotelController extends Controller
             'isFeatured' => $item->is_featured,
             'dietaryTags' => $item->dietary_tags ?? [],
             'preparationTime' => $item->preparation_time,
+            'station' => $item->station?->value ?? 'kitchen',
         ];
     }
 }

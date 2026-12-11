@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import PaginationControls from '@/components/pagination-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
@@ -10,12 +11,13 @@ import {
     index as roomTypes,
 } from '@/routes/admin/room-types';
 import type { RoomTypeData } from '@/types/admin';
+import type { Paginator } from '@/types/wallets';
 
 type Props = {
-    roomTypes: RoomTypeData[];
+    roomTypes: Paginator<RoomTypeData>;
 };
 
-export default function RoomTypesIndex({ roomTypes }: Props) {
+export default function RoomTypesIndex({ roomTypes: result }: Props) {
     const slug = useCurrentTeamSlug();
 
     return (
@@ -54,7 +56,7 @@ export default function RoomTypesIndex({ roomTypes }: Props) {
                             </tr>
                         </thead>
                         <tbody>
-                            {roomTypes.length === 0 ? (
+                            {result.data.length === 0 ? (
                                 <tr>
                                     <td
                                         className="px-4 py-8 text-center text-muted-foreground"
@@ -64,7 +66,7 @@ export default function RoomTypesIndex({ roomTypes }: Props) {
                                     </td>
                                 </tr>
                             ) : (
-                                roomTypes.map((roomType) => (
+                                result.data.map((roomType) => (
                                     <tr className="border-t" key={roomType.id}>
                                         <td className="px-4 py-3">
                                             <div className="font-medium">
@@ -136,6 +138,13 @@ export default function RoomTypesIndex({ roomTypes }: Props) {
                         </tbody>
                     </table>
                 </div>
+                <PaginationControls
+                    links={result.links}
+                    from={result.from}
+                    to={result.to}
+                    total={result.total}
+                    label="room types"
+                />
             </div>
         </>
     );

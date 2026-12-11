@@ -7,6 +7,7 @@ import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import InviteMemberModal from '@/components/invite-member-modal';
 import RemoveMemberModal from '@/components/remove-member-modal';
+import PaginationControls from '@/components/pagination-controls';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,12 +36,13 @@ import type {
     TeamMember,
     TeamPermissions,
 } from '@/types';
+import type { Paginator } from '@/types/wallets';
 
 type Props = {
     team: Team;
-    members: TeamMember[];
-    invitations: TeamInvitation[];
-    permissions: TeamPermissions;
+    members: Paginator<TeamMember>;
+    invitations: Paginator<TeamInvitation>;
+    teamPermissions: TeamPermissions;
     availableRoles: RoleOption[];
 };
 
@@ -48,7 +50,7 @@ export default function TeamEdit({
     team,
     members,
     invitations,
-    permissions,
+    teamPermissions,
     availableRoles,
 }: Props) {
     const getInitials = useInitials();
@@ -66,10 +68,10 @@ export default function TeamEdit({
 
     const pageTitle = useMemo(
         () =>
-            permissions.canUpdateTeam
+            teamPermissions.canUpdateTeam
                 ? `Edit ${team.name}`
                 : `View ${team.name}`,
-        [permissions.canUpdateTeam, team.name],
+        [teamPermissions.canUpdateTeam, team.name],
     );
 
     const updateMemberRole = (member: TeamMember, newRole: string) => {
@@ -97,7 +99,7 @@ export default function TeamEdit({
 
             <div className="flex flex-col space-y-10">
                 <div className="space-y-6">
-                    {permissions.canUpdateTeam ? (
+                    {teamPermissions.canUpdateTeam ? (
                         <>
                             <Heading
                                 variant="small"
@@ -344,6 +346,36 @@ export default function TeamEdit({
                                                 </div>
 
                                                 <div className="grid gap-2">
+                                                    <Label htmlFor="show_tax">
+                                                        Tax visibility
+                                                    </Label>
+                                                    <label className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
+                                                        <input
+                                                            type="hidden"
+                                                            name="show_tax"
+                                                            value="0"
+                                                        />
+                                                        <input
+                                                            id="show_tax"
+                                                            name="show_tax"
+                                                            type="checkbox"
+                                                            value="1"
+                                                            defaultChecked={
+                                                                team.showTax
+                                                            }
+                                                            className="h-4 w-4 rounded border-input"
+                                                        />
+                                                        Show tax on public
+                                                        booking
+                                                    </label>
+                                                    <InputError
+                                                        message={
+                                                            errors.show_tax
+                                                        }
+                                                    />
+                                                </div>
+
+                                                <div className="grid gap-2">
                                                     <Label htmlFor="service_charge_percent">
                                                         Service charge (%)
                                                     </Label>
@@ -361,6 +393,37 @@ export default function TeamEdit({
                                                     <InputError
                                                         message={
                                                             errors.service_charge_percent
+                                                        }
+                                                    />
+                                                </div>
+
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="show_service_charge">
+                                                        Service charge
+                                                        visibility
+                                                    </Label>
+                                                    <label className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
+                                                        <input
+                                                            type="hidden"
+                                                            name="show_service_charge"
+                                                            value="0"
+                                                        />
+                                                        <input
+                                                            id="show_service_charge"
+                                                            name="show_service_charge"
+                                                            type="checkbox"
+                                                            value="1"
+                                                            defaultChecked={
+                                                                team.showServiceCharge
+                                                            }
+                                                            className="h-4 w-4 rounded border-input"
+                                                        />
+                                                        Show service charge on
+                                                        public booking
+                                                    </label>
+                                                    <InputError
+                                                        message={
+                                                            errors.show_service_charge
                                                         }
                                                     />
                                                 </div>
@@ -568,13 +631,13 @@ export default function TeamEdit({
                             variant="small"
                             title="Staff"
                             description={
-                                permissions.canCreateInvitation
+                                teamPermissions.canCreateInvitation
                                     ? 'Manage who works at this hotel'
                                     : ''
                             }
                         />
 
-                        {permissions.canCreateInvitation ? (
+                        {teamPermissions.canCreateInvitation ? (
                             <Button
                                 data-test="invite-member-button"
                                 onClick={() => setInviteDialogOpen(true)}
@@ -585,7 +648,7 @@ export default function TeamEdit({
                     </div>
 
                     <div className="space-y-3">
-                        {members.map((member) => (
+                        {members.data.map((member) => (
                             <div
                                 key={member.id}
                                 data-test="member-row"
@@ -615,7 +678,7 @@ export default function TeamEdit({
 
                                 <div className="flex items-center gap-2">
                                     {member.role !== 'owner' &&
-                                    permissions.canUpdateMember ? (
+                                    teamPermissions.canUpdateMember ? (
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
                                                 <Button
@@ -651,7 +714,29 @@ export default function TeamEdit({
                                     )}
 
                                     {member.role !== 'owner' &&
-                                    permissions.canRemoveMember ? (
+                                    teamPermissions.canTransferOwnership ? (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            data-test="member-transfer-ownership-button"
+                                            onClick={() => {
+                                                if (
+                                                    window.confirm(
+                                                        `Transfer ownership of ${team.name} to ${member.name}? You will become a manager.`,
+                                                    )
+                                                ) {
+                                                    router.post(
+                                                        `/settings/teams/${team.slug}/members/${member.id}/transfer-ownership`,
+                                                    );
+                                                }
+                                            }}
+                                        >
+                                            Transfer ownership
+                                        </Button>
+                                    ) : null}
+
+                                    {member.role !== 'owner' &&
+                                    teamPermissions.canRemoveMember ? (
                                         <TooltipProvider>
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
@@ -678,9 +763,17 @@ export default function TeamEdit({
                             </div>
                         ))}
                     </div>
+                    <PaginationControls
+                        links={members.links}
+                        from={members.from}
+                        to={members.to}
+                        total={members.total}
+                        label="staff members"
+                        ariaLabel="Staff member pagination"
+                    />
                 </div>
 
-                {invitations.length > 0 ? (
+                {invitations.total ? (
                     <div className="space-y-6">
                         <Heading
                             variant="small"
@@ -689,7 +782,7 @@ export default function TeamEdit({
                         />
 
                         <div className="space-y-3">
-                            {invitations.map((invitation) => (
+                            {invitations.data.map((invitation) => (
                                 <div
                                     key={invitation.code}
                                     data-test="invitation-row"
@@ -709,7 +802,7 @@ export default function TeamEdit({
                                         </div>
                                     </div>
 
-                                    {permissions.canCancelInvitation ? (
+                                    {teamPermissions.canCancelInvitation ? (
                                         <TooltipProvider>
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
@@ -735,10 +828,18 @@ export default function TeamEdit({
                                 </div>
                             ))}
                         </div>
+                        <PaginationControls
+                            links={invitations.links}
+                            from={invitations.from}
+                            to={invitations.to}
+                            total={invitations.total}
+                            label="pending invitations"
+                            ariaLabel="Invitation pagination"
+                        />
                     </div>
                 ) : null}
 
-                {permissions.canDeleteTeam && !team.isPersonal ? (
+                {teamPermissions.canDeleteTeam && !team.isPersonal ? (
                     <div className="space-y-6">
                         <Heading
                             variant="small"
@@ -765,7 +866,7 @@ export default function TeamEdit({
                 ) : null}
             </div>
 
-            {permissions.canCreateInvitation ? (
+            {teamPermissions.canCreateInvitation ? (
                 <InviteMemberModal
                     team={team}
                     availableRoles={availableRoles}
@@ -788,7 +889,7 @@ export default function TeamEdit({
                 onOpenChange={setCancelInvitationDialogOpen}
             />
 
-            {permissions.canDeleteTeam && !team.isPersonal ? (
+            {teamPermissions.canDeleteTeam && !team.isPersonal ? (
                 <DeleteTeamModal
                     team={team}
                     open={deleteDialogOpen}

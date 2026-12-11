@@ -1,6 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
 import { StatCard } from '@/components/stat-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -72,6 +71,11 @@ export default function WalletsIndex({
                     />
                     <Button type="submit" variant="outline">
                         Search
+                    </Button>
+                    <Button type="button" variant="outline" asChild>
+                        <a href={`/${slug}/wallets/export`}>
+                            Export transactions CSV
+                        </a>
                     </Button>
                 </Form>
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\TeamPermission;
 use App\Enums\TeamRole;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
@@ -21,36 +22,51 @@ use Inertia\Response;
 
 class StaffController extends Controller
 {
-    public function index(string $currentTeam): Response
+    public function index(Request $request, string $currentTeam): Response
     {
         $hotel = currentHotel();
         abort_if($hotel === null, 404);
 
         Gate::authorize('view', $hotel);
 
-        return Inertia::render('admin/staff/index', [
-            'members' => $hotel->members()->get()->map(fn (User $member) => [
-                'id' => $member->id,
-                'name' => $member->name,
-                'email' => $member->email,
-                'role' => $member->getRelation('pivot')->role->value,
-                'roleLabel' => $member->getRelation('pivot')->role->label(),
-                'isSelf' => $member->id === request()->user()?->id,
-            ])->values()->all(),
+        abort_unless(
+            $request->user()?->isSuperAdmin() || collect([
+                TeamPermission::AddMember,
+                TeamPermission::UpdateMember,
+                TeamPermission::RemoveMember,
+                TeamPermission::CreateInvitation,
+            ])->contains(fn (TeamPermission $permission) => $request->user()?->hasHotelPermission($permission, $hotel)),
+            403,
+            'You do not have permission to manage staff at this hotel.',
+        );
+
+        return Inertia::render('settings/staff/index', [
+            'members' => $hotel->members()
+                ->paginate(20, ['users.*'], 'members_page')
+                ->withQueryString()
+                ->through(fn (User $member) => [
+                    'id' => $member->id,
+                    'name' => $member->name,
+                    'email' => $member->email,
+                    'role' => $member->getRelation('pivot')->role->value,
+                    'roleLabel' => $member->getRelation('pivot')->role->label(),
+                    'isSelf' => $member->id === request()->user()?->id,
+                ]),
             'invitations' => $hotel->invitations()
                 ->whereNull('accepted_at')
                 ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>=', now()))
                 ->latest()
-                ->get()
-                ->map(fn (TeamInvitation $invitation) => [
+                ->paginate(20, ['*'], 'invitations_page')
+                ->withQueryString()
+                ->through(fn (TeamInvitation $invitation) => [
                     'code' => $invitation->code,
                     'email' => $invitation->email,
                     'role' => $invitation->role->value,
                     'roleLabel' => $invitation->role->label(),
                     'expiresAt' => $invitation->expires_at?->toDayDateTimeString(),
-                ])->values()->all(),
+                ]),
             'roles' => TeamRole::assignable(),
-            'permissions' => [
+            'staffPermissions' => [
                 'update' => Gate::allows('updateMember', $hotel),
                 'remove' => Gate::allows('removeMember', $hotel),
                 'invite' => Gate::allows('inviteMember', $hotel),

@@ -59,6 +59,14 @@ class ReportExport implements FromArray, ShouldAutoSize, WithEvents, WithTitle
 
                     $previous = $this->rows[$index - 1] ?? [];
 
+                    if (($row[0] ?? null) === 'Grand total') {
+                        $lastColumn = chr(64 + count($row));
+                        $sheet->getStyle("A{$excelRow}:{$lastColumn}{$excelRow}")->applyFromArray([
+                            'font' => ['bold' => true],
+                            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'F3F0E8']],
+                        ]);
+                    }
+
                     if ($excelRow > 1 && count($previous) === 1 && count($row) > 1) {
                         $lastColumn = chr(64 + count($row));
                         $sheet->getStyle("A{$excelRow}:{$lastColumn}{$excelRow}")->applyFromArray([

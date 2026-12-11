@@ -46,9 +46,23 @@ export type MenuItemData = {
     imagePath: string | null;
     imageUrl: string | null;
     isAvailable: boolean;
+    trackStock: boolean;
+    stockQuantity: number | null;
+    lowStockThreshold: number | null;
+    isLowStock: boolean;
+    inventoryItemId: number | null;
+    inventoryConsumption: number | null;
+    ingredients: {
+        inventoryItemId: number;
+        quantity: number;
+        name?: string | null;
+        unit?: string | null;
+    }[];
     isFeatured: boolean;
     dietaryTags: string[];
     preparationTime: number | null;
+    station?: string;
+    barcode?: string | null;
     categoryId: number;
     category: string | null;
 };

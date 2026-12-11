@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import PaginationControls from '@/components/pagination-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +11,7 @@ import {
     show as orderShow,
 } from '@/routes/admin/orders';
 import { index as pos } from '@/routes/admin/pos';
+import type { Paginator } from '@/types/wallets';
 
 type Order = {
     id: number;
@@ -28,7 +30,7 @@ type Order = {
 };
 type Option = { value: string; label: string };
 type Props = {
-    orders: { data: Order[] };
+    orders: Paginator<Order>;
     filters: { q: string; status: string; channel: string };
     statuses: Option[];
     channels: Option[];
@@ -204,6 +206,13 @@ export default function OrdersIndex({
                         </tbody>
                     </table>
                 </div>
+                <PaginationControls
+                    links={orders.links}
+                    from={orders.from}
+                    to={orders.to}
+                    total={orders.total}
+                    label="orders"
+                />
             </div>
         </>
     );

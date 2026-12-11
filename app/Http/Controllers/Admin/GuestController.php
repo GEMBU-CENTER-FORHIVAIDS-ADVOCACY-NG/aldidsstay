@@ -7,11 +7,14 @@ use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\Guest;
 use App\Models\Order;
+use App\Notifications\GuestAccountInvite;
+use App\Services\Wallets\WalletService;
 use App\Support\HotelStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -87,10 +90,15 @@ class GuestController extends Controller
             if ($existing) {
                 $existing->update(array_filter($attributes, fn ($value) => $value !== null));
 
+                app(WalletService::class)->walletForGuest(currentHotel(), $existing);
+
                 return $existing;
             }
 
-            return Guest::create($attributes);
+            $model = Guest::create($attributes);
+            app(WalletService::class)->walletForGuest(currentHotel(), $model);
+
+            return $model;
         });
 
         $this->audit($request, $guest, 'guest.created', 'Saved guest profile '.$guest->full_name.'.');
@@ -103,7 +111,7 @@ class GuestController extends Controller
     public function show(string $currentTeam, string $guest): Response
     {
         $model = Guest::query()
-            ->with(['wallet', 'bookings.room', 'orders' => fn ($query) => $query->latest()->limit(10)])
+            ->with('wallet')
             ->findOrFail($guest);
         Gate::authorize('view', $model);
 
@@ -117,7 +125,14 @@ class GuestController extends Controller
                 'idPhotoUrl' => $model->idPhotoUrl(),
                 'createdAt' => $model->created_at?->toDayDateTimeString(),
                 'walletBalance' => $model->wallet ? (float) $model->wallet->balance : null,
-                'bookings' => $model->bookings->map(fn (Booking $booking) => [
+                'hasAccount' => $model->user_id !== null,
+            ]),
+            'bookings' => $model->bookings()
+                ->with(['room', 'payments'])
+                ->latest()
+                ->paginate(10, ['*'], 'bookings_page')
+                ->withQueryString()
+                ->through(fn (Booking $booking) => [
                     'id' => $booking->id,
                     'reference' => $booking->reference,
                     'status' => $booking->status->value,
@@ -127,15 +142,18 @@ class GuestController extends Controller
                     'total' => (float) $booking->total,
                     'outstanding' => $booking->outstandingAmount(),
                     'room' => $booking->room?->number,
-                ])->values()->all(),
-                'orders' => $model->orders->map(fn (Order $order) => [
+                ]),
+            'orders' => $model->orders()
+                ->latest()
+                ->paginate(10, ['*'], 'orders_page')
+                ->withQueryString()
+                ->through(fn (Order $order) => [
                     'id' => $order->id,
                     'orderNumber' => $order->order_number,
                     'status' => $order->status->value,
                     'total' => (float) $order->total,
                     'createdAt' => $order->created_at?->toDayDateTimeString(),
-                ])->values()->all(),
-            ]),
+                ]),
             'idTypes' => $this->idTypes(),
         ]);
     }
@@ -187,6 +205,23 @@ class GuestController extends Controller
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => $model->is_active ? __('Guest activated.') : __('Guest deactivated.')]);
+
+        return back();
+    }
+
+    public function inviteAccount(Request $request, string $currentTeam, string $guest): RedirectResponse
+    {
+        $model = Guest::query()->findOrFail($guest);
+        Gate::authorize('update', $model);
+
+        abort_unless(filled($model->email), 422, 'This guest has no email address on file.');
+        abort_if($model->user_id !== null, 422, 'This guest already has an account.');
+
+        Notification::route('mail', $model->email)->notify(new GuestAccountInvite($model));
+
+        $this->audit($request, $model, 'guest.invited', 'Sent an account creation invite to '.$model->full_name.'.');
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Account invite sent.')]);
 
         return back();
     }

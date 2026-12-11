@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\HotelStatus;
 use App\Models\ContactMessage;
+use App\Models\MenuCategory;
+use App\Models\MenuItem;
 use App\Models\RoomType;
 use App\Models\Team;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -116,14 +118,64 @@ class PublicSiteTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('public/rooms')
-                ->where('roomTypes.0.name', 'Large room')
-                ->missing('roomTypes.1'));
+                ->where('roomTypes.data.0.name', 'Large room')
+                ->where('roomTypes.total', 1)
+                ->missing('roomTypes.data.1'));
 
         $this->get('/h/filter-hotel/rooms?max_price=20000')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('roomTypes.0.name', 'Small room')
-                ->missing('roomTypes.1'));
+                ->where('roomTypes.data.0.name', 'Small room')
+                ->where('roomTypes.total', 1)
+                ->missing('roomTypes.data.1'));
+    }
+
+    public function test_public_room_types_are_paginated(): void
+    {
+        $hotel = $this->hotel(['slug' => 'paged-rooms']);
+        hotelContext()->set($hotel);
+
+        foreach (range(1, 13) as $number) {
+            RoomType::factory()->create([
+                'name' => 'Room type '.$number,
+                'is_active' => true,
+            ]);
+        }
+
+        hotelContext()->clear();
+
+        $this->get('/h/paged-rooms/rooms?page=2')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('roomTypes.current_page', 2)
+                ->where('roomTypes.per_page', 12)
+                ->where('roomTypes.total', 13)
+                ->has('roomTypes.data', 1));
+    }
+
+    public function test_public_menu_items_are_paginated(): void
+    {
+        $hotel = $this->hotel(['slug' => 'paged-menu']);
+        hotelContext()->set($hotel);
+        $category = MenuCategory::factory()->create(['sort_order' => 1]);
+
+        foreach (range(1, 25) as $number) {
+            MenuItem::factory()->create([
+                'category_id' => $category->id,
+                'name' => 'Menu item '.$number,
+                'slug' => 'menu-item-'.$number,
+            ]);
+        }
+
+        hotelContext()->clear();
+
+        $this->get('/h/paged-menu/menu?page=2')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('pagination.from', 25)
+                ->where('pagination.to', 25)
+                ->where('pagination.total', 25)
+                ->has('categories.0.items', 1));
     }
 
     public function test_contact_form_is_scoped_and_validated(): void

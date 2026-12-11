@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 128" role="img" aria-label="ALDIDSSTAY">
+  <title>ALDIDSSTAY</title>
+  <g transform="scale(2)">
+    <rect width="64" height="64" rx="14" fill="#14201c"/>
+    <path d="M32 3.5 L33.6 8.4 L38.5 10 L33.6 11.6 L32 16.5 L30.4 11.6 L25.5 10 L30.4 8.4 Z" fill="#c9a45c"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M32 17 L50 52 L42.5 52 L39.2 44.6 L24.8 44.6 L21.5 52 L14 52 Z M32 30.5 L28.4 39 L35.6 39 Z" fill="#c9a45c"/>
+  </g>
+  <text x="152" y="82" font-family="Georgia, 'Times New Roman', serif" font-size="42" font-weight="bold" letter-spacing="3" fill="#14201c">ALDIDS<tspan fill="#b08d3e">STAY</tspan></text>
+</svg>

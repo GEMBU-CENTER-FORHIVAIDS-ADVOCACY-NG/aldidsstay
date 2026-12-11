@@ -52,6 +52,25 @@ export default function CreateTeamModal({ children }: PropsWithChildren) {
                                 <InputError message={errors.name} />
                             </div>
 
+                            <label className="flex items-start gap-3 text-sm">
+                                <input
+                                    type="checkbox"
+                                    name="starter_data"
+                                    value="1"
+                                    className="mt-1"
+                                />
+                                <span>
+                                    <span className="font-medium">
+                                        Add starter data
+                                    </span>
+                                    <span className="block text-muted-foreground">
+                                        Create a sample room type and room, a
+                                        menu category with a dish, and a
+                                        restaurant table.
+                                    </span>
+                                </span>
+                            </label>
+
                             <DialogFooter className="gap-2">
                                 <DialogClose asChild>
                                     <Button variant="secondary">Cancel</Button>

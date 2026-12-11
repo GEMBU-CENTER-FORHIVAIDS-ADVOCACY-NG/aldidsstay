@@ -9,10 +9,12 @@ import {
     YAxis,
 } from 'recharts';
 import Heading from '@/components/heading';
+import PaginationControls from '@/components/pagination-controls';
 import { StatCard } from '@/components/stat-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { dashboard, portfolio } from '@/routes';
+import type { Paginator } from '@/types/wallets';
 
 type Hotel = {
     id: number;
@@ -30,7 +32,8 @@ type Hotel = {
 };
 
 type Props = {
-    hotels: Hotel[];
+    hotels: Paginator<Hotel>;
+    revenueSeries: Array<{ date: string; revenue: number }>;
     days: number;
     totals: {
         revenue: number;
@@ -48,19 +51,17 @@ function money(amount: number, currency: string): string {
     }).format(amount);
 }
 
-export default function PortfolioIndex({ hotels, days, totals }: Props) {
-    const dates = hotels[0]?.series.map((point) => point.date) ?? [];
-    const series = dates.map((date) => ({
+export default function PortfolioIndex({
+    hotels,
+    revenueSeries,
+    days,
+    totals,
+}: Props) {
+    const series = revenueSeries.map(({ date, revenue }) => ({
         date: date.slice(5),
-        revenue: hotels.reduce(
-            (sum, hotel) =>
-                sum +
-                (hotel.series.find((point) => point.date === date)?.revenue ??
-                    0),
-            0,
-        ),
+        revenue,
     }));
-    const currency = hotels[0]?.currency ?? 'NGN';
+    const currency = hotels.data[0]?.currency ?? 'NGN';
 
     return (
         <>
@@ -147,12 +148,12 @@ export default function PortfolioIndex({ hotels, days, totals }: Props) {
                 </div>
 
                 <div className="grid gap-4 xl:grid-cols-2">
-                    {hotels.length === 0 ? (
+                    {hotels.data.length === 0 ? (
                         <div className="theme-card p-6 text-sm text-muted-foreground xl:col-span-2">
                             You do not own any hotels yet.
                         </div>
                     ) : (
-                        hotels.map((hotel) => (
+                        hotels.data.map((hotel) => (
                             <div
                                 key={hotel.id}
                                 className="theme-card space-y-4 p-4"
@@ -240,6 +241,13 @@ export default function PortfolioIndex({ hotels, days, totals }: Props) {
                         ))
                     )}
                 </div>
+                <PaginationControls
+                    links={hotels.links}
+                    from={hotels.from}
+                    to={hotels.to}
+                    total={hotels.total}
+                    label="hotels"
+                />
             </div>
         </>
     );

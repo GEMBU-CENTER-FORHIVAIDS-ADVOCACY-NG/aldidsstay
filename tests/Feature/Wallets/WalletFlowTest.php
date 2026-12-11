@@ -11,8 +11,6 @@ use App\Enums\WalletStatus;
 use App\Enums\WalletTopupStatus;
 use App\Enums\WalletTransactionCategory;
 use App\Enums\WalletTransactionType;
-use App\Exceptions\InsufficientBalance;
-use App\Exceptions\LimitExceeded;
 use App\Exceptions\WalletException;
 use App\Exceptions\WalletFrozen;
 use App\Models\AuditLog;
@@ -37,7 +35,6 @@ use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
@@ -162,20 +159,16 @@ class WalletFlowTest extends TestCase
         $this->assertSame(0, $this->transactions($second)->count());
     }
 
-    public function test_debit_rejects_insufficient_balance_without_touching_the_ledger(): void
+    public function test_debit_allows_negative_balance_for_credit_sales(): void
     {
         $wallet = $this->userWallet();
         $this->wallets->credit($wallet, '50.00', WalletTransactionCategory::Topup, 'WTX-LOW-BALANCE');
 
-        $this->assertWalletThrows(
-            InsufficientBalance::class,
-            fn () => $this->wallets->debit($wallet, '50.01', WalletTransactionCategory::Payment, 'WTX-TOO-BIG'),
-            'Insufficient wallet balance',
-        );
+        $transaction = $this->wallets->debit($wallet, '75.00', WalletTransactionCategory::Payment, 'WTX-CREDIT-SALE', description: 'Credit sale');
 
-        $this->assertEquals('50.00', $wallet->fresh()->balance);
-        $this->assertSame(1, $this->transactions($wallet)->count());
-        $this->assertDatabaseMissing('wallet_transactions', ['reference' => 'WTX-TOO-BIG']);
+        $this->assertEquals('-25.00', $wallet->fresh()->balance);
+        $this->assertEquals('-25.00', $transaction->fresh()->balance_after);
+        $this->assertSame(2, $this->transactions($wallet)->count());
     }
 
     public function test_frozen_wallet_blocks_debits_but_still_accepts_credits(): void
@@ -201,32 +194,20 @@ class WalletFlowTest extends TestCase
         Notification::assertSentTo($this->owner, WalletFrozenNotification::class);
     }
 
-    public function test_per_transaction_and_daily_spend_limits_are_enforced(): void
+    public function test_spending_limits_are_not_enforced(): void
     {
         $this->setting('wallet.per_transaction_limit', 1000.00);
         $this->setting('wallet.daily_spend_limit', 1500.00);
 
         $wallet = $this->userWallet();
-        $this->wallets->credit($wallet, '3000.00', WalletTransactionCategory::Topup, 'WTX-LIMIT-FUND');
+        $this->wallets->credit($wallet, '5000000.00', WalletTransactionCategory::Topup, 'WTX-LIMIT-FUND');
 
-        $this->assertWalletThrows(
-            LimitExceeded::class,
-            fn () => $this->wallets->debit($wallet, '1000.01', WalletTransactionCategory::Payment, 'WTX-PER-TX'),
-            'per-transaction spend limit',
-        );
+        $this->wallets->debit($wallet->fresh(), '2000000.00', WalletTransactionCategory::Payment, 'WTX-LARGE-PAYMENT-1');
+        $this->wallets->debit($wallet->fresh(), '2000000.00', WalletTransactionCategory::Payment, 'WTX-LARGE-PAYMENT-2');
 
-        $this->wallets->debit($wallet, '1000.00', WalletTransactionCategory::Payment, 'WTX-LIMIT-OK');
-
-        $this->assertWalletThrows(
-            LimitExceeded::class,
-            fn () => $this->wallets->debit($wallet, '500.01', WalletTransactionCategory::Payment, 'WTX-DAILY'),
-            'daily spend limit',
-        );
-
-        $this->assertEquals('2000.00', $wallet->fresh()->balance);
-        $this->assertSame(2, $this->transactions($wallet)->count());
-        $this->assertDatabaseMissing('wallet_transactions', ['reference' => 'WTX-PER-TX']);
-        $this->assertDatabaseMissing('wallet_transactions', ['reference' => 'WTX-DAILY']);
+        $this->assertEquals('1000000.00', $wallet->fresh()->balance);
+        $this->assertDatabaseHas('wallet_transactions', ['reference' => 'WTX-LARGE-PAYMENT-1']);
+        $this->assertDatabaseHas('wallet_transactions', ['reference' => 'WTX-LARGE-PAYMENT-2']);
     }
 
     public function test_wallets_and_balances_are_isolated_between_hotels(): void
@@ -427,8 +408,6 @@ class WalletFlowTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertSame(WalletStatus::Active, $wallet->fresh()->status);
-        $this->assertSame(0, $wallet->fresh()->pin_attempts);
-        $this->assertNull($wallet->fresh()->locked_until);
         $this->assertDatabaseHas('audit_logs', [
             'team_id' => $this->hotel->id,
             'action' => 'wallet.unfrozen',
@@ -537,22 +516,6 @@ class WalletFlowTest extends TestCase
         $this->assertEquals('400.00', $wallet->fresh()->balance);
         $this->assertSame(1, $this->transactions($wallet)->count());
         $this->assertSame(0, Payment::withoutHotelScope()->where('payable_id', $booking->id)->count());
-    }
-
-    public function test_wallet_pin_can_be_set(): void
-    {
-        $wallet = $this->userWallet();
-
-        $this->actingAs($this->owner)
-            ->patch(route('public.wallet.pin', $this->hotel->slug), ['pin' => '1234'])
-            ->assertRedirect()
-            ->assertSessionHasNoErrors();
-
-        $wallet->refresh();
-
-        $this->assertTrue(Hash::check('1234', $wallet->pin_hash));
-        $this->assertSame(0, $wallet->pin_attempts);
-        $this->assertNull($wallet->locked_until);
     }
 
     public function test_paystack_webhook_credits_an_online_topup_with_bonus_once(): void

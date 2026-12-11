@@ -3,7 +3,7 @@ import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
-import { calendar, index, show } from '@/routes/admin/bookings';
+import { calendar, create, index, show } from '@/routes/admin/bookings';
 
 type Booking = {
     id: number;
@@ -11,6 +11,8 @@ type Booking = {
     guestName: string;
     checkIn: string | null;
     checkOut: string | null;
+    calendarDate: string;
+    calendarEvent: string;
     status: string;
     statusLabel: string;
 };
@@ -30,13 +32,45 @@ type Props = {
     days: number;
 };
 
-function includesDate(booking: Booking, date: string): boolean {
-    return Boolean(
-        booking.checkIn &&
-        booking.checkOut &&
-        booking.checkIn <= date &&
-        booking.checkOut > date,
-    );
+function formatCalendarDate(date: string): string {
+    const [year, month, day] = date.split('-').map(Number);
+    const weekday = new Date(year, month - 1, day).toLocaleDateString('en-US', {
+        weekday: 'long',
+    });
+
+    return `${date.slice(5)} (${weekday})`;
+}
+
+function bookingSpan(booking: Booking, dates: string[]) {
+    if (booking.checkIn && booking.checkOut) {
+        const checkInIndex = dates.findIndex(
+            (date) => date >= booking.checkIn!,
+        );
+        const checkOutIndex = dates.findIndex(
+            (date) => date >= booking.checkOut!,
+        );
+        const start = checkInIndex === -1 ? dates.length : checkInIndex;
+        const end = checkOutIndex === -1 ? dates.length : checkOutIndex;
+
+        if (start < end) {
+            return {
+                start,
+                end,
+                event:
+                    dates[start] === booking.checkIn ? 'Check-in' : 'In-house',
+            };
+        }
+    }
+
+    const markerIndex = dates.indexOf(booking.calendarDate);
+
+    return markerIndex === -1
+        ? null
+        : {
+              start: markerIndex,
+              end: markerIndex + 1,
+              event: booking.calendarEvent,
+          };
 }
 
 export default function BookingsCalendar({ rooms, dates, start, days }: Props) {
@@ -53,7 +87,12 @@ export default function BookingsCalendar({ rooms, dates, start, days }: Props) {
                     />
                     <div className="flex gap-2">
                         <Button asChild variant="outline">
-                            <Link href={index.url(slug)}>List view</Link>
+                            <Link href={`${index.url(slug)}?view=list`}>
+                                List view
+                            </Link>
+                        </Button>
+                        <Button asChild>
+                            <Link href={create.url(slug)}>New booking</Link>
                         </Button>
                     </div>
                 </div>
@@ -96,67 +135,125 @@ export default function BookingsCalendar({ rooms, dates, start, days }: Props) {
                                         key={date}
                                         className="min-w-24 border-r px-2 py-2 font-medium text-muted-foreground"
                                     >
-                                        {date.slice(5)}
+                                        {formatCalendarDate(date)}
                                     </th>
                                 ))}
                             </tr>
                         </thead>
                         <tbody>
-                            {rooms.map((room) => (
-                                <tr
-                                    key={room.id}
-                                    className="border-t align-top"
-                                >
-                                    <td className="sticky left-0 z-10 border-r bg-background px-3 py-2">
-                                        <div className="font-medium">
-                                            {room.number}
-                                        </div>
-                                        <div className="text-muted-foreground">
-                                            {room.roomType ?? 'Room'}
-                                        </div>
-                                    </td>
-                                    {dates.map((date) => {
-                                        const booking = room.bookings.find(
-                                            (item) => includesDate(item, date),
-                                        );
-                                        const starts =
-                                            booking?.checkIn === date;
-                                        return (
+                            {rooms.map((room) => {
+                                const bookings = room.bookings
+                                    .map((booking) => ({
+                                        booking,
+                                        span: bookingSpan(booking, dates),
+                                    }))
+                                    .filter(
+                                        (
+                                            item,
+                                        ): item is typeof item & {
+                                            span: NonNullable<typeof item.span>;
+                                        } => item.span !== null,
+                                    );
+
+                                if (bookings.length === 0) {
+                                    return (
+                                        <tr key={room.id} className="border-t">
+                                            <td className="sticky left-0 z-10 border-r bg-background px-3 py-2">
+                                                <div className="font-medium">
+                                                    {room.number}
+                                                </div>
+                                                <div className="text-muted-foreground">
+                                                    {room.roomType ?? 'Room'}
+                                                </div>
+                                            </td>
+                                            {dates.map((date) => (
+                                                <td
+                                                    key={date}
+                                                    className="h-16 border-r"
+                                                />
+                                            ))}
+                                        </tr>
+                                    );
+                                }
+
+                                return bookings.map(
+                                    ({ booking, span }, index) => (
+                                        <tr
+                                            key={`${room.id}-${booking.id}`}
+                                            className="border-t"
+                                        >
+                                            {index === 0 ? (
+                                                <td
+                                                    rowSpan={bookings.length}
+                                                    className="sticky left-0 z-10 border-r bg-background px-3 py-2 align-top"
+                                                >
+                                                    <div className="font-medium">
+                                                        {room.number}
+                                                    </div>
+                                                    <div className="text-muted-foreground">
+                                                        {room.roomType ??
+                                                            'Room'}
+                                                    </div>
+                                                </td>
+                                            ) : null}
+                                            {span.start > 0 ? (
+                                                <td
+                                                    colSpan={span.start}
+                                                    className="border-r"
+                                                />
+                                            ) : null}
                                             <td
-                                                key={date}
-                                                className="h-16 border-r px-1 py-1"
+                                                colSpan={span.end - span.start}
+                                                className="border-r p-1"
                                             >
-                                                {booking && starts ? (
-                                                    <Link
-                                                        href={show.url([
-                                                            slug,
-                                                            booking.id,
-                                                        ])}
-                                                        className="block rounded-md border bg-primary/10 p-2 text-[11px] hover:bg-primary/15"
-                                                    >
-                                                        <div className="font-medium">
+                                                <Link
+                                                    href={show.url([
+                                                        slug,
+                                                        booking.id,
+                                                    ])}
+                                                    className="block h-full min-h-16 rounded-md border bg-primary/10 p-2 text-[11px] hover:bg-primary/15"
+                                                >
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="truncate font-medium">
                                                             {booking.reference}
-                                                        </div>
-                                                        <div className="truncate text-muted-foreground">
-                                                            {booking.guestName}
-                                                        </div>
-                                                        <Badge
-                                                            variant="secondary"
-                                                            className="mt-1"
-                                                        >
+                                                        </span>
+                                                        <span className="shrink-0 text-[10px] text-muted-foreground">
+                                                            {span.event}
+                                                        </span>
+                                                    </div>
+                                                    <div className="truncate text-muted-foreground">
+                                                        {booking.guestName}
+                                                    </div>
+                                                    <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                                                        <span className="text-[10px] text-muted-foreground">
+                                                            {booking.checkIn?.slice(
+                                                                5,
+                                                            ) ?? '—'}
+                                                            {' – '}
+                                                            {booking.checkOut?.slice(
+                                                                5,
+                                                            ) ?? '—'}
+                                                        </span>
+                                                        <Badge variant="secondary">
                                                             {
                                                                 booking.statusLabel
                                                             }
                                                         </Badge>
-                                                    </Link>
-                                                ) : booking ? (
-                                                    <div className="h-full rounded-md bg-primary/5" />
-                                                ) : null}
+                                                    </div>
+                                                </Link>
                                             </td>
-                                        );
-                                    })}
-                                </tr>
-                            ))}
+                                            {span.end < dates.length ? (
+                                                <td
+                                                    colSpan={
+                                                        dates.length - span.end
+                                                    }
+                                                    className="border-r"
+                                                />
+                                            ) : null}
+                                        </tr>
+                                    ),
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>

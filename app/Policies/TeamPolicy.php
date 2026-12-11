@@ -64,6 +64,12 @@ class TeamPolicy extends HotelPolicy
         return $user->isSuperAdmin() || $user->hasTeamPermission($team, TeamPermission::CancelInvitation);
     }
 
+    public function transferOwnership(User $user, Team $team): bool
+    {
+        return ! $team->is_personal
+            && $user->hasTeamPermission($team, TeamPermission::TransferOwnership);
+    }
+
     public function leave(User $user, Team $team): bool
     {
         return ! $team->is_personal

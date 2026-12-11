@@ -7,9 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import SettingsLayout from '@/layouts/settings/layout';
 import {
-    edit as editPayments,
     test as testGateway,
     update as updatePayments,
 } from '@/routes/settings/payments';
@@ -296,7 +294,7 @@ export default function PaymentSettings({
     csrfToken,
 }: Props) {
     return (
-        <SettingsLayout>
+        <>
             <Head title="Payment settings" />
 
             <Heading
@@ -371,6 +369,6 @@ export default function PaymentSettings({
                     />
                 ))}
             </div>
-        </SettingsLayout>
+        </>
     );
 }

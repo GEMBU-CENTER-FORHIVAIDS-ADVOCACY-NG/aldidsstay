@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\TeamPermission;
 use App\Enums\TeamRole;
+use App\Services\Wallets\WalletService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -44,6 +45,13 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'locale' => fn () => app()->getLocale(),
+            'platformCoverUrl' => fn () => \App\Models\Team::query()
+                ->where('is_public', true)
+                ->where('status', \App\Enums\HotelStatus::Active->value)
+                ->whereNotNull('cover_path')
+                ->orderBy('id')
+                ->first()?->coverUrl(),
             'auth' => [
                 'user' => $user,
             ],
@@ -51,6 +59,22 @@ class HandleInertiaRequests extends Middleware
             'currentTeam' => fn () => $currentTeam ? $user?->toUserTeam($currentTeam) : null,
             'teams' => fn () => $user?->toUserTeams(includeCurrent: true) ?? [],
             'hotel' => fn () => currentHotel()?->toPublicArray() ?? null,
+            'wallet' => function () use ($user) {
+                $hotel = currentHotel();
+
+                if ($user === null || $hotel === null) {
+                    return null;
+                }
+
+                $wallet = app(WalletService::class)->findForOwner($hotel, $user);
+
+                return $wallet === null ? null : [
+                    'balance' => (float) $wallet->balance,
+                    'currency' => $wallet->currency,
+                    'status' => $wallet->status?->value ?? 'active',
+                    'url' => route('public.wallet.index', $hotel->slug),
+                ];
+            },
             'isSuperAdmin' => fn () => $user?->isSuperAdmin() ?? false,
             'isHotelOwner' => fn () => $user && $currentTeam
                 ? $user->hotelRole($currentTeam)?->value === TeamRole::Owner->value

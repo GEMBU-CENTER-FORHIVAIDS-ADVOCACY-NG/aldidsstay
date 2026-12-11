@@ -15,7 +15,7 @@ class ContactMessagePolicy extends HotelPolicy
 
     public function view(User $user, ContactMessage $message): bool
     {
-        return $this->inHotel($user, $message);
+        return $this->allowed($user, $message, TeamPermission::ManageSettings);
     }
 
     public function update(User $user, ContactMessage $message): bool

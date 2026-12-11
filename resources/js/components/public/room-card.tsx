@@ -18,7 +18,10 @@ export function RoomCard({ roomType }: { roomType: RoomTypeData }) {
 
     return (
         <article className="group overflow-hidden rounded-xl border bg-card shadow-sm transition hover:shadow-md">
-            <Link href={room([hotel!.slug, roomType.slug])} className="block">
+            <Link
+                href={room.url([hotel!.slug, roomType.slug || roomType.id])}
+                className="block"
+            >
                 <div className="relative aspect-[4/3] overflow-hidden bg-muted">
                     {image ? (
                         <img

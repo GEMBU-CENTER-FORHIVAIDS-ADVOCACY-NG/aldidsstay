@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveRoomTypeRequest;
 use App\Models\RoomType;
+use App\Support\HotelStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -20,8 +21,9 @@ class RoomTypeController extends Controller
             'roomTypes' => RoomType::query()
                 ->withCount('rooms')
                 ->orderBy('name')
-                ->get()
-                ->map(fn (RoomType $type) => $this->data($type)),
+                ->paginate(20)
+                ->withQueryString()
+                ->through(fn (RoomType $type) => $this->data($type)),
         ]);
     }
 
@@ -40,6 +42,8 @@ class RoomTypeController extends Controller
             'name', 'description', 'base_price', 'capacity', 'bed_type',
             'size', 'amenities', 'is_active',
         ]));
+
+        $this->storeImage($request, $type);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Room type created.')]);
 
@@ -64,6 +68,8 @@ class RoomTypeController extends Controller
             'size', 'amenities', 'is_active',
         ]));
 
+        $this->storeImage($request, $type);
+
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Room type updated.')]);
 
         return to_route('admin.room-types.edit', [$currentTeam, $type->id]);
@@ -86,6 +92,20 @@ class RoomTypeController extends Controller
     private function find(string $id): RoomType
     {
         return RoomType::query()->findOrFail($id);
+    }
+
+    private function storeImage(SaveRoomTypeRequest $request, RoomType $type): void
+    {
+        if (! $request->hasFile('image')) {
+            return;
+        }
+
+        $path = $request->file('image')->store(HotelStorage::path('rooms'), 'public');
+
+        $type->images()->create([
+            'path' => $path,
+            'sort_order' => ($type->images()->max('sort_order') ?? -1) + 1,
+        ]);
     }
 
     /**

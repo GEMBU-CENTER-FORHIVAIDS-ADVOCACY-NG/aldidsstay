@@ -99,6 +99,11 @@ return [
 
     ],
 
+    'markdown' => [
+        'theme' => 'aldidsstay',
+        'paths' => [resource_path('views/vendor/mail')],
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Global "From" Address

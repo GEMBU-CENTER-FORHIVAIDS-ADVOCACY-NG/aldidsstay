@@ -28,8 +28,6 @@ type WalletPaymentOption = {
     url: string;
     csrfToken: string;
     walletUrl: string;
-    requiresPin: boolean;
-    hasPin: boolean;
 };
 
 type Props = {
@@ -226,45 +224,8 @@ export default function BookingConfirmation({
                                     )}
                                 </div>
                                 <InputError message={errors.wallet} />
-                                {walletPayment.requiresPin ? (
-                                    walletPayment.hasPin ? (
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="wallet-pin">
-                                                Wallet PIN
-                                            </Label>
-                                            <Input
-                                                id="wallet-pin"
-                                                name="pin"
-                                                type="password"
-                                                inputMode="numeric"
-                                                minLength={4}
-                                                maxLength={6}
-                                                required
-                                            />
-                                            <InputError message={errors.pin} />
-                                        </div>
-                                    ) : (
-                                        <p className="text-sm text-amber-600">
-                                            Set a wallet PIN before paying.{' '}
-                                            <Link
-                                                href={walletPayment.walletUrl}
-                                                className="underline"
-                                            >
-                                                Manage wallet
-                                            </Link>
-                                        </p>
-                                    )
-                                ) : null}
                             </div>
-                            <Button
-                                type="submit"
-                                disabled={
-                                    walletPayment.requiresPin &&
-                                    !walletPayment.hasPin
-                                }
-                            >
-                                Pay from wallet
-                            </Button>
+                            <Button type="submit">Pay from wallet</Button>
                         </form>
                     </div>
                 ) : null}

@@ -1,9 +1,11 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import PaginationControls from '@/components/pagination-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
+import type { Paginator } from '@/types/wallets';
 import {
     destroy,
     index as messages,
@@ -23,7 +25,7 @@ type Message = {
 };
 
 type Props = {
-    messages: { data: Message[]; total: number };
+    messages: Paginator<Message>;
     filters: { q: string; unread: boolean };
 };
 
@@ -173,6 +175,13 @@ export default function ContactMessagesIndex({
                         ))
                     )}
                 </div>
+                <PaginationControls
+                    links={paginated.links}
+                    from={paginated.from}
+                    to={paginated.to}
+                    total={paginated.total}
+                    label="messages"
+                />
             </div>
         </>
     );

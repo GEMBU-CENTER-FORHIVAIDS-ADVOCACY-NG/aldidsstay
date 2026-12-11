@@ -12,7 +12,7 @@ class PosShiftPolicy extends HotelPolicy
     public function viewAny(User $user): bool
     {
         return $this->canManage($user, currentHotel(), TeamPermission::ManageShifts)
-            || $this->canManage($user, currentHotel(), TeamPermission::TakePayments);
+            || $this->canManage($user, currentHotel(), TeamPermission::TakeRestaurantPayments);
     }
 
     public function manage(User $user, ?PosShift $shift = null): bool

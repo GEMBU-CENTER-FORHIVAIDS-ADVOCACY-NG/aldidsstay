@@ -4,6 +4,7 @@ import { useState } from 'react';
 import CreateTeamModal from '@/components/create-team-modal';
 import Heading from '@/components/heading';
 import LeaveTeamModal from '@/components/leave-team-modal';
+import PaginationControls from '@/components/pagination-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,12 +15,13 @@ import {
 } from '@/components/ui/tooltip';
 import { edit, index } from '@/routes/teams';
 import type { Team } from '@/types';
+import type { Paginator } from '@/types/wallets';
 
 type Props = {
-    teams: Team[];
+    teamList: Paginator<Team>;
 };
 
-export default function TeamsIndex({ teams }: Props) {
+export default function TeamsIndex({ teamList }: Props) {
     const [leaveTeamDialogOpen, setLeaveTeamDialogOpen] = useState(false);
     const [teamLeaving, setTeamLeaving] = useState<Team | null>(null);
 
@@ -50,7 +52,7 @@ export default function TeamsIndex({ teams }: Props) {
                 </div>
 
                 <div className="space-y-3">
-                    {teams.map((team) => {
+                    {teamList.data.map((team) => {
                         const canLeaveTeam =
                             !team.isPersonal && team.role !== 'owner';
 
@@ -154,12 +156,19 @@ export default function TeamsIndex({ teams }: Props) {
                         );
                     })}
 
-                    {teams.length === 0 ? (
+                    {teamList.data.length === 0 ? (
                         <p className="py-8 text-center text-muted-foreground">
                             You don't belong to any hotels yet.
                         </p>
                     ) : null}
                 </div>
+                <PaginationControls
+                    links={teamList.links}
+                    from={teamList.from}
+                    to={teamList.to}
+                    total={teamList.total}
+                    label="hotels"
+                />
             </div>
 
             <LeaveTeamModal

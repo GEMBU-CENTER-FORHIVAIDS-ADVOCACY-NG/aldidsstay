@@ -61,6 +61,7 @@
         td.num, th.num { text-align: right; }
         .summary td:first-child { width: 55%; color: #6b7280; }
         .summary td:last-child { font-weight: bold; }
+        tr.total td { font-weight: bold; background: #f3f0e8; }
         .empty { color: #6b7280; font-style: italic; }
         .footer {
             margin-top: 18px;
@@ -81,15 +82,16 @@
 
     <h2>Summary</h2>
     <table class="summary">
-        <tr><td>Revenue</td><td class="num">NGN {{ number_format($report['metrics']['revenue'], 2) }}</td></tr>
+        <tr><td>Grand total revenue</td><td class="num">NGN {{ number_format($report['metrics']['revenue'], 2) }}</td></tr>
         @if ($scope === 'restaurant')
-            <tr><td>Orders</td><td class="num">{{ $report['metrics']['orders'] }}</td></tr>
+            <tr><td>Grand total orders</td><td class="num">{{ $report['metrics']['orders'] }}</td></tr>
             <tr><td>Average order</td><td class="num">NGN {{ number_format($report['metrics']['averageOrder'], 2) }}</td></tr>
         @else
             <tr><td>Occupancy now</td><td class="num">{{ $report['metrics']['occupancyPercent'] }}%</td></tr>
-            <tr><td>Bookings</td><td class="num">{{ $report['metrics']['bookings'] }}</td></tr>
+            <tr><td>Grand total bookings</td><td class="num">{{ $report['metrics']['bookings'] }}</td></tr>
         @endif
-        <tr><td>Room charges</td><td class="num">NGN {{ number_format($report['metrics']['roomCharges'], 2) }}</td></tr>
+        <tr><td>Grand total room charges</td><td class="num">NGN {{ number_format($report['metrics']['roomCharges'], 2) }}</td></tr>
+        <tr><td>Wallet funding</td><td class="num">NGN {{ number_format($report['metrics']['walletFunding'], 2) }}</td></tr>
     </table>
 
     <h2>Daily revenue</h2>
@@ -104,6 +106,11 @@
                         <td class="num">{{ $row['orders'] }}</td>
                     </tr>
                 @endforeach
+                <tr class="total">
+                    <td>Grand total</td>
+                    <td class="num">{{ number_format(array_sum(array_column($report['series'], 'revenue')), 2) }}</td>
+                    <td class="num">{{ array_sum(array_column($report['series'], 'orders')) }}</td>
+                </tr>
             </tbody>
         @else
             <thead><tr><th>Date</th><th class="num">Revenue</th><th class="num">Bookings</th></tr></thead>
@@ -115,6 +122,11 @@
                         <td class="num">{{ $row['bookings'] }}</td>
                     </tr>
                 @endforeach
+                <tr class="total">
+                    <td>Grand total</td>
+                    <td class="num">{{ number_format(array_sum(array_column($report['series'], 'revenue')), 2) }}</td>
+                    <td class="num">{{ array_sum(array_column($report['series'], 'bookings')) }}</td>
+                </tr>
             </tbody>
         @endif
     </table>
@@ -129,6 +141,7 @@
                 @foreach ($report['salesByMethod'] as $row)
                     <tr><td>{{ $row['method'] }}</td><td class="num">{{ number_format($row['total'], 2) }}</td></tr>
                 @endforeach
+                <tr class="total"><td>Grand total</td><td class="num">{{ number_format(array_sum(array_column($report['salesByMethod'], 'total')), 2) }}</td></tr>
             </tbody>
         </table>
     @endif
@@ -145,6 +158,7 @@
                         <td class="num">{{ $row['occupiedRooms'] }}</td>
                     </tr>
                 @endforeach
+                <tr class="total"><td>Grand total</td><td class="num">—</td><td class="num">{{ array_sum(array_column($report['occupancySeries'], 'occupiedRooms')) }}</td></tr>
             </tbody>
         </table>
 
@@ -155,6 +169,7 @@
                 @foreach ($report['bookingsByStatus'] as $row)
                     <tr><td>{{ $row['status'] }}</td><td class="num">{{ $row['count'] }}</td></tr>
                 @endforeach
+                <tr class="total"><td>Grand total</td><td class="num">{{ array_sum(array_column($report['bookingsByStatus'], 'count')) }}</td></tr>
             </tbody>
         </table>
 
@@ -172,34 +187,132 @@
                             <td class="num">{{ number_format($row['revenue'], 2) }}</td>
                         </tr>
                     @endforeach
+                    <tr class="total">
+                        <td>Grand total</td>
+                        <td class="num">{{ array_sum(array_column($report['bookingsBySource'], 'count')) }}</td>
+                        <td class="num">{{ number_format(array_sum(array_column($report['bookingsBySource'], 'revenue')), 2) }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        @endif
+
+        <h2>Sales by guest</h2>
+        @if (count($report['salesByGuest']) === 0)
+            <p class="empty">No guest sales in this period.</p>
+        @else
+            <table>
+                <thead><tr><th>Guest</th><th>Email</th><th class="num">Bookings</th><th class="num">Revenue</th></tr></thead>
+                <tbody>
+                    @foreach ($report['salesByGuest'] as $row)
+                        <tr>
+                            <td>{{ $row['name'] }}</td>
+                            <td>{{ $row['email'] }}</td>
+                            <td class="num">{{ $row['bookings'] }}</td>
+                            <td class="num">{{ number_format($row['total'], 2) }}</td>
+                        </tr>
+                    @endforeach
+                    <tr class="total">
+                        <td>Grand total</td><td></td>
+                        <td class="num">{{ array_sum(array_column($report['salesByGuest'], 'bookings')) }}</td>
+                        <td class="num">{{ number_format(array_sum(array_column($report['salesByGuest'], 'total')), 2) }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        @endif
+
+        <h2>Sales by room</h2>
+        @if (count($report['salesByRoom']) === 0)
+            <p class="empty">No room sales in this period.</p>
+        @else
+            <table>
+                <thead><tr><th>Room</th><th>Category</th><th class="num">Bookings</th><th class="num">Revenue</th></tr></thead>
+                <tbody>
+                    @foreach ($report['salesByRoom'] as $row)
+                        <tr>
+                            <td>{{ $row['room'] }}</td>
+                            <td>{{ $row['category'] }}</td>
+                            <td class="num">{{ $row['bookings'] }}</td>
+                            <td class="num">{{ number_format($row['total'], 2) }}</td>
+                        </tr>
+                    @endforeach
+                    <tr class="total">
+                        <td>Grand total</td><td></td>
+                        <td class="num">{{ array_sum(array_column($report['salesByRoom'], 'bookings')) }}</td>
+                        <td class="num">{{ number_format(array_sum(array_column($report['salesByRoom'], 'total')), 2) }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        @endif
+
+        <h2>Sales by room category</h2>
+        @if (count($report['salesByRoomCategory']) === 0)
+            <p class="empty">No room category sales in this period.</p>
+        @else
+            <table>
+                <thead><tr><th>Category</th><th class="num">Rooms</th><th class="num">Bookings</th><th class="num">Revenue</th></tr></thead>
+                <tbody>
+                    @foreach ($report['salesByRoomCategory'] as $row)
+                        <tr>
+                            <td>{{ $row['category'] }}</td>
+                            <td class="num">{{ $row['rooms'] }}</td>
+                            <td class="num">{{ $row['bookings'] }}</td>
+                            <td class="num">{{ number_format($row['total'], 2) }}</td>
+                        </tr>
+                    @endforeach
+                    <tr class="total">
+                        <td>Grand total</td>
+                        <td class="num">{{ array_sum(array_column($report['salesByRoomCategory'], 'rooms')) }}</td>
+                        <td class="num">{{ array_sum(array_column($report['salesByRoomCategory'], 'bookings')) }}</td>
+                        <td class="num">{{ number_format(array_sum(array_column($report['salesByRoomCategory'], 'total')), 2) }}</td>
+                    </tr>
                 </tbody>
             </table>
         @endif
     @else
-        <h2>Today's sales by hour</h2>
-        <table>
-            <thead><tr><th>Hour</th><th class="num">Total</th></tr></thead>
-            <tbody>
-                @foreach ($report['salesByHour'] as $row)
-                    <tr><td>{{ $row['hour'] }}</td><td class="num">{{ number_format($row['total'], 2) }}</td></tr>
-                @endforeach
-            </tbody>
-        </table>
+        <h2>Sales by customer</h2>
+        @if (count($report['salesByCustomer']) === 0)
+            <p class="empty">No customer sales in this period.</p>
+        @else
+            <table>
+                <thead><tr><th>Customer</th><th>Email</th><th class="num">Orders</th><th class="num">Revenue</th></tr></thead>
+                <tbody>
+                    @foreach ($report['salesByCustomer'] as $row)
+                        <tr>
+                            <td>{{ $row['name'] }}</td>
+                            <td>{{ $row['email'] }}</td>
+                            <td class="num">{{ $row['orders'] }}</td>
+                            <td class="num">{{ number_format($row['total'], 2) }}</td>
+                        </tr>
+                    @endforeach
+                    <tr class="total">
+                        <td>Grand total</td><td></td>
+                        <td class="num">{{ array_sum(array_column($report['salesByCustomer'], 'orders')) }}</td>
+                        <td class="num">{{ number_format(array_sum(array_column($report['salesByCustomer'], 'total')), 2) }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        @endif
 
-        <h2>Top menu items</h2>
-        @if (count($report['topMenuItems']) === 0)
+        <h2>Sales by items</h2>
+        @if (count($report['salesByItems']) === 0)
             <p class="empty">No restaurant sales in this period.</p>
         @else
             <table>
-                <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Revenue</th></tr></thead>
+                <thead><tr><th>Item</th><th>Category</th><th class="num">Qty</th><th class="num">Revenue</th></tr></thead>
                 <tbody>
-                    @foreach ($report['topMenuItems'] as $row)
+                    @foreach ($report['salesByItems'] as $row)
                         <tr>
                             <td>{{ $row['name'] }}</td>
+                            <td>{{ $row['category'] }}</td>
                             <td class="num">{{ $row['qty'] }}</td>
                             <td class="num">{{ number_format($row['total'], 2) }}</td>
                         </tr>
                     @endforeach
+                    <tr class="total">
+                        <td>Grand total</td><td></td>
+                        <td class="num">{{ array_sum(array_column($report['salesByItems'], 'qty')) }}</td>
+                        <td class="num">{{ number_format(array_sum(array_column($report['salesByItems'], 'total')), 2) }}</td>
+                    </tr>
                 </tbody>
             </table>
         @endif
@@ -214,6 +327,7 @@
                     @foreach ($report['restaurantSalesByCategory'] as $row)
                         <tr><td>{{ $row['label'] }}</td><td class="num">{{ number_format($row['total'], 2) }}</td></tr>
                     @endforeach
+                    <tr class="total"><td>Grand total</td><td class="num">{{ number_format(array_sum(array_column($report['restaurantSalesByCategory'], 'total')), 2) }}</td></tr>
                 </tbody>
             </table>
         @endif
@@ -228,6 +342,7 @@
                     @foreach ($report['restaurantSalesByChannel'] as $row)
                         <tr><td>{{ $row['label'] }}</td><td class="num">{{ number_format($row['total'], 2) }}</td></tr>
                     @endforeach
+                    <tr class="total"><td>Grand total</td><td class="num">{{ number_format(array_sum(array_column($report['restaurantSalesByChannel'], 'total')), 2) }}</td></tr>
                 </tbody>
             </table>
         @endif

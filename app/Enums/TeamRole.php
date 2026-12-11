@@ -10,6 +10,7 @@ enum TeamRole: string
     case Waiter = 'waiter';
     case Cashier = 'cashier';
     case Kitchen = 'kitchen';
+    case Housekeeping = 'housekeeping';
 
     /**
      * Get the display label for the role.
@@ -23,6 +24,7 @@ enum TeamRole: string
             self::Waiter => 'Waiter',
             self::Cashier => 'Cashier',
             self::Kitchen => 'Kitchen',
+            self::Housekeeping => 'Housekeeping',
         };
     }
 
@@ -43,11 +45,13 @@ enum TeamRole: string
                 TeamPermission::CreateInvitation,
                 TeamPermission::CancelInvitation,
                 TeamPermission::ManageBookings,
+                TeamPermission::ManageHousekeeping,
                 TeamPermission::CheckInGuests,
                 TeamPermission::ManageFolio,
                 TeamPermission::TakeOrders,
                 TeamPermission::PrepareOrders,
-                TeamPermission::TakePayments,
+                TeamPermission::TakeHotelPayments,
+                TeamPermission::TakeRestaurantPayments,
                 TeamPermission::ManageShifts,
                 TeamPermission::ViewReports,
                 TeamPermission::ManageSettings,
@@ -59,24 +63,28 @@ enum TeamRole: string
             ],
             self::Receptionist => [
                 TeamPermission::ManageBookings,
+                TeamPermission::ManageHousekeeping,
                 TeamPermission::CheckInGuests,
                 TeamPermission::ManageFolio,
-                TeamPermission::TakePayments,
+                TeamPermission::TakeHotelPayments,
                 TeamPermission::ManageWallet,
                 TeamPermission::ViewReports,
             ],
-            self::Waiter => [
+            self::Waiter, => [
                 TeamPermission::TakeOrders,
             ],
             self::Cashier => [
                 TeamPermission::TakeOrders,
-                TeamPermission::TakePayments,
+                TeamPermission::TakeRestaurantPayments,
                 TeamPermission::ManageWallet,
                 TeamPermission::ManageShifts,
                 TeamPermission::ViewReports,
             ],
             self::Kitchen => [
                 TeamPermission::PrepareOrders,
+            ],
+            self::Housekeeping => [
+                TeamPermission::ManageHousekeeping,
             ],
         };
     }
@@ -101,6 +109,7 @@ enum TeamRole: string
             self::Cashier => 3,
             self::Waiter => 2,
             self::Kitchen => 1,
+            self::Housekeeping => 1,
         };
     }
 

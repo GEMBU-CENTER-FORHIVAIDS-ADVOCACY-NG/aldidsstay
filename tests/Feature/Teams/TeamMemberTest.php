@@ -6,6 +6,7 @@ use App\Enums\TeamRole;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class TeamMemberTest extends TestCase
@@ -178,5 +179,44 @@ class TeamMemberTest extends TestCase
             ->assertRedirect(route('teams.edit', $team));
 
         $this->assertFalse($waiter->fresh()->belongsToTeam($team));
+    }
+
+    public function test_ownership_can_be_transferred_to_another_member(): void
+    {
+        $owner = User::factory()->create();
+        $member = User::factory()->create();
+        $team = Team::factory()->create(['is_personal' => false]);
+
+        $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+        $team->members()->attach($member, ['role' => TeamRole::Manager->value]);
+
+        $this->actingAs($owner)
+            ->post(route('teams.members.transfer-ownership', [$team, $member]))
+            ->assertRedirect(route('teams.edit', $team));
+
+        $this->assertEquals(
+            TeamRole::Owner->value,
+            $team->members()->where('user_id', $member->id)->first()->pivot->role->value,
+        );
+        $this->assertEquals(
+            TeamRole::Manager->value,
+            $team->members()->where('user_id', $owner->id)->first()->pivot->role->value,
+        );
+
+        $this->actingAs($member)
+            ->post(route('teams.members.transfer-ownership', [$team, $owner]))
+            ->assertRedirect(route('teams.edit', $team));
+    }
+
+    public function test_staff_management_page_uses_settings_route(): void
+    {
+        $owner = User::factory()->create();
+        $team = Team::factory()->create();
+        $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+
+        $this->actingAs($owner)
+            ->get(route('settings.staff.index', $team->slug))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('settings/staff/index'));
     }
 }

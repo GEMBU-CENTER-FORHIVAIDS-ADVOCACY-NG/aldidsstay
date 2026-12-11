@@ -6,7 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveMenuCategoryRequest;
 use App\Models\MenuCategory;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,9 +25,32 @@ class MenuCategoryController extends Controller
                 ->withCount('items')
                 ->orderBy('sort_order')
                 ->orderBy('name')
-                ->get()
-                ->map(fn (MenuCategory $category) => $this->data($category)),
+                ->paginate(20)
+                ->withQueryString()
+                ->through(fn (MenuCategory $category) => $this->data($category)),
         ]);
+    }
+
+    public function reorder(Request $request, string $currentTeam): RedirectResponse
+    {
+        Gate::authorize('create', MenuCategory::class);
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'distinct', Rule::exists('menu_categories', 'id')->where('team_id', currentHotelId())],
+        ]);
+
+        DB::transaction(function () use ($data): void {
+            foreach ($data['ids'] as $index => $id) {
+                MenuCategory::query()->whereKey($id)->update(['sort_order' => ($index + 1) * 10]);
+            }
+        });
+
+        Cache::forget(hotelCacheKey('menu:categories-list'));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Category order saved.')]);
+
+        return back();
     }
 
     public function create(string $currentTeam): Response
@@ -41,6 +68,7 @@ class MenuCategoryController extends Controller
             'name', 'description', 'sort_order', 'is_active',
         ]));
 
+        Cache::forget(hotelCacheKey('menu:categories-list'));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu category created.')]);
 
         return to_route('admin.menu-categories.edit', [$currentTeam, $category->id]);
@@ -63,6 +91,7 @@ class MenuCategoryController extends Controller
             'name', 'description', 'sort_order', 'is_active',
         ]));
 
+        Cache::forget(hotelCacheKey('menu:categories-list'));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu category updated.')]);
 
         return to_route('admin.menu-categories.edit', [$currentTeam, $model->id]);
@@ -77,6 +106,7 @@ class MenuCategoryController extends Controller
 
         $model->delete();
 
+        Cache::forget(hotelCacheKey('menu:categories-list'));
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu category deleted.')]);
 
         return to_route('admin.menu-categories.index', $currentTeam);

@@ -1,11 +1,13 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import PaginationControls from '@/components/pagination-controls';
 import { StatCard } from '@/components/stat-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
 import { destroy, index as reviews, update } from '@/routes/admin/reviews';
 import { review as publicReview } from '@/routes/public';
+import type { Paginator } from '@/types/wallets';
 
 type Review = {
     id: number;
@@ -21,7 +23,7 @@ type Review = {
 };
 
 type Props = {
-    reviews: { data: Review[]; total: number };
+    reviews: Paginator<Review>;
     filters: { status: string };
     summary: {
         total: number;
@@ -193,6 +195,13 @@ export default function ReviewsIndex({
                         ))
                     )}
                 </div>
+                <PaginationControls
+                    links={paginated.links}
+                    from={paginated.from}
+                    to={paginated.to}
+                    total={paginated.total}
+                    label="reviews"
+                />
             </div>
         </>
     );

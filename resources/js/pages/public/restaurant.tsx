@@ -122,16 +122,26 @@ export default function Restaurant({ featuredItems, tables }: Props) {
                 <div className="mt-20 rounded-2xl bg-primary px-8 py-12 text-center text-primary-foreground">
                     <h2 className="text-2xl font-bold">Hungry already?</h2>
                     <p className="mt-2 text-primary-foreground/80">
-                        Browse the full menu and plan your next meal with us.
+                        Browse the full menu, order ahead for takeaway or room
+                        service, or reserve a table for your visit.
                     </p>
-                    <Button
-                        variant="secondary"
-                        size="lg"
-                        className="mt-6"
-                        asChild
-                    >
-                        <Link href={menuRoute(hotel!.slug)}>View the menu</Link>
-                    </Button>
+                    <div className="mt-6 flex flex-wrap justify-center gap-3">
+                        <Button variant="secondary" size="lg" asChild>
+                            <Link href={menuRoute(hotel!.slug)}>
+                                View the menu
+                            </Link>
+                        </Button>
+                        <Button
+                            size="lg"
+                            variant="outline"
+                            className="border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                            asChild
+                        >
+                            <Link href={`/h/${hotel!.slug}/reserve`}>
+                                Reserve a table
+                            </Link>
+                        </Button>
+                    </div>
                 </div>
             </div>
         </PublicLayout>

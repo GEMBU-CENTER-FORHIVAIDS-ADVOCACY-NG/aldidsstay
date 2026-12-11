@@ -1,0 +1,112 @@
+# Public & Admin API (v1)
+
+The guest-facing site (rooms, booking, restaurant ordering) can be hosted
+on a separate origin — a static site, SPA or another app — and talk to the
+AldidsStay admin backend over this REST API. Everything the admin manages
+(room types, menu, tables, gallery, prices) is served from the same
+database the admin panel writes to, so changes in **Settings / Rooms / Menu**
+appear on the public site immediately.
+
+- **Base URL:** `https://<your-domain>/api/v1`
+- **Format:** JSON. Errors use Laravel’s standard shape
+  (`422` validation `{message, errors}`, `401`/`403`/`404` with `message`).
+- **Rate limits:** writes are throttled (10/min/IP); reads use the default
+  API limiter.
+- **CORS:** set `API_CORS_ORIGINS` to your public site’s origin(s).
+
+## Public endpoints (no key required)
+
+Hotel-scoped by slug; unknown, private or suspended hotels return `404`.
+
+| Method | Endpoint                                                                               | Notes                                                 |
+| ------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| GET    | `/hotels?q=`                                                                           | Public hotels list (search by name/city/state)        |
+| GET    | `/hotels/{slug}`                                                                       | Hotel profile, contact, check-in/out times, currency  |
+| GET    | `/hotels/{slug}/rooms?capacity=&max_price=&amenity=&check_in=&check_out=`              | Room types with images + availability filter          |
+| GET    | `/hotels/{slug}/rooms/{roomSlug}`                                                      | Room type detail + amenities                          |
+| GET    | `/hotels/{slug}/availability?check_in=&check_out=&capacity=&promo_code=`               | Available rooms per type + server pricing quote       |
+| GET    | `/hotels/{slug}/menu?search=&category=&dietary=&max_price=`                            | Menu grouped by category                              |
+| GET    | `/hotels/{slug}/restaurant/tables`                                                     | Active restaurant tables                              |
+| GET    | `/hotels/{slug}/gallery`                                                               | Gallery images (paginated)                            |
+| GET    | `/hotels/{slug}/reviews?limit=`                                                        | Approved reviews                                      |
+| POST   | `/hotels/{slug}/contact`                                                               | Contact form → admin inbox                            |
+| POST   | `/hotels/{slug}/bookings`                                                              | Create booking (see below)                            |
+| GET    | `/hotels/{slug}/bookings/{reference}?email=`                                           | Track a booking (email must match the guest)          |
+| POST   | `/hotels/{slug}/bookings/{reference}/cancel` `{email, reason?}`                        | Cancel + wallet refund reversal                       |
+| POST   | `/hotels/{slug}/bookings/{reference}/pay-initialize` `{email, provider, payment_type}` | Returns `{checkout_url}` for Paystack/Flutterwave     |
+| POST   | `/hotels/{slug}/orders`                                                                | Create food order (see below)                         |
+| GET    | `/hotels/{slug}/orders/{orderNumber}?email=`                                           | Track an order (email must match)                     |
+| POST   | `/hotels/{slug}/orders/{orderNumber}/pay-initialize` `{email, provider}`               | Returns `{checkout_url}`                              |
+| POST   | `/hotels/{slug}/reservations`                                                          | Table reservation (capacity + blocked dates enforced) |
+
+### Create a booking
+
+```bash
+curl -X POST $BASE/hotels/lagos-grand/bookings -H 'Content-Type: application/json' -d '{
+  "room_type_id": 3,
+  "check_in": "2026-12-24", "check_out": "2026-12-26",
+  "adults": 2, "children": 0,
+  "full_name": "Ada Guest", "email": "ada@example.com", "phone": "+234...",
+  "notes": "Late arrival", "promo_code": "FESTIVE10"
+}'
+# → 201 { data: { reference, total, outstanding, … },
+#         payment: { providers: [...], deposit_amount, initialize_url } }
+```
+
+Send either `room_id` (specific room) or `room_type_id` (server picks the
+first available room). Pricing is always computed server-side; overlapping
+bookings are rejected with `422`. The booking starts `pending` and holds the
+room for `hotel.booking.pending_expiry_hours` (24h) until paid — pay via
+`pay-initialize`, which returns the gateway checkout URL to redirect the
+guest to. Gateway callbacks/webhooks stay on this backend, so payment
+confirmation works exactly as on the built-in site.
+
+### Create a food order
+
+```bash
+curl -X POST $BASE/hotels/lagos-grand/orders -H 'Content-Type: application/json' -d '{
+  "type": "takeaway",
+  "contact_name": "Ada Guest", "contact_phone": "+234...",
+  "contact_email": "ada@example.com",
+  "payment_method": "pay_at_hotel",
+  "items": [{"menu_item_id": 12, "quantity": 2, "notes": "no pepper"}]
+}'
+# type: dine_in (needs restaurant_table_id) | takeaway | room_service
+#       (room_service needs booking_reference of a checked-in booking
+#        whose guest email matches contact_email; charged to the folio)
+# payment_method: pay_at_hotel | paystack | flutterwave
+# → 201 { data: { order_number, total, status, … }, payment: { checkout_url } }
+```
+
+Item prices are re-checked server-side; unavailable items and occupied
+tables are rejected with `422`. Orders appear instantly on the kitchen
+board and POS.
+
+## Admin endpoints (API key required)
+
+Generate a per-hotel key in **Settings → API access** (shown once; only its
+hash is stored). Send it as `X-Api-Key: ask_…`. A key only ever sees its own
+hotel.
+
+| Method | Endpoint                                                       | Notes                                                                                      |
+| ------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| GET    | `/admin/hotels/{slug}/bookings?status=&from=&to=&q=&per_page=` | Bookings list                                                                              |
+| GET    | `/admin/hotels/{slug}/orders?status=&q=`                       | Orders list                                                                                |
+| GET    | `/admin/hotels/{slug}/rooms`                                   | Room types with rooms + statuses                                                           |
+| GET    | `/admin/hotels/{slug}/menu`                                    | Menu items incl. station/barcode                                                           |
+| GET    | `/admin/hotels/{slug}/summary`                                 | Today: arrivals, departures, due/overdue check-outs, in-house, pending, occupancy, revenue |
+
+```bash
+curl $BASE/admin/hotels/lagos-grand/summary -H "X-Api-Key: ask_..."
+```
+
+## Notes
+
+- **Payments:** gateway keys remain per-hotel in Settings → Payments;
+  `pay-initialize` uses that hotel’s enabled gateway. Webhook URLs are the
+  existing per-hotel `/webhooks/{hotel}/paystack|flutterwave` on this backend.
+- **Tracking endpoints** require the booking/order email as a lightweight
+  shared secret (the reference alone is not enough). For guest accounts,
+  the hosted frontend should use its own auth and pass the account email.
+- **Wallet payments** are only available through the built-in logged-in
+  site in v1; the API supports pay-at-hotel and online gateway payments.

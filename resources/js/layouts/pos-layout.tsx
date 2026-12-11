@@ -7,7 +7,7 @@ import {
     Store,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { dashboard } from '@/routes';
+import { restaurantDashboard } from '@/routes';
 import { index as orders } from '@/routes/admin/orders';
 import { index as pos, kitchen } from '@/routes/admin/pos';
 import { index as reports } from '@/routes/admin/reports';
@@ -25,14 +25,14 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
 
     return (
         <div className="min-h-screen bg-muted/20">
-            <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
+            <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur print:hidden">
                 <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3">
                     <div className="flex items-center gap-3">
                         <Button asChild size="icon" variant="ghost">
                             <Link
                                 href={
                                     page.props.currentTeam
-                                        ? dashboard(slug)
+                                        ? restaurantDashboard(slug)
                                         : '/'
                                 }
                             >
@@ -69,16 +69,22 @@ export default function PosLayout({ children }: { children: React.ReactNode }) {
                         </Button>
                         {can('report:view') && (
                             <Button asChild size="sm" variant="outline">
-                                <Link href={reports.url(slug)}>
+                                <Link
+                                    href={reports.url(slug, {
+                                        query: { scope: 'restaurant' },
+                                    })}
+                                >
                                     <ChartNoAxesColumn className="size-4" />{' '}
-                                    Reports
+                                    Restaurant report
                                 </Link>
                             </Button>
                         )}
                     </nav>
                 </div>
             </header>
-            <main className="mx-auto max-w-[1600px] p-4">{children}</main>
+            <main className="mx-auto max-w-[1600px] p-4 print:max-w-none print:p-0">
+                {children}
+            </main>
         </div>
     );
 }

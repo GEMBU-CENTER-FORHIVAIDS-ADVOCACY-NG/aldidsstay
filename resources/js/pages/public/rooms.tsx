@@ -2,9 +2,11 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import PublicLayout from '@/layouts/public/layout';
+import { DateRangePicker } from '@/components/public/date-range-picker';
 import { EmptyState } from '@/components/public/empty-state';
 import { PageHeader } from '@/components/public/page-header';
 import { RoomCard } from '@/components/public/room-card';
+import PaginationControls from '@/components/pagination-controls';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +19,7 @@ import {
 } from '@/components/ui/select';
 import { rooms as roomsRoute } from '@/routes/public';
 import type { RoomTypeData } from '@/types';
+import type { Paginator } from '@/types/wallets';
 
 type AmenityOption = { id: number; name: string; slug: string };
 
@@ -29,7 +32,7 @@ type Filters = {
 };
 
 type Props = {
-    roomTypes: RoomTypeData[];
+    roomTypes: Paginator<RoomTypeData>;
     amenitiesList: AmenityOption[];
     filters: Filters;
 };
@@ -88,35 +91,17 @@ export default function Rooms({ roomTypes, amenitiesList, filters }: Props) {
                         <SlidersHorizontal className="h-4 w-4" /> Filter rooms
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-                        <div className="space-y-1.5">
-                            <Label htmlFor="check_in">Check in</Label>
-                            <Input
-                                id="check_in"
-                                type="date"
-                                value={form.check_in}
-                                onChange={(event) =>
-                                    setForm({
-                                        ...form,
-                                        check_in: event.target.value,
-                                    })
-                                }
-                            />
-                        </div>
-                        <div className="space-y-1.5">
-                            <Label htmlFor="check_out">Check out</Label>
-                            <Input
-                                id="check_out"
-                                type="date"
-                                min={form.check_in || undefined}
-                                value={form.check_out}
-                                onChange={(event) =>
-                                    setForm({
-                                        ...form,
-                                        check_out: event.target.value,
-                                    })
-                                }
-                            />
-                        </div>
+                        <DateRangePicker
+                            checkIn={form.check_in}
+                            checkOut={form.check_out}
+                            onChange={({ checkIn, checkOut }) =>
+                                setForm({
+                                    ...form,
+                                    check_in: checkIn,
+                                    check_out: checkOut,
+                                })
+                            }
+                        />
                         <div className="space-y-1.5">
                             <Label htmlFor="capacity">Guests</Label>
                             <Select
@@ -194,15 +179,17 @@ export default function Rooms({ roomTypes, amenitiesList, filters }: Props) {
 
                 <div className="mt-10 flex items-center justify-between">
                     <p className="text-sm text-muted-foreground">
-                        {roomTypes.length}{' '}
-                        {roomTypes.length === 1 ? 'room type' : 'room types'}{' '}
+                        {roomTypes.total ?? 0}{' '}
+                        {(roomTypes.total ?? 0) === 1
+                            ? 'room type'
+                            : 'room types'}{' '}
                         available
                     </p>
                 </div>
 
-                {roomTypes.length ? (
+                {roomTypes.data.length ? (
                     <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {roomTypes.map((roomType) => (
+                        {roomTypes.data.map((roomType) => (
                             <RoomCard key={roomType.id} roomType={roomType} />
                         ))}
                     </div>
@@ -217,6 +204,15 @@ export default function Rooms({ roomTypes, amenitiesList, filters }: Props) {
                         />
                     </div>
                 )}
+                <div className="mt-6">
+                    <PaginationControls
+                        links={roomTypes.links}
+                        from={roomTypes.from}
+                        to={roomTypes.to}
+                        total={roomTypes.total}
+                        label="room types"
+                    />
+                </div>
             </div>
         </PublicLayout>
     );

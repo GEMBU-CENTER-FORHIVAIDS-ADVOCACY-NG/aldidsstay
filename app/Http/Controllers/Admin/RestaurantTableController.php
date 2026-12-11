@@ -17,13 +17,17 @@ class RestaurantTableController extends Controller
         Gate::authorize('viewAny', RestaurantTable::class);
 
         return Inertia::render('admin/restaurant-tables/index', [
-            'tables' => RestaurantTable::query()->orderBy('name')->get()->map(fn (RestaurantTable $table) => [
-                'id' => $table->id,
-                'name' => $table->name,
-                'capacity' => $table->capacity,
-                'location' => $table->location,
-                'isActive' => $table->is_active,
-            ])->values()->all(),
+            'tables' => RestaurantTable::query()
+                ->orderBy('name')
+                ->paginate(20)
+                ->withQueryString()
+                ->through(fn (RestaurantTable $table) => [
+                    'id' => $table->id,
+                    'name' => $table->name,
+                    'capacity' => $table->capacity,
+                    'location' => $table->location,
+                    'isActive' => $table->is_active,
+                ]),
         ]);
     }
 

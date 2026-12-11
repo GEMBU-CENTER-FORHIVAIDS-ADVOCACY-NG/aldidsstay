@@ -151,7 +151,7 @@ class PaystackGateway implements PaymentGatewayDriver
         return Http::withToken((string) $this->config->secretKey)
             ->acceptJson()
             ->timeout(10)
-            ->retry(2, 250);
+            ->retry(2, 250, throw: false);
     }
 
     private function toMinorUnits(float $amount): int

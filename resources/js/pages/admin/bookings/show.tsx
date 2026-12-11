@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { StatCard } from '@/components/stat-card';
@@ -90,6 +91,8 @@ function money(amount: number): string {
     }).format(amount);
 }
 
+type PaymentRow = { method: string; amount: string };
+
 export default function BookingShow({
     booking,
     rooms = [],
@@ -101,6 +104,32 @@ export default function BookingShow({
     const canEdit = !['cancelled', 'no_show', 'checked_out'].includes(
         booking.status,
     );
+    const [paymentRows, setPaymentRows] = useState<PaymentRow[]>([
+        { method: 'cash', amount: '' },
+    ]);
+
+    const paymentTotal = useMemo(
+        () =>
+            paymentRows.reduce(
+                (sum, row) => sum + (Number(row.amount) || 0),
+                0,
+            ),
+        [paymentRows],
+    );
+    const remainingAfterRows = Math.max(0, booking.outstanding - paymentTotal);
+
+    const setRow = (index: number, patch: Partial<PaymentRow>) => {
+        setPaymentRows((rows) =>
+            rows.map((row, i) => (i === index ? { ...row, ...patch } : row)),
+        );
+    };
+    const addRow = () =>
+        setPaymentRows((rows) => [
+            ...rows,
+            { method: 'cash', amount: remainingAfterRows.toFixed(2) },
+        ]);
+    const removeRow = (index: number) =>
+        setPaymentRows((rows) => rows.filter((_, i) => i !== index));
 
     return (
         <>
@@ -171,6 +200,24 @@ export default function BookingShow({
                             )}
                         </Form>
                     )}
+                    {!['cancelled', 'no_show', 'checked_out'].includes(
+                        booking.status,
+                    ) &&
+                        booking.outstanding > 0 && (
+                            <Form
+                                method="post"
+                                action={`/${slug}/bookings/${booking.id}/payment-link`}
+                            >
+                                {({ processing }) => (
+                                    <Button
+                                        variant="outline"
+                                        disabled={processing}
+                                    >
+                                        Send payment link
+                                    </Button>
+                                )}
+                            </Form>
+                        )}
                     {!['cancelled', 'no_show', 'checked_out'].includes(
                         booking.status,
                     ) && (
@@ -312,6 +359,11 @@ export default function BookingShow({
                                         <InputError
                                             message={errors.check_out}
                                         />
+                                        <p className="text-xs text-muted-foreground">
+                                            Extending checkout adds room charges
+                                            for the extra nights to the guest
+                                            folio.
+                                        </p>
                                     </div>
                                     <div className="grid gap-2">
                                         <Label htmlFor="adults">Adults</Label>
@@ -513,68 +565,228 @@ export default function BookingShow({
                         </tbody>
                     </table>
                     <div className="space-y-4 border-t p-4">
-                        <Form
-                            {...storePayment.form([slug, booking.id])}
-                            className="grid gap-3 md:grid-cols-4"
-                        >
-                            {({ errors, processing }) => (
-                                <>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="provider">Method</Label>
-                                        <select
-                                            id="provider"
-                                            name="provider"
-                                            defaultValue="cash"
-                                            className="rounded-md border bg-background px-3 py-2 text-sm"
-                                        >
-                                            <option value="cash">Cash</option>
-                                            <option value="pos">
-                                                POS card
-                                            </option>
-                                            <option value="bank_transfer">
-                                                Bank transfer
-                                            </option>
-                                            <option value="wallet">
-                                                Guest wallet
-                                            </option>
-                                        </select>
-                                    </div>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="amount">Amount</Label>
-                                        <Input
-                                            id="amount"
-                                            name="amount"
-                                            type="number"
-                                            min="0.01"
-                                            step="0.01"
-                                            required
-                                        />
-                                    </div>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="pin">Wallet PIN</Label>
-                                        <Input
-                                            id="pin"
-                                            name="pin"
-                                            type="password"
-                                            autoComplete="off"
-                                        />
-                                    </div>
-                                    <div className="flex items-end">
-                                        <Button
-                                            type="submit"
-                                            disabled={processing}
-                                            className="w-full"
-                                        >
-                                            Record payment
-                                        </Button>
-                                    </div>
-                                    <InputError
-                                        message={errors.payment}
-                                        className="md:col-span-4"
-                                    />
-                                </>
-                            )}
-                        </Form>
+                        {booking.outstanding > 0 ? (
+                            <Form
+                                {...storePayment.form([slug, booking.id])}
+                                className="space-y-3"
+                                options={{ preserveScroll: true }}
+                                onSuccess={() =>
+                                    setPaymentRows([
+                                        { method: 'cash', amount: '' },
+                                    ])
+                                }
+                            >
+                                {({ errors, processing }) => (
+                                    <>
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div>
+                                                <p className="text-sm font-medium">
+                                                    Record payment
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    Add one or more payment
+                                                    methods. Totals are applied
+                                                    to the folio balance.
+                                                </p>
+                                            </div>
+                                            <p className="text-sm text-muted-foreground">
+                                                Outstanding:{' '}
+                                                <span className="font-medium text-foreground">
+                                                    {money(booking.outstanding)}
+                                                </span>
+                                            </p>
+                                        </div>
+
+                                        <div className="overflow-x-auto rounded-md border">
+                                            <table className="w-full text-sm">
+                                                <thead className="bg-muted/50 text-left">
+                                                    <tr>
+                                                        <th className="px-3 py-2 font-medium">
+                                                            Method
+                                                        </th>
+                                                        <th className="px-3 py-2 font-medium">
+                                                            Amount
+                                                        </th>
+                                                        <th className="w-16 px-3 py-2" />
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {paymentRows.map(
+                                                        (row, index) => (
+                                                            <tr
+                                                                key={index}
+                                                                className="border-t"
+                                                            >
+                                                                <td className="px-3 py-2">
+                                                                    <select
+                                                                        name={`payments[${index}][provider]`}
+                                                                        value={
+                                                                            row.method
+                                                                        }
+                                                                        onChange={(
+                                                                            e,
+                                                                        ) =>
+                                                                            setRow(
+                                                                                index,
+                                                                                {
+                                                                                    method: e
+                                                                                        .target
+                                                                                        .value,
+                                                                                },
+                                                                            )
+                                                                        }
+                                                                        className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                                                    >
+                                                                        <option value="cash">
+                                                                            Cash
+                                                                        </option>
+                                                                        <option value="pos">
+                                                                            POS
+                                                                            card
+                                                                        </option>
+                                                                        <option value="bank_transfer">
+                                                                            Bank
+                                                                            transfer
+                                                                        </option>
+                                                                        <option value="wallet">
+                                                                            Guest
+                                                                            wallet
+                                                                        </option>
+                                                                        <option value="other">
+                                                                            Other
+                                                                        </option>
+                                                                    </select>
+                                                                    <InputError
+                                                                        message={
+                                                                            (
+                                                                                errors as Record<
+                                                                                    string,
+                                                                                    string
+                                                                                >
+                                                                            )[
+                                                                                `payments.${index}.provider`
+                                                                            ]
+                                                                        }
+                                                                    />
+                                                                </td>
+                                                                <td className="px-3 py-2">
+                                                                    <Input
+                                                                        name={`payments[${index}][amount]`}
+                                                                        type="number"
+                                                                        min="0.01"
+                                                                        max={
+                                                                            booking.outstanding
+                                                                        }
+                                                                        step="0.01"
+                                                                        value={
+                                                                            row.amount
+                                                                        }
+                                                                        onChange={(
+                                                                            e,
+                                                                        ) =>
+                                                                            setRow(
+                                                                                index,
+                                                                                {
+                                                                                    amount: e
+                                                                                        .target
+                                                                                        .value,
+                                                                                },
+                                                                            )
+                                                                        }
+                                                                        placeholder="0.00"
+                                                                        required
+                                                                    />
+                                                                    <InputError
+                                                                        message={
+                                                                            (
+                                                                                errors as Record<
+                                                                                    string,
+                                                                                    string
+                                                                                >
+                                                                            )[
+                                                                                `payments.${index}.amount`
+                                                                            ]
+                                                                        }
+                                                                    />
+                                                                </td>
+                                                                <td className="px-3 py-2 text-right">
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="ghost"
+                                                                        size="icon"
+                                                                        onClick={() =>
+                                                                            removeRow(
+                                                                                index,
+                                                                            )
+                                                                        }
+                                                                        disabled={
+                                                                            paymentRows.length ===
+                                                                            1
+                                                                        }
+                                                                        aria-label="Remove payment row"
+                                                                    >
+                                                                        <Trash2 className="size-4" />
+                                                                    </Button>
+                                                                </td>
+                                                            </tr>
+                                                        ),
+                                                    )}
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={addRow}
+                                            >
+                                                <Plus className="mr-2 size-4" />
+                                                Add payment method
+                                            </Button>
+                                            <div className="text-sm text-muted-foreground">
+                                                Total:{' '}
+                                                <span className="font-medium text-foreground">
+                                                    {money(paymentTotal)}
+                                                </span>
+                                                <span className="mx-2">·</span>
+                                                Remaining:{' '}
+                                                <span
+                                                    className={
+                                                        remainingAfterRows >
+                                                        0.01
+                                                            ? 'font-medium text-foreground'
+                                                            : 'font-medium text-emerald-600'
+                                                    }
+                                                >
+                                                    {money(remainingAfterRows)}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex items-center gap-3">
+                                            <Button
+                                                type="submit"
+                                                disabled={processing}
+                                            >
+                                                Record payment
+                                                {paymentRows.length > 1
+                                                    ? 's'
+                                                    : ''}
+                                            </Button>
+                                            <InputError
+                                                message={errors.payment}
+                                            />
+                                        </div>
+                                    </>
+                                )}
+                            </Form>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                This booking is fully paid.
+                            </p>
+                        )}
 
                         {(booking.payments ?? [])
                             .filter((payment) => payment.refundable)

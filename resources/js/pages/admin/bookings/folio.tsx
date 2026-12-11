@@ -31,6 +31,7 @@ type Booking = {
     roomType: string | null;
     checkIn: string | null;
     checkOut: string | null;
+    nights: number | null;
     adults: number;
     children: number;
     total: number;
@@ -141,7 +142,17 @@ export default function BookingFolio({ booking, hotel }: Props) {
                         </thead>
                         <tbody>
                             <tr className="border-b">
-                                <td className="px-3 py-2">Room charges</td>
+                                <td className="px-3 py-2">
+                                    Room charges
+                                    {booking.nights !== null ? (
+                                        <span className="block text-xs text-slate-500">
+                                            {booking.nights}{' '}
+                                            {booking.nights === 1
+                                                ? 'night'
+                                                : 'nights'}
+                                        </span>
+                                    ) : null}
+                                </td>
                                 <td className="px-3 py-2">{booking.checkIn}</td>
                                 <td className="px-3 py-2 text-right">
                                     {money(booking.total, hotel.currency)}

@@ -51,8 +51,7 @@ class PaymentSettings
 
         $key = hotelCacheKey('payments:config:'.$provider->value.':'.$mode->value, $hotel);
 
-        /** @var PaymentGatewayConfig $config */
-        $config = Cache::remember($key, now()->addMinutes(self::CACHE_MINUTES), function () use ($hotel, $provider, $mode) {
+        $resolve = function () use ($hotel, $provider, $mode): PaymentGatewayConfig {
             $row = PaymentGateway::withoutHotelScope()
                 ->where('team_id', $hotel->id)
                 ->where('provider', $provider->value)
@@ -85,7 +84,16 @@ class PaymentSettings
                 webhookSecret: $this->fallback($provider, 'webhook_secret'),
                 encryptionKey: $this->fallback($provider, 'encryption_key'),
             );
-        });
+        };
+
+        /** @var mixed $config */
+        $config = Cache::remember($key, now()->addMinutes(self::CACHE_MINUTES), $resolve);
+
+        if (! $config instanceof PaymentGatewayConfig) {
+            Cache::forget($key);
+            $config = $resolve();
+            Cache::put($key, $config, now()->addMinutes(self::CACHE_MINUTES));
+        }
 
         return $config;
     }

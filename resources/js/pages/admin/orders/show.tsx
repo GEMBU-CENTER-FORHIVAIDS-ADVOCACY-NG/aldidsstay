@@ -144,6 +144,53 @@ export default function OrderShow({
                                         <td className="py-2 text-right">
                                             {money(item.total)}
                                         </td>
+                                        <td className="py-2 text-right">
+                                            {order.paid === 0 &&
+                                            [
+                                                'pending',
+                                                'preparing',
+                                                'held',
+                                            ].includes(order.status) ? (
+                                                <Form
+                                                    method="post"
+                                                    action={`/${slug}/pos/orders/${order.id}/items/${item.id}/void`}
+                                                    className="inline-flex items-center gap-1"
+                                                >
+                                                    {({
+                                                        processing,
+                                                        errors,
+                                                    }) => (
+                                                        <>
+                                                            <Input
+                                                                name="reason"
+                                                                placeholder="Void reason"
+                                                                required
+                                                                maxLength={200}
+                                                                className="h-7 w-28 text-xs"
+                                                                aria-label={`Reason for voiding ${item.name}`}
+                                                            />
+                                                            <Button
+                                                                type="submit"
+                                                                size="sm"
+                                                                variant="destructive"
+                                                                disabled={
+                                                                    processing
+                                                                }
+                                                            >
+                                                                Void
+                                                            </Button>
+                                                            {errors.reason && (
+                                                                <span className="text-xs text-destructive">
+                                                                    {
+                                                                        errors.reason
+                                                                    }
+                                                                </span>
+                                                            )}
+                                                        </>
+                                                    )}
+                                                </Form>
+                                            ) : null}
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -203,138 +250,144 @@ export default function OrderShow({
                             </Form>
                         </div>
 
-                        <div className="theme-card p-4">
-                            <h2 className="mb-4 font-medium">Record payment</h2>
-                            <Form
-                                {...storePayment.form([slug, order.id])}
-                                className="grid gap-3 md:grid-cols-2"
-                            >
-                                {({ errors, processing }) => (
-                                    <>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="method">
-                                                Method
-                                            </Label>
-                                            <select
-                                                id="method"
-                                                name="method"
-                                                className="rounded-md border bg-background px-3 py-2 text-sm"
-                                            >
-                                                {paymentMethods.map(
-                                                    (method) => (
+                        {order.outstanding > 0 ? (
+                            <div className="theme-card p-4">
+                                <h2 className="mb-4 font-medium">
+                                    Record payment
+                                </h2>
+                                <Form
+                                    {...storePayment.form([slug, order.id])}
+                                    className="grid gap-3 md:grid-cols-2"
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="method">
+                                                    Method
+                                                </Label>
+                                                <select
+                                                    id="method"
+                                                    name="method"
+                                                    className="rounded-md border bg-background px-3 py-2 text-sm"
+                                                >
+                                                    {paymentMethods.map(
+                                                        (method) => (
+                                                            <option
+                                                                key={
+                                                                    method.value
+                                                                }
+                                                                value={
+                                                                    method.value
+                                                                }
+                                                            >
+                                                                {method.label}
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                            </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="amount">
+                                                    Amount
+                                                </Label>
+                                                <Input
+                                                    id="amount"
+                                                    name="amount"
+                                                    type="number"
+                                                    min="0.01"
+                                                    step="0.01"
+                                                    defaultValue={
+                                                        order.outstanding || ''
+                                                    }
+                                                    required
+                                                />
+                                                <InputError
+                                                    message={errors.amount}
+                                                />
+                                            </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="reference">
+                                                    Reference (optional)
+                                                </Label>
+                                                <Input
+                                                    id="reference"
+                                                    name="reference"
+                                                />
+                                            </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="booking_id">
+                                                    Checked-in booking (room
+                                                    charge)
+                                                </Label>
+                                                <select
+                                                    id="booking_id"
+                                                    name="booking_id"
+                                                    className="rounded-md border bg-background px-3 py-2 text-sm"
+                                                    defaultValue=""
+                                                >
+                                                    <option value="">
+                                                        Select booking
+                                                    </option>
+                                                    {bookings.map((booking) => (
                                                         <option
-                                                            key={method.value}
-                                                            value={method.value}
+                                                            key={booking.id}
+                                                            value={booking.id}
                                                         >
-                                                            {method.label}
+                                                            {booking.label}
                                                         </option>
-                                                    ),
-                                                )}
-                                            </select>
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="amount">
-                                                Amount
-                                            </Label>
-                                            <Input
-                                                id="amount"
-                                                name="amount"
-                                                type="number"
-                                                min="0.01"
-                                                step="0.01"
-                                                defaultValue={
-                                                    order.outstanding || ''
-                                                }
-                                                required
-                                            />
-                                            <InputError
-                                                message={errors.amount}
-                                            />
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="reference">
-                                                Reference (optional)
-                                            </Label>
-                                            <Input
-                                                id="reference"
-                                                name="reference"
-                                            />
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="booking_id">
-                                                Checked-in booking (room charge)
-                                            </Label>
-                                            <select
-                                                id="booking_id"
-                                                name="booking_id"
-                                                className="rounded-md border bg-background px-3 py-2 text-sm"
-                                                defaultValue=""
-                                            >
-                                                <option value="">
-                                                    Select booking
-                                                </option>
-                                                {bookings.map((booking) => (
-                                                    <option
-                                                        key={booking.id}
-                                                        value={booking.id}
-                                                    >
-                                                        {booking.label}
+                                                    ))}
+                                                </select>
+                                                <InputError
+                                                    message={errors.booking_id}
+                                                />
+                                            </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="wallet_id">
+                                                    Wallet (wallet payment)
+                                                </Label>
+                                                <select
+                                                    id="wallet_id"
+                                                    name="wallet_id"
+                                                    className="rounded-md border bg-background px-3 py-2 text-sm"
+                                                    defaultValue=""
+                                                >
+                                                    <option value="">
+                                                        Auto-detect from guest
                                                     </option>
-                                                ))}
-                                            </select>
-                                            <InputError
-                                                message={errors.booking_id}
-                                            />
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="wallet_id">
-                                                Wallet (wallet payment)
-                                            </Label>
-                                            <select
-                                                id="wallet_id"
-                                                name="wallet_id"
-                                                className="rounded-md border bg-background px-3 py-2 text-sm"
-                                                defaultValue=""
-                                            >
-                                                <option value="">
-                                                    Auto-detect from guest
-                                                </option>
-                                                {wallets.map((wallet) => (
-                                                    <option
-                                                        key={wallet.id}
-                                                        value={wallet.id}
-                                                    >
-                                                        {wallet.label}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <InputError
-                                                message={errors.wallet_id}
-                                            />
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="pin">
-                                                Wallet PIN (if required)
-                                            </Label>
-                                            <Input
-                                                id="pin"
-                                                name="pin"
-                                                type="password"
-                                            />
-                                        </div>
-                                        <div className="flex items-end md:col-span-2">
-                                            <Button
-                                                type="submit"
-                                                disabled={processing}
-                                                className="w-full"
-                                            >
-                                                Record payment
-                                            </Button>
-                                        </div>
-                                    </>
-                                )}
-                            </Form>
-                        </div>
+                                                    {wallets.map((wallet) => (
+                                                        <option
+                                                            key={wallet.id}
+                                                            value={wallet.id}
+                                                        >
+                                                            {wallet.label}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                                <InputError
+                                                    message={errors.wallet_id}
+                                                />
+                                            </div>
+                                            <div className="flex items-end md:col-span-2">
+                                                <Button
+                                                    type="submit"
+                                                    disabled={processing}
+                                                    className="w-full"
+                                                >
+                                                    Record payment
+                                                </Button>
+                                            </div>
+                                        </>
+                                    )}
+                                </Form>
+                            </div>
+                        ) : (
+                            <div className="theme-card p-4">
+                                <h2 className="mb-2 font-medium">Payment</h2>
+                                <p className="text-sm text-muted-foreground">
+                                    This order is fully paid.
+                                </p>
+                            </div>
+                        )}
                     </div>
                 </div>
 

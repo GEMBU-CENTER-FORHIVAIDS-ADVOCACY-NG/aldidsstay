@@ -3,15 +3,22 @@
 namespace App\Http\Controllers\Teams;
 
 use App\Actions\Teams\CreateTeam;
+use App\Enums\RoomStatus;
 use App\Enums\TeamRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Teams\DeleteTeamRequest;
 use App\Http\Requests\Teams\SaveTeamRequest;
 use App\Models\Membership;
+use App\Models\MenuCategory;
+use App\Models\MenuItem;
+use App\Models\RestaurantTable;
+use App\Models\Room;
+use App\Models\RoomType;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -25,9 +32,21 @@ class TeamController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
+        $teams = $user->toUserTeams(includeCurrent: true);
+
+        $perPage = 12;
+        $page = max(1, (int) $request->integer('page', 1));
+        $items = $teams->forPage($page, $perPage)->values();
+        $paginator = new LengthAwarePaginator(
+            $items,
+            $teams->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()],
+        );
 
         return Inertia::render('teams/index', [
-            'teams' => $user->toUserTeams(includeCurrent: true),
+            'teamList' => $paginator,
         ]);
     }
 
@@ -38,7 +57,64 @@ class TeamController extends Controller
     {
         Gate::authorize('create', Team::class);
 
-        $team = $createTeam->handle($request->user(), $request->validated('name'));
+        $limit = (int) config('hotel.max_hotels_per_owner', 0);
+        $user = $request->user();
+
+        if ($limit > 0 && ! $user->isSuperAdmin()) {
+            $owned = $user->teams()
+                ->wherePivot('role', TeamRole::Owner->value)
+                ->where('teams.is_personal', false)
+                ->count();
+
+            abort_if($owned >= $limit, 422, 'You have reached the maximum number of hotels for your account.');
+        }
+
+        $team = $createTeam->handle($user, $request->validated('name'));
+
+        if ($request->boolean('starter_data')) {
+            hotelContext()->set($team);
+
+            $roomType = RoomType::create([
+                'team_id' => $team->id,
+                'name' => 'Standard Room',
+                'slug' => 'standard-room',
+                'description' => 'A comfortable standard room.',
+                'base_price' => 50000,
+                'capacity' => 2,
+                'bed_type' => 'Queen',
+                'is_active' => true,
+            ]);
+            Room::create([
+                'team_id' => $team->id,
+                'room_type_id' => $roomType->id,
+                'number' => '101',
+                'floor' => '1',
+                'status' => RoomStatus::Available,
+            ]);
+            $category = MenuCategory::create([
+                'team_id' => $team->id,
+                'name' => 'Mains',
+                'slug' => 'mains',
+                'sort_order' => 10,
+                'is_active' => true,
+            ]);
+            MenuItem::create([
+                'team_id' => $team->id,
+                'category_id' => $category->id,
+                'name' => "Chef's Special",
+                'slug' => 'chefs-special',
+                'description' => 'Our chef recommends trying this signature dish.',
+                'price' => 8000,
+                'is_available' => true,
+                'dietary_tags' => [],
+            ]);
+            RestaurantTable::create([
+                'team_id' => $team->id,
+                'name' => 'T1',
+                'capacity' => 4,
+                'is_active' => true,
+            ]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Team created.')]);
 
@@ -53,6 +129,43 @@ class TeamController extends Controller
         Gate::authorize('view', $team);
 
         $user = $request->user();
+
+        abort_unless(
+            $user->isSuperAdmin() || collect([
+                \App\Enums\TeamPermission::UpdateTeam,
+                \App\Enums\TeamPermission::AddMember,
+                \App\Enums\TeamPermission::UpdateMember,
+                \App\Enums\TeamPermission::RemoveMember,
+                \App\Enums\TeamPermission::CreateInvitation,
+                \App\Enums\TeamPermission::CancelInvitation,
+            ])->contains(fn (\App\Enums\TeamPermission $permission) => $user->hasTeamPermission($team, $permission)),
+            403,
+            'You do not have permission to manage this hotel’s settings.',
+        );
+
+        $members = $team->members()->get()->map(function (User $member) {
+            /** @var Membership $membership */
+            $membership = $member->getRelation('pivot');
+
+            return [
+                'id' => $member->id,
+                'name' => $member->name,
+                'email' => $member->email,
+                'avatar' => $member->avatar ?? null,
+                'role' => $membership->role->value,
+                'role_label' => $membership->role->label(),
+            ];
+        });
+
+        $perPage = 12;
+        $page = max(1, (int) $request->integer('page', 1));
+        $members = new LengthAwarePaginator(
+            $members->forPage($page, $perPage)->values(),
+            $members->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()],
+        );
 
         return Inertia::render('teams/edit', [
             'team' => [
@@ -73,28 +186,18 @@ class TeamController extends Controller
                 'starRating' => $team->star_rating,
                 'status' => $team->status->value,
                 'taxPercent' => $team->tax_percent ?? config('hotel.tax_percent'),
+                'showTax' => (bool) ($team->show_tax ?? true),
                 'serviceChargePercent' => $team->service_charge_percent ?? config('hotel.service_charge_percent'),
-                'checkInTime' => $team->check_in_time ?: config('hotel.check_in_time'),
-                'checkOutTime' => $team->check_out_time ?: config('hotel.check_out_time'),
+                'showServiceCharge' => (bool) ($team->show_service_charge ?? true),
+                'checkInTime' => $team->check_in_time ? substr((string) $team->check_in_time, 0, 5) : config('hotel.check_in_time'),
+                'checkOutTime' => $team->check_out_time ? substr((string) $team->check_out_time, 0, 5) : config('hotel.check_out_time'),
                 'policies' => $team->policies,
                 'seoTitle' => $team->seo_title,
                 'seoDescription' => $team->seo_description,
                 'primaryColor' => $team->primary_color,
                 'isPublic' => $team->is_public,
             ],
-            'members' => $team->members()->get()->map(function (User $member) {
-                /** @var Membership $membership */
-                $membership = $member->getRelation('pivot');
-
-                return [
-                    'id' => $member->id,
-                    'name' => $member->name,
-                    'email' => $member->email,
-                    'avatar' => $member->avatar ?? null,
-                    'role' => $membership->role->value,
-                    'role_label' => $membership->role->label(),
-                ];
-            }),
+            'members' => $members,
             'invitations' => $team->invitations()
                 ->whereNull('accepted_at')
                 ->get()
@@ -105,7 +208,7 @@ class TeamController extends Controller
                     'role_label' => $invitation->role->label(),
                     'created_at' => $invitation->created_at->toISOString(),
                 ]),
-            'permissions' => $user->toTeamPermissions($team),
+            'teamPermissions' => $user->toTeamPermissions($team),
             'availableRoles' => TeamRole::assignable(),
         ]);
     }
@@ -120,7 +223,7 @@ class TeamController extends Controller
         $fields = [
             'name', 'description', 'address', 'city', 'state', 'country',
             'phone', 'email', 'website', 'timezone', 'currency', 'star_rating',
-            'status', 'tax_percent', 'service_charge_percent', 'check_in_time',
+            'status', 'tax_percent', 'show_tax', 'service_charge_percent', 'show_service_charge', 'check_in_time',
             'check_out_time', 'policies', 'seo_title', 'seo_description',
             'primary_color', 'is_public',
         ];
@@ -128,7 +231,10 @@ class TeamController extends Controller
         $team = DB::transaction(function () use ($request, $team, $fields) {
             $team = Team::whereKey($team->id)->lockForUpdate()->firstOrFail();
 
-            $team->update($request->safe()->only($fields));
+            $attributes = $request->safe()->only($fields);
+            $attributes['show_tax'] = $request->boolean('show_tax');
+            $attributes['show_service_charge'] = $request->boolean('show_service_charge');
+            $team->update($attributes);
 
             return $team;
         });

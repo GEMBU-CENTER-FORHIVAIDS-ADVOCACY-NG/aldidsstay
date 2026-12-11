@@ -6,6 +6,7 @@ use App\Enums\BookingStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\RoomStatus;
+use App\Enums\TeamRole;
 use App\Models\Booking;
 use App\Models\Order;
 use App\Models\Payment;
@@ -20,15 +21,43 @@ class PortfolioController extends Controller
     public function __invoke(Request $request): Response
     {
         $user = $request->user();
+
+        abort_unless(
+            $user->isSuperAdmin() || $user->teams()
+                ->wherePivot('role', TeamRole::Owner->value)
+                ->where('teams.is_personal', false)
+                ->exists(),
+            403,
+            'The portfolio overview is available to hotel owners.',
+        );
         $days = in_array($request->integer('days'), [7, 30, 90], true) ? $request->integer('days') : 30;
 
-        $teams = $user->isSuperAdmin()
-            ? Team::query()->where('is_personal', false)->where('status', 'active')->orderBy('name')->get()
-            : $user->ownedTeams()->where('status', 'active')->orderBy('name')->get();
+        $teamQuery = $user->isSuperAdmin()
+            ? Team::query()->where('is_personal', false)->where('status', 'active')
+            : $user->ownedTeams()->where('status', 'active');
+        $teamIds = (clone $teamQuery)->pluck('teams.id');
+        $teams = (clone $teamQuery)
+            ->orderBy('teams.name')
+            ->paginate(6)
+            ->withQueryString();
 
         $since = now()->subDays($days - 1)->startOfDay();
+        $until = now()->endOfDay();
+        $successfulStatuses = [PaymentStatus::Successful, PaymentStatus::PartiallyRefunded];
+        $revenueByDate = Payment::withoutHotelScope()
+            ->whereIn('team_id', $teamIds)
+            ->whereBetween('paid_at', [$since, $until])
+            ->whereIn('status', $successfulStatuses)
+            ->selectRaw('DATE(paid_at) as date, SUM(amount) as revenue')
+            ->groupByRaw('DATE(paid_at)')
+            ->pluck('revenue', 'date');
+        $revenueSeries = collect(range(0, $days - 1))->map(function (int $offset) use ($since, $revenueByDate): array {
+            $date = $since->copy()->addDays($offset)->toDateString();
 
-        $hotels = $teams->map(function (Team $team) use ($since, $days): array {
+            return ['date' => $date, 'revenue' => (float) ($revenueByDate[$date] ?? 0)];
+        })->values()->all();
+
+        $hotels = $teams->through(function (Team $team) use ($since, $days): array {
             $revenue = (float) Payment::withoutHotelScope()
                 ->where('team_id', $team->id)
                 ->where('paid_at', '>=', $since)
@@ -74,16 +103,27 @@ class PortfolioController extends Controller
                     ->count(),
                 'series' => $series,
             ];
-        })->values()->all();
+        });
 
         return Inertia::render('portfolio/index', [
             'hotels' => $hotels,
+            'revenueSeries' => $revenueSeries,
             'days' => $days,
             'totals' => [
-                'revenue' => array_sum(array_column($hotels, 'revenue')),
-                'hotels' => count($hotels),
-                'bookings' => array_sum(array_column($hotels, 'bookings')),
-                'orders' => array_sum(array_column($hotels, 'orders')),
+                'revenue' => Payment::withoutHotelScope()
+                    ->whereIn('team_id', $teamIds)
+                    ->where('paid_at', '>=', $since)
+                    ->whereIn('status', $successfulStatuses)
+                    ->sum('amount'),
+                'hotels' => $teams->total(),
+                'bookings' => Booking::withoutHotelScope()
+                    ->whereIn('team_id', $teamIds)
+                    ->whereIn('status', [BookingStatus::Pending, BookingStatus::Confirmed, BookingStatus::CheckedIn])
+                    ->count(),
+                'orders' => Order::withoutHotelScope()
+                    ->whereIn('team_id', $teamIds)
+                    ->whereNotIn('status', [OrderStatus::Cancelled->value])
+                    ->count(),
             ],
         ]);
     }

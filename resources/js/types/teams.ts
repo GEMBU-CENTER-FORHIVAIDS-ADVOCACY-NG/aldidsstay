@@ -26,7 +26,9 @@ export type Team = {
     starRating?: number | null;
     status?: HotelStatus;
     taxPercent?: string | number;
+    showTax?: boolean;
     serviceChargePercent?: string | number;
+    showServiceCharge?: boolean;
     checkInTime?: string;
     checkOutTime?: string;
     policies?: string | null;
@@ -78,6 +80,7 @@ export type TeamPermissions = {
     canRemoveMember: boolean;
     canCreateInvitation: boolean;
     canCancelInvitation: boolean;
+    canTransferOwnership?: boolean;
 };
 
 export type RoleOption = {

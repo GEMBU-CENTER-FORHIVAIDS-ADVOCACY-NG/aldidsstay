@@ -44,27 +44,72 @@ class WalletSettings
         ));
     }
 
-    public function dailySpendLimit(Team $hotel): int
+    public function dailySpendLimit(Team $hotel): ?int
     {
-        return Money::minor((string) $this->value(
-            $hotel,
-            'wallet.daily_spend_limit',
-            config('hotel.daily_spend_limit', 1000000),
-        ));
+        $value = $this->value($hotel, 'wallet.daily_spend_limit', config('hotel.daily_spend_limit'));
+
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $minor = Money::minor((string) $value);
+
+        return $minor > 0 ? $minor : null;
     }
 
-    public function perTransactionLimit(Team $hotel): int
+    public function perTransactionLimit(Team $hotel): ?int
     {
-        return Money::minor((string) $this->value(
-            $hotel,
-            'wallet.per_transaction_limit',
-            config('hotel.wallet.per_transaction_limit', 500000),
-        ));
+        $value = $this->value($hotel, 'wallet.per_transaction_limit', config('hotel.wallet.per_transaction_limit'));
+
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $minor = Money::minor((string) $value);
+
+        return $minor > 0 ? $minor : null;
     }
 
-    public function requiresPin(Team $hotel): bool
+    public function transfersEnabled(Team $hotel): bool
     {
-        return (bool) $this->value($hotel, 'wallet.requires_pin', false);
+        return (bool) $this->value($hotel, 'wallet.transfers_enabled', false);
+    }
+
+    public function withdrawalsEnabled(Team $hotel): bool
+    {
+        return (bool) $this->value($hotel, 'wallet.withdrawals_enabled', false);
+    }
+
+    /** Adjustments at/above this amount (kobo) need a second approver. Null = approve immediately. */
+    public function adjustmentApprovalThreshold(Team $hotel): ?int
+    {
+        $value = $this->value($hotel, 'wallet.adjustment_approval_threshold', null);
+
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $minor = Money::minor((string) $value);
+
+        return $minor > 0 ? $minor : null;
+    }
+
+    public function suspiciousHourlyLimit(Team $hotel): int
+    {
+        return max(1, (int) $this->value($hotel, 'wallet.suspicious_hourly_limit', 20));
+    }
+
+    public function lowBalanceThreshold(Team $hotel): ?int
+    {
+        $value = $this->value($hotel, 'wallet.low_balance_threshold', config('hotel.wallet.low_balance_threshold'));
+
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $minor = Money::minor((string) $value);
+
+        return $minor > 0 ? $minor : null;
     }
 
     public function refundToWalletByDefault(Team $hotel): bool
@@ -110,14 +155,20 @@ class WalletSettings
     /** @return array<string, mixed> */
     public function presentation(Team $hotel): array
     {
+        $dailySpendLimit = $this->dailySpendLimit($hotel);
+        $perTransactionLimit = $this->perTransactionLimit($hotel);
+
         return [
             'enabled' => $this->enabled($hotel),
             'minTopup' => Money::major($this->minTopup($hotel)),
             'maxTopup' => Money::major($this->maxTopup($hotel)),
             'maxBalance' => Money::major($this->maxBalance($hotel)),
-            'dailySpendLimit' => Money::major($this->dailySpendLimit($hotel)),
-            'perTransactionLimit' => Money::major($this->perTransactionLimit($hotel)),
-            'requiresPin' => $this->requiresPin($hotel),
+            'dailySpendLimit' => $dailySpendLimit === null ? null : Money::major($dailySpendLimit),
+            'perTransactionLimit' => $perTransactionLimit === null ? null : Money::major($perTransactionLimit),
+            'lowBalanceThreshold' => ($threshold = $this->lowBalanceThreshold($hotel)) === null ? null : Money::major($threshold),
+            'transfersEnabled' => $this->transfersEnabled($hotel),
+            'withdrawalsEnabled' => $this->withdrawalsEnabled($hotel),
+            'adjustmentApprovalThreshold' => ($adjThreshold = $this->adjustmentApprovalThreshold($hotel)) === null ? null : Money::major($adjThreshold),
             'refundToWalletDefault' => $this->refundToWalletByDefault($hotel),
             'bonusRules' => $this->value($hotel, 'wallet.bonus_rules', []),
         ];

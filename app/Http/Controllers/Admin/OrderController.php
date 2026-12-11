@@ -9,8 +9,11 @@ use App\Enums\OrderType;
 use App\Enums\PaymentProvider;
 use App\Enums\TeamPermission;
 use App\Enums\WalletStatus;
+use App\Exceptions\PaymentGatewayException;
+use App\Exceptions\WalletException;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Wallet;
 use App\Services\Orders\OrderService;
@@ -19,6 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -84,14 +88,23 @@ class OrderController extends Controller
                     'id' => $booking->id,
                     'label' => $booking->room?->number.' · '.($booking->guest?->full_name ?? $booking->user?->name ?? 'Guest'),
                 ])->values()->all(),
+            'customers' => Customer::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->limit(100)
+                ->get(['id', 'name', 'phone'])
+                ->map(fn (Customer $customer) => [
+                    'id' => $customer->id,
+                    'label' => $customer->name.($customer->phone ? ' ('.$customer->phone.')' : ''),
+                ])->values()->all(),
             'wallets' => Wallet::query()
-                ->with('guest', 'user')
+                ->with('guest', 'user', 'customer')
                 ->where('status', WalletStatus::Active)
-                ->limit(50)
+                ->limit(100)
                 ->get()
                 ->map(fn (Wallet $wallet) => [
                     'id' => $wallet->id,
-                    'label' => $wallet->user?->name ?? $wallet->guest?->full_name ?? 'Wallet '.$wallet->id,
+                    'label' => $wallet->user?->name ?? $wallet->guest?->full_name ?? $wallet->customer?->name ?? 'Wallet '.$wallet->id,
                 ])->values()->all(),
         ]);
     }
@@ -106,9 +119,11 @@ class OrderController extends Controller
             'restaurant_table_id' => ['nullable', 'integer', Rule::exists('restaurant_tables', 'id')
                 ->where(fn ($query) => $query->where('team_id', currentHotelId()))],
             'guest_id' => ['nullable', 'integer', Rule::exists('guests', 'id')->where(fn ($query) => $query->where('team_id', currentHotelId()))],
+            'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->where(fn ($query) => $query->where('team_id', currentHotelId()))],
             'booking_id' => ['nullable', 'integer', Rule::exists('bookings', 'id')->where(fn ($query) => $query->where('team_id', currentHotelId()))],
             'notes' => ['nullable', 'string', 'max:1000'],
             'discount' => ['nullable', 'numeric', 'min:0'],
+            'tip' => ['nullable', 'numeric', 'min:0'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.menu_item_id' => ['required', 'integer', Rule::exists('menu_items', 'id')->where(fn ($query) => $query->where('team_id', currentHotelId()))],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:50'],
@@ -184,11 +199,20 @@ class OrderController extends Controller
             'amount' => ['required', 'numeric', 'min:0.01'],
             'reference' => ['nullable', 'string', 'max:60'],
             'booking_id' => ['nullable', 'integer', Rule::exists('bookings', 'id')->where(fn ($query) => $query->where('team_id', currentHotelId()))],
-            'wallet_id' => ['nullable', 'integer', Rule::exists('wallets', 'id')->where(fn ($query) => $query->where('team_id', currentHotelId()))],
-            'pin' => ['nullable', 'string', 'max:10'],
+            'wallet_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('wallets', 'id')->where(fn ($query) => $query->where('team_id', currentHotelId())),
+            ],
         ]);
 
-        $this->orders->takePayment($model, $data, $request->user());
+        try {
+            $this->orders->takePayment($model, $data, $request->user());
+        } catch (PaymentGatewayException|WalletException $exception) {
+            return back()->withErrors(['amount' => $exception->getMessage()])->withInput();
+        } catch (ValidationException $exception) {
+            throw $exception;
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Payment recorded.')]);
 
@@ -240,6 +264,7 @@ class OrderController extends Controller
                 'discount' => (float) $order->discount,
                 'tax' => (float) $order->tax,
                 'serviceCharge' => (float) $order->service_charge,
+                'tip' => (float) $order->tip,
                 'bookingReference' => $order->booking?->reference,
                 'room' => $order->booking?->room?->number,
                 'cashier' => $order->cashier?->name,

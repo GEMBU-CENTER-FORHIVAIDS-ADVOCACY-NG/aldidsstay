@@ -15,7 +15,7 @@ class OfferPolicy extends HotelPolicy
 
     public function view(User $user, Offer $offer): bool
     {
-        return $this->inHotel($user, $offer);
+        return $this->allowed($user, $offer, TeamPermission::ManageSettings);
     }
 
     public function create(User $user): bool

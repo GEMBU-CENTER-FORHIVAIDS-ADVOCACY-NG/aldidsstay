@@ -17,7 +17,11 @@ class OfferController extends Controller
         Gate::authorize('viewAny', Offer::class);
 
         return Inertia::render('admin/offers/index', [
-            'offers' => Offer::query()->latest()->get()->map(fn (Offer $offer) => $this->data($offer)),
+            'offers' => Offer::query()
+                ->latest()
+                ->paginate(20)
+                ->withQueryString()
+                ->through(fn (Offer $offer) => $this->data($offer)),
         ]);
     }
 

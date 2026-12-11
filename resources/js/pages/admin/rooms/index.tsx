@@ -1,6 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
-import { Badge } from '@/components/ui/badge';
+import PaginationControls from '@/components/pagination-controls';
 import { Button } from '@/components/ui/button';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
 import {
@@ -11,18 +11,15 @@ import {
     status,
 } from '@/routes/admin/rooms';
 import type { Option, RoomData } from '@/types/admin';
+import type { Paginator } from '@/types/wallets';
 
 type Props = {
-    rooms: RoomData[];
+    rooms: Paginator<RoomData>;
     statuses: Option[];
 };
 
-export default function RoomsIndex({ rooms, statuses }: Props) {
+export default function RoomsIndex({ rooms: result, statuses }: Props) {
     const slug = useCurrentTeamSlug();
-    const labels = new Map(
-        statuses.map((status) => [status.value, status.label]),
-    );
-
     return (
         <>
             <Head title="Rooms" />
@@ -54,7 +51,7 @@ export default function RoomsIndex({ rooms, statuses }: Props) {
                             </tr>
                         </thead>
                         <tbody>
-                            {rooms.length === 0 ? (
+                            {result.data.length === 0 ? (
                                 <tr>
                                     <td
                                         className="px-4 py-8 text-center text-muted-foreground"
@@ -64,7 +61,7 @@ export default function RoomsIndex({ rooms, statuses }: Props) {
                                     </td>
                                 </tr>
                             ) : (
-                                rooms.map((room) => (
+                                result.data.map((room) => (
                                     <tr className="border-t" key={room.id}>
                                         <td className="px-4 py-3 font-medium">
                                             {room.number}
@@ -161,6 +158,13 @@ export default function RoomsIndex({ rooms, statuses }: Props) {
                         </tbody>
                     </table>
                 </div>
+                <PaginationControls
+                    links={result.links}
+                    from={result.from}
+                    to={result.to}
+                    total={result.total}
+                    label="rooms"
+                />
             </div>
         </>
     );

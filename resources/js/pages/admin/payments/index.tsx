@@ -35,7 +35,7 @@ type Paginator<T> = {
 
 type Props = {
     payments: Paginator<PaymentData>;
-    filters: { status: string; provider: string };
+    filters: { status: string; provider: string; from: string; to: string };
     statuses: Option[];
     providers: Option[];
     summary: { collected: number; refunded: number; failed: number };
@@ -105,8 +105,42 @@ export default function PaymentsIndex({
                             </option>
                         ))}
                     </select>
+                    <Input
+                        type="date"
+                        name="from"
+                        defaultValue={filters.from}
+                        className="w-44"
+                        aria-label="From date"
+                    />
+                    <Input
+                        type="date"
+                        name="to"
+                        defaultValue={filters.to}
+                        className="w-44"
+                        aria-label="To date"
+                    />
                     <Button type="submit" variant="outline">
                         Filter
+                    </Button>
+                    <Button type="button" variant="outline" asChild>
+                        <a
+                            href={`/${slug}/payments/export?${new URLSearchParams(
+                                {
+                                    ...(filters.status
+                                        ? { status: filters.status }
+                                        : {}),
+                                    ...(filters.provider
+                                        ? { provider: filters.provider }
+                                        : {}),
+                                    ...(filters.from
+                                        ? { from: filters.from }
+                                        : {}),
+                                    ...(filters.to ? { to: filters.to } : {}),
+                                },
+                            ).toString()}`}
+                        >
+                            Export CSV
+                        </a>
                     </Button>
                 </form>
 
@@ -130,6 +164,9 @@ export default function PaymentsIndex({
                                     Amount
                                 </th>
                                 <th className="px-4 py-3 font-medium">
+                                    Receipt
+                                </th>
+                                <th className="px-4 py-3 font-medium">
                                     Refund
                                 </th>
                             </tr>
@@ -139,7 +176,7 @@ export default function PaymentsIndex({
                                 <tr>
                                     <td
                                         className="px-4 py-8 text-center text-muted-foreground"
-                                        colSpan={6}
+                                        colSpan={7}
                                     >
                                         No payments found.
                                     </td>
@@ -185,6 +222,14 @@ export default function PaymentsIndex({
                                             <p className="text-xs font-normal text-muted-foreground">
                                                 {payment.paidAt ?? 'Not paid'}
                                             </p>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <a
+                                                href={`/${slug}/payments/${payment.reference}/receipt`}
+                                                className="text-sm underline"
+                                            >
+                                                PDF
+                                            </a>
                                         </td>
                                         <td className="px-4 py-3">
                                             {payment.refundable ? (

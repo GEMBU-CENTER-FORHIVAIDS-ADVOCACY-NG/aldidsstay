@@ -1,9 +1,12 @@
 import { Head, Link, router, usePage, usePoll } from '@inertiajs/react';
-import { Printer } from 'lucide-react';
+import { Printer, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import Heading from '@/components/heading';
+import PaginationControls from '@/components/pagination-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
+import type { Paginator } from '@/types/wallets';
 import {
     status as updateStatus,
     ticket as orderTicket,
@@ -19,10 +22,18 @@ type KitchenOrder = {
     waiter: string | null;
     notes: string | null;
     createdAt: string | null;
-    items: Array<{ name: string; quantity: number; notes: string | null }>;
+    items: Array<{
+        name: string;
+        quantity: number;
+        notes: string | null;
+        station?: string;
+    }>;
 };
 
-type Props = { orders: KitchenOrder[] };
+type Props = {
+    orders: Record<KitchenOrder['status'], Paginator<KitchenOrder>>;
+    station?: string | null;
+};
 
 const columns: Array<{
     status: KitchenOrder['status'];
@@ -34,8 +45,47 @@ const columns: Array<{
     { status: 'ready', title: 'Ready', hint: 'Waiting for service' },
 ];
 
-export default function Kitchen({ orders }: Props) {
+function beep(): void {
+    try {
+        const AudioContextClass =
+            window.AudioContext ??
+            (window as unknown as { webkitAudioContext?: typeof AudioContext })
+                .webkitAudioContext;
+        if (!AudioContextClass) return;
+        const context = new AudioContextClass();
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.frequency.value = 880;
+        gain.gain.value = 0.08;
+        oscillator.connect(gain).connect(context.destination);
+        oscillator.start();
+        oscillator.stop(context.currentTime + 0.18);
+        window.setTimeout(() => void context.close(), 400);
+    } catch {
+        // Audio is best-effort; the board still updates visually.
+    }
+}
+
+export default function Kitchen({ orders, station }: Props) {
     usePoll(15000);
+    const [soundOn, setSoundOn] = useState(true);
+    const previousPendingIds = useRef<Set<number> | null>(null);
+
+    const pendingIds = new Set(
+        (orders.pending?.data ?? []).map((order) => order.id),
+    );
+
+    useEffect(() => {
+        if (
+            previousPendingIds.current !== null &&
+            soundOn &&
+            [...pendingIds].some((id) => !previousPendingIds.current?.has(id))
+        ) {
+            beep();
+        }
+        previousPendingIds.current = pendingIds;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [orders.pending?.total, soundOn]);
 
     const slug = useCurrentTeamSlug();
     const permissions = (usePage().props.permissions ?? {}) as Record<
@@ -66,14 +116,58 @@ export default function Kitchen({ orders }: Props) {
                         title="Kitchen board"
                         description="Live tickets across dine-in, takeaway and room service."
                     />
-                    <Badge variant="secondary">Auto-refresh · 15s</Badge>
+                    <div className="flex items-center gap-2">
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setSoundOn((value) => !value)}
+                            aria-pressed={soundOn}
+                        >
+                            {soundOn ? (
+                                <Volume2 className="size-4" />
+                            ) : (
+                                <VolumeX className="size-4" />
+                            )}
+                            {soundOn ? 'Sound on' : 'Sound off'}
+                        </Button>
+                        <Badge variant="secondary">Auto-refresh · 15s</Badge>
+                    </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                    {[
+                        { value: '', label: 'All stations' },
+                        { value: 'kitchen', label: 'Kitchen' },
+                        { value: 'bar', label: 'Bar' },
+                        { value: 'other', label: 'Other' },
+                    ].map((option) => (
+                        <Button
+                            key={option.value || 'all'}
+                            size="sm"
+                            variant={
+                                (station ?? '') === option.value
+                                    ? 'default'
+                                    : 'outline'
+                            }
+                            onClick={() =>
+                                router.get(
+                                    `/${slug}/pos/kitchen`,
+                                    option.value
+                                        ? { station: option.value }
+                                        : {},
+                                    { preserveScroll: true },
+                                )
+                            }
+                        >
+                            {option.label}
+                        </Button>
+                    ))}
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-3">
                     {columns.map((column) => {
-                        const rows = orders.filter(
-                            (order) => order.status === column.status,
-                        );
+                        const page = orders[column.status];
+                        const rows = page.data;
 
                         return (
                             <section
@@ -85,7 +179,7 @@ export default function Kitchen({ orders }: Props) {
                                         {column.title}
                                     </h2>
                                     <span className="text-xs text-muted-foreground">
-                                        {rows.length} · {column.hint}
+                                        {page.total ?? 0} · {column.hint}
                                     </span>
                                 </div>
                                 <div className="space-y-3">
@@ -129,7 +223,19 @@ export default function Kitchen({ orders }: Props) {
                                                                     }
                                                                     ×
                                                                 </span>{' '}
-                                                                {item.name}
+                                                                {item.name}{' '}
+                                                                {item.station &&
+                                                                item.station !==
+                                                                    'kitchen' ? (
+                                                                    <Badge
+                                                                        variant="secondary"
+                                                                        className="ml-1 capitalize"
+                                                                    >
+                                                                        {
+                                                                            item.station
+                                                                        }
+                                                                    </Badge>
+                                                                ) : null}
                                                                 {item.notes && (
                                                                     <span className="block text-xs text-muted-foreground">
                                                                         {
@@ -213,6 +319,16 @@ export default function Kitchen({ orders }: Props) {
                                             </article>
                                         ))
                                     )}
+                                </div>
+                                <div className="mt-3">
+                                    <PaginationControls
+                                        links={page.links}
+                                        from={page.from}
+                                        to={page.to}
+                                        total={page.total}
+                                        label="tickets"
+                                        ariaLabel={`${column.title} pagination`}
+                                    />
                                 </div>
                             </section>
                         );

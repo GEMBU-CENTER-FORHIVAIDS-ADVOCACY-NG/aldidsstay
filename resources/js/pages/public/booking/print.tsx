@@ -93,21 +93,25 @@ export default function BookingPrint({ booking }: Props) {
                                 {formatMoney(booking.subtotal, hotel.currency)}
                             </td>
                         </tr>
-                        <tr className="border-b border-gray-300">
-                            <td className="py-2">Tax</td>
-                            <td className="py-2 text-right">
-                                {formatMoney(booking.tax, hotel.currency)}
-                            </td>
-                        </tr>
-                        <tr className="border-b border-gray-300">
-                            <td className="py-2">Service charge</td>
-                            <td className="py-2 text-right">
-                                {formatMoney(
-                                    booking.serviceCharge,
-                                    hotel.currency,
-                                )}
-                            </td>
-                        </tr>
+                        {booking.tax > 0 ? (
+                            <tr className="border-b border-gray-300">
+                                <td className="py-2">Tax</td>
+                                <td className="py-2 text-right">
+                                    {formatMoney(booking.tax, hotel.currency)}
+                                </td>
+                            </tr>
+                        ) : null}
+                        {booking.serviceCharge > 0 ? (
+                            <tr className="border-b border-gray-300">
+                                <td className="py-2">Service charge</td>
+                                <td className="py-2 text-right">
+                                    {formatMoney(
+                                        booking.serviceCharge,
+                                        hotel.currency,
+                                    )}
+                                </td>
+                            </tr>
+                        ) : null}
                         <tr className="border-b-2 border-black font-bold">
                             <td className="py-3">Total</td>
                             <td className="py-3 text-right">

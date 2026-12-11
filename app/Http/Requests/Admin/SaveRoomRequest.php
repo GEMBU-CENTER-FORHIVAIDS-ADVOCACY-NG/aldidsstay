@@ -32,6 +32,7 @@ class SaveRoomRequest extends FormRequest
             'floor' => ['nullable', 'string', 'max:10'],
             'status' => ['required', Rule::enum(RoomStatus::class)],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'image' => ['prohibited'],
         ];
     }
 }

@@ -14,12 +14,8 @@ class Wallet extends Model
     use BelongsToHotel, HasFactory;
 
     protected $fillable = [
-        'team_id', 'user_id', 'guest_id', 'currency', 'balance', 'status', 'freeze_reason',
-        'pin_hash', 'pin_attempts', 'locked_until',
+        'team_id', 'user_id', 'guest_id', 'customer_id', 'currency', 'balance', 'status', 'freeze_reason',
     ];
-
-    /** @var array<int, string> */
-    protected $hidden = ['pin_hash'];
 
     public function user(): BelongsTo
     {
@@ -29,6 +25,11 @@ class Wallet extends Model
     public function guest(): BelongsTo
     {
         return $this->belongsTo(Guest::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
     }
 
     public function transactions(): HasMany
@@ -46,6 +47,11 @@ class Wallet extends Model
         return $this->hasMany(WalletAdjustment::class);
     }
 
+    public function withdrawals(): HasMany
+    {
+        return $this->hasMany(WalletWithdrawal::class);
+    }
+
     public function isActive(): bool
     {
         return $this->status === WalletStatus::Active;
@@ -56,8 +62,6 @@ class Wallet extends Model
         return [
             'status' => WalletStatus::class,
             'balance' => 'decimal:2',
-            'pin_attempts' => 'integer',
-            'locked_until' => 'datetime',
         ];
     }
 }

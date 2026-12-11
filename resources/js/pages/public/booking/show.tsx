@@ -1,9 +1,10 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, Download, Printer } from 'lucide-react';
 import PublicLayout from '@/layouts/public/layout';
 import { formatMoney } from '@/components/public/room-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import * as bookingsRoute from '@/routes/public/bookings';
 import { review } from '@/routes/public';
@@ -11,12 +12,35 @@ import type { BookingData } from '@/types';
 
 type Props = {
     booking: BookingData;
+    payments: Array<{
+        reference: string;
+        gatewayReference: string | null;
+        provider: string;
+        status: string;
+        statusLabel: string;
+        amount: number;
+        currency: string;
+        paidAt: string | null;
+    }>;
+    payment: {
+        url: string;
+        csrfToken: string;
+        provider: string;
+        providerLabel: string;
+        type: string;
+        amount: number;
+        currency: string;
+    } | null;
 };
 
-export default function BookingShow({ booking }: Props) {
+export default function BookingShow({ booking, payments, payment }: Props) {
     const hotel = usePage().props.hotel!;
     const flash = usePage().props.flash as { status?: string } | undefined;
     const form = useForm({ reason: '' });
+    const modifyForm = useForm({
+        check_in: booking.checkIn,
+        check_out: booking.checkOut,
+    });
 
     const cancellable = !['cancelled', 'no_show', 'checked_out'].includes(
         booking.status,
@@ -127,21 +151,27 @@ export default function BookingShow({ booking }: Props) {
                                 </dd>
                             </div>
                         ) : null}
-                        <div className="flex justify-between">
-                            <dt className="text-muted-foreground">Tax</dt>
-                            <dd>{formatMoney(booking.tax, hotel.currency)}</dd>
-                        </div>
-                        <div className="flex justify-between">
-                            <dt className="text-muted-foreground">
-                                Service charge
-                            </dt>
-                            <dd>
-                                {formatMoney(
-                                    booking.serviceCharge,
-                                    hotel.currency,
-                                )}
-                            </dd>
-                        </div>
+                        {booking.tax > 0 ? (
+                            <div className="flex justify-between">
+                                <dt className="text-muted-foreground">Tax</dt>
+                                <dd>
+                                    {formatMoney(booking.tax, hotel.currency)}
+                                </dd>
+                            </div>
+                        ) : null}
+                        {booking.serviceCharge > 0 ? (
+                            <div className="flex justify-between">
+                                <dt className="text-muted-foreground">
+                                    Service charge
+                                </dt>
+                                <dd>
+                                    {formatMoney(
+                                        booking.serviceCharge,
+                                        hotel.currency,
+                                    )}
+                                </dd>
+                            </div>
+                        ) : null}
                         <div className="flex justify-between border-t pt-3 text-base font-semibold">
                             <dt>Total</dt>
                             <dd>
@@ -159,6 +189,77 @@ export default function BookingShow({ booking }: Props) {
                         </div>
                     </dl>
                 </section>
+
+                {payments.length > 0 ? (
+                    <section className="mt-6 rounded-xl border bg-card p-6">
+                        <h2 className="font-semibold">Payment history</h2>
+                        <ul className="mt-3 divide-y text-sm">
+                            {payments.map((item) => (
+                                <li
+                                    key={item.reference}
+                                    className="flex flex-wrap justify-between gap-2 py-2"
+                                >
+                                    <span>
+                                        {item.provider} · {item.statusLabel}
+                                        <span className="block text-xs text-muted-foreground">
+                                            {item.reference}
+                                            {item.gatewayReference
+                                                ? ` · ${item.gatewayReference}`
+                                                : ''}
+                                            {item.paidAt
+                                                ? ` · ${item.paidAt}`
+                                                : ''}
+                                        </span>
+                                    </span>
+                                    <span className="font-medium">
+                                        {formatMoney(
+                                            item.amount,
+                                            item.currency,
+                                        )}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                ) : null}
+
+                {payment && booking.outstanding > 0 ? (
+                    <section className="mt-6 rounded-xl border bg-card p-6">
+                        <h2 className="font-semibold">
+                            Pay{' '}
+                            {payment.type === 'deposit'
+                                ? 'your deposit'
+                                : 'the balance'}
+                        </h2>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {formatMoney(payment.amount, payment.currency)} via{' '}
+                            {payment.providerLabel}. You can also pay at the
+                            hotel.
+                        </p>
+                        <form
+                            action={payment.url}
+                            method="post"
+                            className="mt-3"
+                        >
+                            <input
+                                type="hidden"
+                                name="_token"
+                                value={payment.csrfToken}
+                            />
+                            <input
+                                type="hidden"
+                                name="provider"
+                                value={payment.provider}
+                            />
+                            <input
+                                type="hidden"
+                                name="payment_type"
+                                value={payment.type}
+                            />
+                            <Button type="submit">Pay now</Button>
+                        </form>
+                    </section>
+                ) : null}
 
                 <div className="mt-6 flex flex-wrap gap-3">
                     <Button variant="outline" asChild>
@@ -183,6 +284,87 @@ export default function BookingShow({ booking }: Props) {
                         </Button>
                     ) : null}
                 </div>
+
+                {['pending', 'confirmed'].includes(booking.status) ? (
+                    <section className="mt-10 rounded-xl border bg-card p-6">
+                        <h2 className="font-semibold">Modify your dates</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Moving your stay reprices the room for the new
+                            dates. Any increase is added to your balance;
+                            shorter stays are adjusted by the hotel at
+                            check-out.
+                        </p>
+                        <form
+                            className="mt-4 flex flex-wrap items-end gap-2"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                modifyForm.post(
+                                    `/h/${hotel.slug}/my-bookings/${booking.reference}/modify`,
+                                    { preserveScroll: true },
+                                );
+                            }}
+                        >
+                            <div>
+                                <label
+                                    htmlFor="modify-check-in"
+                                    className="text-xs text-muted-foreground"
+                                >
+                                    New check-in
+                                </label>
+                                <Input
+                                    id="modify-check-in"
+                                    type="date"
+                                    value={modifyForm.data.check_in}
+                                    onChange={(event) =>
+                                        modifyForm.setData(
+                                            'check_in',
+                                            event.target.value,
+                                        )
+                                    }
+                                    className="mt-1 w-44"
+                                />
+                            </div>
+                            <div>
+                                <label
+                                    htmlFor="modify-check-out"
+                                    className="text-xs text-muted-foreground"
+                                >
+                                    New check-out
+                                </label>
+                                <Input
+                                    id="modify-check-out"
+                                    type="date"
+                                    min={modifyForm.data.check_in}
+                                    value={modifyForm.data.check_out}
+                                    onChange={(event) =>
+                                        modifyForm.setData(
+                                            'check_out',
+                                            event.target.value,
+                                        )
+                                    }
+                                    className="mt-1 w-44"
+                                />
+                            </div>
+                            <Button
+                                type="submit"
+                                variant="outline"
+                                disabled={modifyForm.processing}
+                            >
+                                Update dates
+                            </Button>
+                            {modifyForm.errors.check_in && (
+                                <p className="w-full text-xs text-destructive">
+                                    {modifyForm.errors.check_in}
+                                </p>
+                            )}
+                            {modifyForm.errors.check_out && (
+                                <p className="w-full text-xs text-destructive">
+                                    {modifyForm.errors.check_out}
+                                </p>
+                            )}
+                        </form>
+                    </section>
+                ) : null}
 
                 {cancellable ? (
                     <section className="mt-10 rounded-xl border border-destructive/30 bg-destructive/5 p-6">

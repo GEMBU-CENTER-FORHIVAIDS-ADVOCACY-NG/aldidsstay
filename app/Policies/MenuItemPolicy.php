@@ -10,12 +10,12 @@ class MenuItemPolicy extends HotelPolicy
 {
     public function viewAny(User $user): bool
     {
-        return true;
+        return $this->canAnyInCurrentHotel($user, [TeamPermission::ManageSettings]);
     }
 
     public function view(User $user, MenuItem $item): bool
     {
-        return $this->inHotel($user, $item);
+        return $this->canAny($user, $item, [TeamPermission::ManageSettings]);
     }
 
     public function create(User $user): bool

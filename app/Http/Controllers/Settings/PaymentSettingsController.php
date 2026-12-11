@@ -55,7 +55,7 @@ class PaymentSettingsController extends Controller
         $validated = $request->validated();
 
         DB::transaction(function () use ($validated, $team) {
-            foreach ($validated['gateways'] as $provider => $values) {
+            foreach ($validated['gateways'] ?? [] as $provider => $values) {
                 $this->settings->save($team, PaymentProvider::from($provider), $values);
             }
 

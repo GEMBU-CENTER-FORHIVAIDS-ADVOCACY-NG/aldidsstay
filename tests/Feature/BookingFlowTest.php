@@ -17,6 +17,7 @@ use App\Notifications\BookingCancelled;
 use App\Notifications\BookingConfirmed;
 use App\Notifications\NewBookingForStaff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -125,12 +126,13 @@ class BookingFlowTest extends TestCase
     public function test_guest_can_create_a_booking_with_server_side_pricing(): void
     {
         Notification::fake();
+        Notification::serializeAndRestore();
 
         $hotel = $this->hotel(['tax_percent' => 5, 'service_charge_percent' => 2]);
         $owner = User::factory()->create();
         $hotel->members()->attach($owner, ['role' => TeamRole::Owner->value]);
 
-        $roomType = $this->roomType($hotel);
+        $roomType = $this->roomType($hotel, ['name' => 'Garden Suite']);
         $room = $this->room($hotel, $roomType, '101');
 
         $checkIn = now()->addDays(5)->toDateString();
@@ -169,8 +171,24 @@ class BookingFlowTest extends TestCase
             'full_name' => 'Ada Guest',
         ]);
 
-        Notification::assertSentOnDemand(BookingConfirmed::class);
-        Notification::assertSentTo($owner, NewBookingForStaff::class);
+        hotelContext()->clear();
+
+        Notification::assertSentOnDemand(BookingConfirmed::class, function (BookingConfirmed $notification): bool {
+            $html = $notification->toMail(new AnonymousNotifiable)->render();
+
+            $this->assertStringContainsString('Hello Ada Guest,', $html);
+            $this->assertStringContainsString('Room: 101 (Garden Suite)', $html);
+
+            return true;
+        });
+        Notification::assertSentTo($owner, NewBookingForStaff::class, function (NewBookingForStaff $notification) use ($owner): bool {
+            $html = $notification->toMail($owner)->render();
+
+            $this->assertStringContainsString('Guest: Ada Guest', $html);
+            $this->assertStringContainsString('Room: 101 (Garden Suite)', $html);
+
+            return true;
+        });
 
         $this->get($response->headers->get('Location'))
             ->assertOk()
@@ -359,7 +377,8 @@ class BookingFlowTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('public/booking/my-bookings')
-                ->where('bookings.0.reference', $booking->reference));
+                ->where('bookings.data.0.reference', $booking->reference)
+                ->where('bookings.total', 1));
 
         $this->actingAs($user)
             ->get("/h/alpha-inn/my-bookings/{$booking->reference}")
@@ -427,17 +446,55 @@ class BookingFlowTest extends TestCase
 
         hotelContext()->clear();
 
-        $this->post('/h/alpha-inn/book', [
+        $this->from('/h/alpha-inn/book')->post('/h/alpha-inn/book', [
             'room_id' => $room->id,
             'check_in' => now()->addDays(5)->toDateString(),
             'check_out' => now()->addDays(6)->toDateString(),
-            'adults' => 3,
-            'children' => 0,
+            'adults' => 1,
+            'children' => 2,
             'full_name' => 'Big Party',
             'email' => 'party@example.test',
             'phone' => '+2348055555555',
-        ])->assertStatus(422);
+        ])
+            ->assertRedirect('/h/alpha-inn/book')
+            ->assertSessionHasErrors([
+                'children' => 'This room accommodates up to 2 people. Please reduce the number of adults or children.',
+            ]);
 
         $this->assertSame(0, Booking::count());
+    }
+
+    public function test_guest_can_modify_booking_dates_with_repricing(): void
+    {
+        $hotel = $this->hotel();
+        $type = $this->roomType($hotel, ['base_price' => 50000]);
+        $room = $this->room($hotel, $type, '303');
+        $user = User::factory()->create();
+
+        $booking = $this->booking(
+            $hotel,
+            $room,
+            now()->addDays(10)->toDateString(),
+            now()->addDays(12)->toDateString(),
+            BookingStatus::Confirmed,
+            $user->id,
+        );
+
+        $this->actingAs($user)
+            ->post(route('public.bookings.modify', [$hotel->slug, $booking->reference]), [
+                'check_in' => now()->addDays(10)->toDateString(),
+                'check_out' => now()->addDays(14)->toDateString(),
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $booking->refresh();
+        $this->assertSame(now()->addDays(14)->toDateString(), $booking->check_out->toDateString());
+        // 4 nights × 50,000 with the hotel's default tax/service (0 in factory).
+        $this->assertEquals(200000, (float) $booking->total);
+        $this->assertDatabaseHas('booking_charges', [
+            'booking_id' => $booking->id,
+            'source' => 'room_extension',
+        ]);
     }
 }

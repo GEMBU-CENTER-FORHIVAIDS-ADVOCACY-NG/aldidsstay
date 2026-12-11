@@ -97,8 +97,9 @@ class TeamTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('teams/edit')
-                ->where('members.0.role', TeamRole::Owner->value)
-                ->where('members.0.role_label', TeamRole::Owner->label()),
+                ->where('members.data.0.role', TeamRole::Owner->value)
+                ->where('members.data.0.role_label', TeamRole::Owner->label())
+                ->where('members.total', 1),
             );
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Booking;
 
+use App\Actions\Teams\CreateTeam;
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentProvider;
@@ -26,6 +27,7 @@ use App\Notifications\BookingConfirmed;
 use App\Notifications\NewBookingForStaff;
 use App\Services\AvailabilityService;
 use App\Services\BookingService;
+use App\Services\Messaging\SmsService;
 use App\Services\Payments\PaymentService;
 use App\Services\Payments\PaymentSettings;
 use App\Services\PriceCalculator;
@@ -38,6 +40,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -137,7 +140,13 @@ class BookingController extends Controller
         $adults = $request->integer('adults');
         $children = $request->integer('children', 0);
 
-        abort_if($adults + $children > $room->roomType->capacity, 422, 'Too many guests for this room.');
+        $capacity = $room->roomType->capacity;
+
+        if ($adults + $children > $capacity) {
+            throw ValidationException::withMessages([
+                'children' => "This room accommodates up to {$capacity} people. Please reduce the number of adults or children.",
+            ]);
+        }
 
         $user = $request->user();
 
@@ -147,6 +156,8 @@ class BookingController extends Controller
                 'email' => $request->string('email')->toString(),
                 'password' => Hash::make($request->string('password')->toString()),
             ]);
+
+            app(CreateTeam::class)->handle($user, $user->name."'s Team", isPersonal: true);
 
             Auth::login($user);
         }
@@ -182,6 +193,11 @@ class BookingController extends Controller
         }
 
         $this->notifyStaff($hotel, $booking);
+
+        app(SmsService::class)->sendSms(
+            $booking->guest?->phone ?? $user?->phone,
+            "Your booking {$booking->reference} at {$hotel->name} is received. Check-in {$booking->check_in?->toFormattedDateString()}.",
+        );
 
         if ($user !== null) {
             $this->wallets->walletForUser($hotel, $user);
@@ -221,6 +237,67 @@ class BookingController extends Controller
         ]);
     }
 
+    public function guestDashboard(): Response
+    {
+        $hotel = $this->hotel();
+        $user = auth()->user();
+
+        $bookings = Booking::query()
+            ->where('user_id', $user?->id)
+            ->with(['room.roomType', 'guest'])
+            ->latest()
+            ->limit(5)
+            ->get();
+
+        $wallet = null;
+        $recentTransactions = [];
+
+        if ($user) {
+            $walletModel = $this->wallets->walletForUser($hotel, $user);
+            $wallet = [
+                'balance' => (float) $walletModel->balance,
+                'status' => $walletModel->status?->value,
+            ];
+            $recentTransactions = $walletModel->transactions()
+                ->latest()
+                ->limit(5)
+                ->get()
+                ->map(fn ($transaction) => [
+                    'id' => $transaction->id,
+                    'reference' => $transaction->reference,
+                    'type' => $transaction->type?->value,
+                    'typeLabel' => $transaction->type?->label(),
+                    'category' => $transaction->category?->label() ?? (string) $transaction->category,
+                    'amount' => (float) $transaction->amount,
+                    'balanceAfter' => (float) $transaction->balance_after,
+                    'createdAt' => $transaction->created_at?->toDayDateTimeString(),
+                ])->values()->all();
+        }
+
+        return Inertia::render('public/booking/dashboard', [
+            'stats' => [
+                'totalBookings' => Booking::query()->where('user_id', $user?->id)->count(),
+                'upcomingBookings' => Booking::query()
+                    ->where('user_id', $user?->id)
+                    ->whereIn('status', [BookingStatus::Pending->value, BookingStatus::Confirmed->value])
+                    ->whereDate('check_in', '>=', now()->toDateString())
+                    ->count(),
+                'openBookings' => Booking::query()
+                    ->where('user_id', $user?->id)
+                    ->whereIn('status', [BookingStatus::Pending->value, BookingStatus::Confirmed->value, BookingStatus::CheckedIn->value])
+                    ->count(),
+            ],
+            'bookings' => $bookings->map(fn (Booking $booking) => $this->bookingData($booking))->values()->all(),
+            'wallet' => $wallet,
+            'transactions' => $recentTransactions,
+            'links' => [
+                'bookings' => route('public.bookings.index', $hotel->slug),
+                'newBooking' => route('public.booking.create', $hotel->slug),
+                'wallet' => route('public.wallet.index', $hotel->slug),
+            ],
+        ]);
+    }
+
     public function index(): Response
     {
         $hotel = $this->hotel();
@@ -230,10 +307,9 @@ class BookingController extends Controller
                 ->where('user_id', auth()->id())
                 ->with(['room.roomType', 'guest'])
                 ->latest()
-                ->get()
-                ->map(fn (Booking $booking) => $this->bookingData($booking))
-                ->values()
-                ->all(),
+                ->paginate(10)
+                ->withQueryString()
+                ->through(fn (Booking $booking) => $this->bookingData($booking)),
         ]);
     }
 
@@ -243,8 +319,21 @@ class BookingController extends Controller
         $booking = $this->findBooking($booking);
         $this->authorizeGuestAccess($booking);
 
+        $hotelModel = $this->hotel();
+
         return Inertia::render('public/booking/show', [
             'booking' => $this->bookingData($booking),
+            'payments' => $booking->payments()->latest()->get()->map(fn (Payment $payment) => [
+                'reference' => $payment->reference,
+                'gatewayReference' => $payment->maskedGatewayReference(),
+                'provider' => $payment->provider?->label() ?? '—',
+                'status' => $payment->status?->value ?? 'pending',
+                'statusLabel' => $payment->status?->label() ?? 'Pending',
+                'amount' => (float) $payment->amount,
+                'currency' => $payment->currency,
+                'paidAt' => $payment->paid_at?->toDayDateTimeString(),
+            ])->values()->all(),
+            'payment' => $this->paymentOption($hotelModel, $booking),
         ]);
     }
 
@@ -261,6 +350,63 @@ class BookingController extends Controller
         return Inertia::render('public/booking/print', [
             'booking' => $this->bookingData($booking),
         ]);
+    }
+
+    public function modify(Request $request, string $hotel, string $booking): RedirectResponse
+    {
+        $hotelModel = $this->hotel();
+        $model = $this->findBooking($booking);
+        $this->authorizeGuestAccess($model);
+
+        abort_unless(
+            in_array($model->status, [BookingStatus::Pending, BookingStatus::Confirmed], true),
+            422,
+            'Only pending or confirmed bookings can be modified.',
+        );
+
+        $validated = $request->validate([
+            'check_in' => ['required', 'date', 'after_or_equal:today'],
+            'check_out' => ['required', 'date', 'after:check_in'],
+        ]);
+
+        $checkIn = Carbon::parse($validated['check_in'])->startOfDay();
+        $checkOut = Carbon::parse($validated['check_out'])->startOfDay();
+        $room = $model->room;
+
+        abort_if($room === null, 422, 'This booking has no room to modify.');
+        abort_unless(
+            $this->availability->isRoomAvailable($room, $checkIn, $checkOut, $model->id),
+            422,
+            'The room is not available for the new dates.',
+        );
+
+        $offer = $this->resolvePublicOffer($hotelModel, (string) ($model->promo_code ?? ''));
+        $pricing = $this->prices->calculate($room->roomType, $checkIn, $checkOut, $hotelModel, $offer);
+        $previousTotal = (float) $model->total;
+
+        $model->forceFill([
+            'check_in' => $checkIn->toDateString(),
+            'check_out' => $checkOut->toDateString(),
+            'subtotal' => $pricing['subtotal'],
+            'discount' => $pricing['discount'],
+            'tax' => $pricing['tax'],
+            'service_charge' => $pricing['service_charge'],
+            'total' => $pricing['total'],
+        ])->save();
+
+        if ($pricing['total'] > $previousTotal + 0.01) {
+            $model->charges()->create([
+                'team_id' => $model->team_id,
+                'description' => 'Rate adjustment for modified dates ('.$checkIn->toDateString().' to '.$checkOut->toDateString().')',
+                'amount' => round($pricing['total'] - $previousTotal, 2),
+                'source' => 'room_extension',
+                'posted_by' => $request->user()?->id,
+            ]);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Booking dates updated.')]);
+
+        return back()->with('status', 'booking-modified');
     }
 
     public function cancel(Request $request, string $hotel, string $booking): RedirectResponse
@@ -406,8 +552,6 @@ class BookingController extends Controller
             ),
             'csrfToken' => csrf_token(),
             'walletUrl' => route('public.wallet.index', $hotel->slug),
-            'requiresPin' => $this->walletSettings->requiresPin($hotel),
-            'hasPin' => $wallet->pin_hash !== null,
         ];
     }
 
@@ -444,8 +588,8 @@ class BookingController extends Controller
             'nights' => $booking->nights(),
             'adults' => $booking->adults,
             'children' => $booking->children,
-            'roomNumber' => $booking->room->number,
-            'roomType' => $booking->room->roomType->name,
+            'roomNumber' => $booking->room?->number,
+            'roomType' => $booking->room?->roomType?->name ?? 'Room',
             'guestName' => $booking->guest?->full_name ?? $booking->user?->name ?? 'Guest',
             'subtotal' => (float) $booking->subtotal,
             'tax' => (float) $booking->tax,

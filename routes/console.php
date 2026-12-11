@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\CreateDailyCleaningTasks;
 use App\Jobs\ExpirePendingBookings;
 use App\Jobs\SendBookingReminders;
 use App\Jobs\VerifyStalePayments;
@@ -24,6 +25,10 @@ Schedule::job(new SendBookingReminders)
 Schedule::job(new VerifyStalePayments)
     ->everyFifteenMinutes()
     ->description('Re-verify stale pending payments');
+
+Schedule::job(new CreateDailyCleaningTasks)
+    ->dailyAt('08:00')
+    ->description('Create daily cleaning tasks for occupied and available rooms');
 
 Schedule::command('wallets:reconcile')
     ->daily()

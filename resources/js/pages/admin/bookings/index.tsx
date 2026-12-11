@@ -1,10 +1,11 @@
 import { Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import PaginationControls from '@/components/pagination-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
-import { calendar, create, index, show } from '@/routes/admin/bookings';
+import { create, index, show } from '@/routes/admin/bookings';
 import type { Paginator } from '@/types/wallets';
 
 type BookingRow = {
@@ -24,7 +25,7 @@ type BookingRow = {
 
 type Props = {
     bookings: Paginator<BookingRow>;
-    filters: { q: string; status: string };
+    filters: { q: string; status: string; date: string };
     statuses: Array<{ value: string; label: string }>;
 };
 
@@ -53,7 +54,7 @@ export default function BookingsIndex({
                     />
                     <div className="flex gap-2">
                         <Button asChild variant="outline">
-                            <Link href={calendar.url(slug)}>Calendar</Link>
+                            <Link href={index.url(slug)}>Calendar</Link>
                         </Button>
                         <Button asChild>
                             <Link href={create.url(slug)}>New booking</Link>
@@ -62,6 +63,7 @@ export default function BookingsIndex({
                 </div>
 
                 <form className="flex flex-wrap items-end gap-3 rounded-[var(--theme-radius)] border border-border/70 bg-card p-4 shadow-[var(--theme-shadow-soft)]">
+                    <input type="hidden" name="view" value="list" />
                     <div className="min-w-[16rem] flex-1">
                         <label className="mb-1 block text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase">
                             Search
@@ -71,6 +73,16 @@ export default function BookingsIndex({
                             defaultValue={filters.q}
                             placeholder="Search reference, guest, email..."
                             className="max-w-sm"
+                        />
+                    </div>
+                    <div>
+                        <label className="mb-1 block text-xs font-semibold tracking-[0.04em] text-muted-foreground uppercase">
+                            Check-in / check-out
+                        </label>
+                        <Input
+                            name="date"
+                            type="date"
+                            defaultValue={filters.date}
                         />
                     </div>
                     <div>
@@ -183,6 +195,13 @@ export default function BookingsIndex({
                         </tbody>
                     </table>
                 </div>
+                <PaginationControls
+                    links={result.links}
+                    from={result.from}
+                    to={result.to}
+                    total={result.total}
+                    label="bookings"
+                />
             </div>
         </>
     );

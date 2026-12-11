@@ -1,10 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import Heading from '@/components/heading';
+import PaginationControls from '@/components/pagination-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
 import { create, destroy, edit } from '@/routes/admin/offers';
+import type { Paginator } from '@/types/wallets';
 
 type Offer = {
     id: number;
@@ -18,7 +20,11 @@ type Offer = {
     isActive: boolean;
 };
 
-export default function OffersIndex({ offers }: { offers: Offer[] }) {
+export default function OffersIndex({
+    offers: result,
+}: {
+    offers: Paginator<Offer>;
+}) {
     const slug = useCurrentTeamSlug();
 
     return (
@@ -50,7 +56,7 @@ export default function OffersIndex({ offers }: { offers: Offer[] }) {
                             </tr>
                         </thead>
                         <tbody>
-                            {offers.length === 0 ? (
+                            {result.data.length === 0 ? (
                                 <tr>
                                     <td
                                         className="p-4 text-muted-foreground"
@@ -60,7 +66,7 @@ export default function OffersIndex({ offers }: { offers: Offer[] }) {
                                     </td>
                                 </tr>
                             ) : (
-                                offers.map((offer) => (
+                                result.data.map((offer) => (
                                     <tr key={offer.id} className="border-t">
                                         <td className="p-3 font-medium">
                                             {offer.title}
@@ -133,6 +139,13 @@ export default function OffersIndex({ offers }: { offers: Offer[] }) {
                         </tbody>
                     </table>
                 </div>
+                <PaginationControls
+                    links={result.links}
+                    from={result.from}
+                    to={result.to}
+                    total={result.total}
+                    label="promo codes"
+                />
             </div>
         </>
     );

@@ -10,12 +10,12 @@ class TableReservationPolicy extends HotelPolicy
 {
     public function viewAny(User $user): bool
     {
-        return true;
+        return $this->canAnyInCurrentHotel($user, [TeamPermission::TakeOrders, TeamPermission::ManageBookings, TeamPermission::ViewReports]);
     }
 
     public function view(User $user, TableReservation $reservation): bool
     {
-        return $this->inHotel($user, $reservation);
+        return $this->canAny($user, $reservation, [TeamPermission::TakeOrders, TeamPermission::ManageBookings, TeamPermission::ViewReports]);
     }
 
     public function create(User $user): bool

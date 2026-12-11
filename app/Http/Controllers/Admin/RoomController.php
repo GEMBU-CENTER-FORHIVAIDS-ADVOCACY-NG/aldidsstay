@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveRoomRequest;
 use App\Models\Room;
 use App\Models\RoomType;
+use App\Services\Housekeeping\HousekeepingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -24,8 +25,9 @@ class RoomController extends Controller
             'rooms' => Room::query()
                 ->with('roomType')
                 ->orderBy('number')
-                ->get()
-                ->map(fn (Room $room) => $this->data($room)),
+                ->paginate(20)
+                ->withQueryString()
+                ->through(fn (Room $room) => $this->data($room)),
             'statuses' => collect(RoomStatus::cases())
                 ->map(fn (RoomStatus $status) => ['value' => $status->value, 'label' => $status->label()])
                 ->values()
@@ -93,6 +95,11 @@ class RoomController extends Controller
         ]);
 
         $model->update(['status' => $data['status']]);
+
+        if ($data['status'] === RoomStatus::Cleaning->value) {
+            app(HousekeepingService::class)
+                ->createForRoom($model, null, 'normal', $request->user());
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Room status updated.')]);
 

@@ -80,21 +80,25 @@ class HotelSeeder extends Seeder
             // factory's team_id and all related records stay consistent.
             hotelContext()->set($hotel);
 
-            RoomType::factory()->count(3)->create()->each(function (RoomType $type): void {
-                Room::factory()->count(4)->create(['room_type_id' => $type->id]);
-            });
+            // Lagos Grand gets curated, presentation-ready content from
+            // HotelContentSeeder; Abuja keeps the factory's random volume.
+            if ($hotel->slug !== 'lagos-grand') {
+                RoomType::factory()->count(3)->create()->each(function (RoomType $type): void {
+                    Room::factory()->count(4)->create(['room_type_id' => $type->id]);
+                });
 
-            Guest::factory()->count(6)->create();
-            Booking::factory()->count(8)->create();
+                Guest::factory()->count(6)->create();
+                Booking::factory()->count(8)->create();
 
-            MenuCategory::factory()->count(4)->create()->each(function (MenuCategory $category): void {
-                MenuItem::factory()->count(5)->create(['category_id' => $category->id]);
-            });
+                MenuCategory::factory()->count(4)->create()->each(function (MenuCategory $category): void {
+                    MenuItem::factory()->count(5)->create(['category_id' => $category->id]);
+                });
 
-            RestaurantTable::factory()->count(8)->create();
-            Order::factory()->count(5)->create();
-            Wallet::factory()->count(6)->create();
-            PaymentGateway::factory()->create();
+                RestaurantTable::factory()->count(8)->create();
+                Order::factory()->count(5)->create();
+                Wallet::factory()->count(6)->create();
+                PaymentGateway::factory()->create();
+            }
 
             $firstHotel ??= $hotel;
         }
@@ -103,5 +107,7 @@ class HotelSeeder extends Seeder
 
         $owner->switchTeam($firstHotel);
         $manager->switchTeam($firstHotel);
+
+        $this->call(HotelContentSeeder::class);
     }
 }

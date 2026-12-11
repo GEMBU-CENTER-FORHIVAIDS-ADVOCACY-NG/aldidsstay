@@ -25,10 +25,15 @@ use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTopup;
 use App\Notifications\PaymentReceived;
+use App\Notifications\PaymentReceivedOrder;
 use App\Notifications\PaymentRefunded;
+use App\Services\Loyalty\LoyaltyService;
 use App\Services\Wallets\WalletService;
 use App\Services\Wallets\WalletSettings;
 use App\Support\Money;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -160,8 +165,34 @@ class PaymentService
         });
 
         $this->notifyPayer($payment);
+        $this->earnLoyaltyForPayment($payment);
 
         return $payment;
+    }
+
+    private function earnLoyaltyForPayment(Payment $payment): void
+    {
+        $payable = $payment->payable;
+        $hotel = $payment->hotel;
+
+        if ($hotel === null || (! $payable instanceof Booking && ! $payable instanceof Order)) {
+            return;
+        }
+
+        try {
+            app(LoyaltyService::class)->earn(
+                hotel: $hotel,
+                user: $payable->user,
+                guest: $payable->guest,
+                customer: $payable instanceof Order ? $payable->customer : null,
+                amountMinor: Money::minor((string) $payment->amount),
+                reference: 'LOYALTY-EARN-'.$payment->id,
+                source: $payment,
+                description: 'Points earned for payment '.$payment->reference.'.',
+            );
+        } catch (\Throwable) {
+            // Loyalty earning must never break payment settlement.
+        }
     }
 
     public function createWalletTopupPayment(
@@ -197,6 +228,45 @@ class PaymentService
         ]);
     }
 
+    public function createOrderPayment(
+        Order $order,
+        PaymentProvider $provider,
+        float $amount,
+        ?User $createdBy = null,
+    ): Payment {
+        $hotel = $order->hotel ?? currentHotel();
+
+        if ($hotel === null) {
+            throw new PaymentGatewayException('This order has no hotel.');
+        }
+
+        abort_unless($provider->isOnline(), 422, 'Choose an online payment method.');
+
+        $amount = round($amount, 2);
+        $outstanding = $order->outstandingAmount();
+
+        if ($amount <= 0 || $amount > $outstanding + 0.01) {
+            throw new PaymentGatewayException('The payment amount must be between 0.01 and '.number_format(max(0, $outstanding), 2).'.');
+        }
+
+        $config = $this->manager->gateway($provider, $hotel)->config();
+
+        return Payment::create([
+            'team_id' => $hotel->id,
+            'reference' => $this->generateReference(),
+            'payable_type' => $order->getMorphClass(),
+            'payable_id' => $order->id,
+            'payment_gateway_id' => $config->id,
+            'provider' => $provider,
+            'amount' => $amount,
+            'fee' => 0,
+            'currency' => $hotel->currency ?: config('hotel.currency', 'NGN'),
+            'status' => PaymentStatus::Pending,
+            'channel' => 'online',
+            'created_by' => $createdBy?->id,
+        ]);
+    }
+
     /**
      * Settle a booking with the guest's wallet. The ledger debit and the payment
      * row are created in one transaction and share an idempotency reference.
@@ -205,7 +275,6 @@ class PaymentService
         Booking $booking,
         int|float|string $amount,
         ?User $actor = null,
-        ?string $pin = null,
     ): Payment {
         $hotel = $booking->hotel ?? currentHotel();
 
@@ -235,8 +304,6 @@ class PaymentService
         if ($payment !== null) {
             return $payment;
         }
-
-        $this->wallets->assertPin($wallet, $pin);
 
         $payment = DB::transaction(function () use (
             $hotel,
@@ -292,7 +359,6 @@ class PaymentService
         Order $order,
         int|float|string $amount,
         ?User $actor = null,
-        ?string $pin = null,
         ?Wallet $wallet = null,
         ?string $reference = null,
     ): Payment {
@@ -308,10 +374,19 @@ class PaymentService
             throw new PaymentGatewayException('The wallet amount must match the outstanding order balance.');
         }
 
-        $wallet ??= $this->wallets->findForOwner($hotel, $order->user, $order->guest);
+        if ($wallet === null) {
+            $wallet = $this->wallets->findForOwner($hotel, $order->user, $order->guest);
+
+            if ($wallet === null && $order->customer_id !== null) {
+                $order->loadMissing('customer');
+                if ($order->customer !== null) {
+                    $wallet = $this->wallets->walletForCustomer($hotel, $order->customer);
+                }
+            }
+        }
 
         if ($wallet === null || $wallet->team_id !== $hotel->id) {
-            throw new PaymentGatewayException('No valid wallet is available for this order.');
+            throw new PaymentGatewayException('Select a wallet for this order, or attach a guest/customer with a wallet.');
         }
 
         $reference ??= 'WALLET-ORDER-'.$order->id.'-'.Str::upper(Str::random(6));
@@ -324,8 +399,6 @@ class PaymentService
         if ($existing !== null) {
             return $existing;
         }
-
-        $this->wallets->assertPin($wallet, $pin);
 
         $payment = DB::transaction(function () use (
             $hotel,
@@ -406,6 +479,24 @@ class PaymentService
             ]);
 
             throw $exception;
+        } catch (RequestException $exception) {
+            $message = $this->friendlyGatewayMessage($exception->response, $provider);
+
+            $payment->update([
+                'status' => PaymentStatus::Failed,
+                'raw_response' => ['error' => $message, 'gateway_status' => $exception->response?->status()],
+            ]);
+
+            throw new PaymentGatewayException($message, previous: $exception);
+        } catch (ConnectionException $exception) {
+            $message = 'Could not connect to '.$provider->label().' right now. Please try again.';
+
+            $payment->update([
+                'status' => PaymentStatus::Failed,
+                'raw_response' => ['error' => $message],
+            ]);
+
+            throw new PaymentGatewayException($message, previous: $exception);
         }
     }
 
@@ -418,14 +509,27 @@ class PaymentService
             return false;
         }
 
-        $verification = $this->manager
-            ->gateway($provider, $hotel, requireEnabled: false)
-            ->verify($payment);
+        try {
+            $verification = $this->manager
+                ->gateway($provider, $hotel, requireEnabled: false)
+                ->verify($payment);
+        } catch (RequestException $exception) {
+            throw new PaymentGatewayException(
+                $this->friendlyGatewayMessage($exception->response, $provider),
+                previous: $exception,
+            );
+        } catch (ConnectionException $exception) {
+            throw new PaymentGatewayException(
+                'Could not connect to '.$provider->label().' to confirm the payment. Please try again.',
+                previous: $exception,
+            );
+        }
 
         $result = $this->applyVerification($payment, $verification);
 
         if ($result['newly_paid']) {
             $this->notifyPayer($payment->fresh() ?? $payment);
+            $this->earnLoyaltyForPayment($payment->fresh() ?? $payment);
         }
 
         return $result['ok'];
@@ -487,6 +591,7 @@ class PaymentService
 
         if ($result['newly_paid']) {
             $this->notifyPayer($payment->fresh() ?? $payment);
+            $this->earnLoyaltyForPayment($payment->fresh() ?? $payment);
         }
     }
 
@@ -576,6 +681,15 @@ class PaymentService
                 $this->applyToBooking($payable, (float) $locked->amount);
             } elseif ($payable instanceof WalletTopup) {
                 $this->applyToWalletTopup($payable, $locked);
+            } elseif ($payable instanceof Order) {
+                AuditLog::create([
+                    'team_id' => $locked->team_id,
+                    'user_id' => null,
+                    'action' => 'orders.payment_verified',
+                    'description' => 'Online payment verified for order '.$payable->order_number.'.',
+                    'meta' => ['order_id' => $payable->id, 'payment_reference' => $locked->reference],
+                    'ip' => request()->ip(),
+                ]);
             }
         });
 
@@ -658,6 +772,26 @@ class PaymentService
                 'ip' => request()->ip(),
             ]);
         }
+    }
+
+    private function friendlyGatewayMessage(?Response $response, PaymentProvider $provider): string
+    {
+        $status = $response?->status();
+        $message = strtolower((string) ($response?->json('message') ?? ''));
+
+        if ($status === 401 || str_contains($message, 'invalid key')) {
+            return $provider->label().' payment is not configured correctly. Please contact the hotel.';
+        }
+
+        if ($status === 403) {
+            return $provider->label().' rejected this payment request. Please contact the hotel.';
+        }
+
+        if ($status !== null && $status >= 500) {
+            return $provider->label().' is temporarily unavailable. Please try again later.';
+        }
+
+        return 'We could not start the online payment right now. Please try again or contact the hotel.';
     }
 
     private function applyToBooking(Booking $booking, float $amount): void
@@ -838,7 +972,7 @@ class PaymentService
             return $payable->wallet;
         }
 
-        if (! $payable instanceof Booking) {
+        if (! $payable instanceof Booking && ! $payable instanceof Order) {
             return null;
         }
 
@@ -848,7 +982,13 @@ class PaymentService
             return null;
         }
 
-        return $this->wallets->findForOwner($hotel, $payable->user, $payable->guest);
+        $wallet = $this->wallets->findForOwner($hotel, $payable->user, $payable->guest);
+
+        if ($wallet === null && $payable instanceof Order && $payable->customer !== null) {
+            $wallet = $this->wallets->walletForCustomer($hotel, $payable->customer);
+        }
+
+        return $wallet;
     }
 
     private function notifyRefund(Payment $payment, float $amount): void
@@ -877,6 +1017,24 @@ class PaymentService
     private function notifyPayer(Payment $payment): void
     {
         $booking = $payment->payable;
+
+        if ($booking instanceof Order) {
+            $notification = new PaymentReceivedOrder($payment, $booking);
+
+            if ($booking->user !== null) {
+                $booking->user->notify($notification);
+
+                return;
+            }
+
+            $email = $booking->guest?->email;
+
+            if (filled($email)) {
+                Notification::route('mail', $email)->notify($notification);
+            }
+
+            return;
+        }
 
         if (! $booking instanceof Booking) {
             return;

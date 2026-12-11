@@ -18,9 +18,9 @@ class Order extends Model
     use BelongsToHotel, HasFactory;
 
     protected $fillable = [
-        'team_id', 'order_number', 'guest_id', 'user_id', 'booking_id',
+        'team_id', 'order_number', 'guest_id', 'customer_id', 'user_id', 'booking_id',
         'restaurant_table_id', 'type', 'channel', 'status', 'subtotal',
-        'discount', 'tax', 'service_charge', 'total', 'notes', 'waiter_id',
+        'discount', 'tax', 'service_charge', 'tip', 'total', 'notes', 'waiter_id',
         'cashier_id', 'shift_id',
     ];
 
@@ -47,6 +47,11 @@ class Order extends Model
     public function guest(): BelongsTo
     {
         return $this->belongsTo(Guest::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
     }
 
     public function user(): BelongsTo
@@ -94,6 +99,11 @@ class Order extends Model
         return max(0, round((float) $this->total - $this->paidAmount(), 2));
     }
 
+    public function isOpenForEditing(): bool
+    {
+        return in_array($this->status, [OrderStatus::Pending, OrderStatus::Preparing, OrderStatus::Held], true);
+    }
+
     public function isFullyPaid(): bool
     {
         return $this->outstandingAmount() <= 0.01;
@@ -109,6 +119,7 @@ class Order extends Model
             'discount' => 'decimal:2',
             'tax' => 'decimal:2',
             'service_charge' => 'decimal:2',
+            'tip' => 'decimal:2',
             'total' => 'decimal:2',
         ];
     }

@@ -54,8 +54,21 @@ the Mailpit service port.
 - **Abuja Serenity Suites** (`/h/abuja-serenity`) — a completely separate set of
   the same records.
 
-Login credentials: `owner@example.com` / `password` and
-`manager@example.com` / `password`.
+Login credentials (password is `password` for all sample staff):
+
+| Email                      | Role at each seeded hotel |
+| -------------------------- | ------------------------- |
+| `owner@example.com`        | Owner                     |
+| `manager@example.com`      | Manager                   |
+| `receptionist@example.com` | Receptionist              |
+| `waiter@example.com`       | Waiter                    |
+| `cashier@example.com`      | Cashier                   |
+| `kitchen@example.com`      | Kitchen                   |
+| `housekeeper@example.com`  | Housekeeping              |
+
+`SampleStaffSeeder` creates/reuses these accounts and attaches them to every
+non-personal hotel in the database, so it can also be run on its own against
+an existing database: `php artisan db:seed --class=SampleStaffSeeder`.
 
 ## Online booking flow
 
@@ -66,6 +79,22 @@ is signed so guests without accounts can view or print their booking, while
 signed-in guests can manage their own bookings under `/h/{slug}/my-bookings`.
 Emails cover confirmation, cancellation, a 24-hour reminder and staff
 notification; the hourly schedule expires stale pending bookings.
+
+## Restaurant ordering & reservations
+
+Guests can add dishes to a basket from `/h/{slug}/menu` (the basket persists
+per hotel in local storage) and check out at `/h/{slug}/order` for takeaway,
+dine-in (choose a table) or room service (enter a checked-in booking
+reference; the total is charged to that booking's folio). Payment options at
+checkout are pay at the hotel / charge to room, the guest's hotel wallet
+(full or part), or online with the hotel's own Paystack/Flutterwave keys.
+Orders appear on the kitchen board and in the POS; guests track them —
+including live status and paying any balance — at `/h/{slug}/my-orders`.
+
+Table reservations are made at `/h/{slug}/reserve` with the same availability
+rules the admin screens use (capacity, 2-hour turnover, staff-blocked
+dates/times), confirmed by email, and managed under
+`/h/{slug}/my-reservations`.
 
 ## Roless
 
@@ -132,14 +161,31 @@ explicit scope escape hatches, secret hiding and two-hotel seed isolation.
 ## Production notes
 
 - Set `APP_KEY` securely and back it up: gateway secrets are encrypted with it.
-- Use HTTPS, queue workers and a scheduler; see `todo.md` Phase 10.
+- Use HTTPS, queue workers and a scheduler; full steps are in
+  [`docs/deployment.md`](docs/deployment.md) (with `.env.production.example`).
 - Never enable a gateway in live mode without verifying its webhook URL and
   signature secret in that hotel's Settings → Payments page.
 
+### Rotating payment keys
+
+If a gateway key leaks: generate replacements in the provider dashboard,
+paste them into that hotel's Settings → Payments (and update the webhook
+secret there too), click **Test connection**, then revoke the old keys in the
+provider dashboard. Old payments keep their references; refunds use the
+current credentials for that hotel.
+
+## Documentation
+
+- [`docs/ERD.md`](docs/ERD.md) — data model and per-hotel constraints.
+- [`docs/deployment.md`](docs/deployment.md) — production setup, workers,
+  scheduler, backups and key rotation.
+
 ## Roadmap
 
-`todo.md` is the full build plan. Phases 0, 0A and 1 (foundation, tenancy,
-schema, models, factories, seeders, policies and isolation tests), the public
-site (Phase 3), the online booking flow (Phase 4), hotel settings and the
-room/menu administration screens are complete; work continues through payments,
-wallet, front desk, POS and deployment.
+`todo.md` is the full build plan. Phases 0–9 are implemented (multi-hotel
+foundation, public site, bookings, restaurant ordering & reservations,
+payments, wallets, front desk, POS, reports, tests) and Phase 10 ships as
+deployment artifacts (`docs/deployment.md`, `.env.production.example`, CI).
+Remaining optional items are listed at the end of `todo.md` (housekeeping,
+SMS/WhatsApp, loyalty, multi-language) plus the subscription/plans features
+noted for later.

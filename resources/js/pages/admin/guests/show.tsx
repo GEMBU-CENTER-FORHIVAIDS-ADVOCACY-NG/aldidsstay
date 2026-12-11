@@ -1,12 +1,14 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import Heading from '@/components/heading';
+import PaginationControls from '@/components/pagination-controls';
 import { StatCard } from '@/components/stat-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useCurrentTeamSlug } from '@/hooks/use-current-team-slug';
 import { show as bookingShow } from '@/routes/admin/bookings';
 import { activation, edit, index as guests } from '@/routes/admin/guests';
+import type { Paginator } from '@/types/wallets';
 
 type Booking = {
     id: number;
@@ -40,8 +42,13 @@ type Guest = {
     idPhotoUrl: string | null;
     createdAt: string | null;
     walletBalance: number | null;
-    bookings: Booking[];
-    orders: Order[];
+    hasAccount?: boolean;
+};
+
+type Props = {
+    guest: Guest;
+    bookings: Paginator<Booking>;
+    orders: Paginator<Order>;
 };
 
 function money(amount: number): string {
@@ -52,7 +59,7 @@ function money(amount: number): string {
     }).format(amount);
 }
 
-export default function GuestShow({ guest }: { guest: Guest }) {
+export default function GuestShow({ guest, bookings, orders }: Props) {
     const slug = useCurrentTeamSlug();
 
     return (
@@ -83,6 +90,22 @@ export default function GuestShow({ guest }: { guest: Guest }) {
                         <Button asChild variant="outline">
                             <Link href={edit.url([slug, guest.id])}>Edit</Link>
                         </Button>
+                        {!guest.hasAccount && guest.email ? (
+                            <Form
+                                method="post"
+                                action={`/${slug}/guests/${guest.id}/invite-account`}
+                            >
+                                {({ processing }) => (
+                                    <Button
+                                        type="submit"
+                                        variant="outline"
+                                        disabled={processing}
+                                    >
+                                        Invite to create account
+                                    </Button>
+                                )}
+                            </Form>
+                        ) : null}
                         <Form {...activation.form([slug, guest.id])}>
                             {({ processing }) => (
                                 <Button
@@ -106,8 +129,8 @@ export default function GuestShow({ guest }: { guest: Guest }) {
                                 : money(guest.walletBalance)
                         }
                     />
-                    <StatCard label="Bookings" value={guest.bookings.length} />
-                    <StatCard label="Orders" value={guest.orders.length} />
+                    <StatCard label="Bookings" value={bookings.total ?? 0} />
+                    <StatCard label="Orders" value={orders.total ?? 0} />
                     <StatCard
                         label="Guest since"
                         value={
@@ -153,12 +176,12 @@ export default function GuestShow({ guest }: { guest: Guest }) {
                     </div>
                     <div className="theme-card space-y-2 p-4 text-sm">
                         <h2 className="mb-3 font-medium">Booking history</h2>
-                        {guest.bookings.length === 0 ? (
+                        {bookings.data.length === 0 ? (
                             <p className="text-muted-foreground">
                                 No bookings yet.
                             </p>
                         ) : (
-                            guest.bookings.map((booking) => (
+                            bookings.data.map((booking) => (
                                 <div key={booking.id} className="border-t pt-2">
                                     <Link
                                         href={bookingShow.url([
@@ -181,6 +204,14 @@ export default function GuestShow({ guest }: { guest: Guest }) {
                                 </div>
                             ))
                         )}
+                        <PaginationControls
+                            links={bookings.links}
+                            from={bookings.from}
+                            to={bookings.to}
+                            total={bookings.total}
+                            label="bookings"
+                            ariaLabel="Guest bookings pagination"
+                        />
                     </div>
                 </div>
 
@@ -196,7 +227,7 @@ export default function GuestShow({ guest }: { guest: Guest }) {
                             </tr>
                         </thead>
                         <tbody>
-                            {guest.orders.length === 0 ? (
+                            {orders.data.length === 0 ? (
                                 <tr>
                                     <td
                                         className="px-3 py-4 text-center text-muted-foreground"
@@ -206,7 +237,7 @@ export default function GuestShow({ guest }: { guest: Guest }) {
                                     </td>
                                 </tr>
                             ) : (
-                                guest.orders.map((order) => (
+                                orders.data.map((order) => (
                                     <tr key={order.id} className="border-t">
                                         <td className="px-3 py-2">
                                             {order.orderNumber}
@@ -225,6 +256,16 @@ export default function GuestShow({ guest }: { guest: Guest }) {
                             )}
                         </tbody>
                     </table>
+                    <div className="mt-4">
+                        <PaginationControls
+                            links={orders.links}
+                            from={orders.from}
+                            to={orders.to}
+                            total={orders.total}
+                            label="orders"
+                            ariaLabel="Guest orders pagination"
+                        />
+                    </div>
                 </div>
             </div>
         </>

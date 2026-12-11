@@ -25,9 +25,6 @@ class WalletFactory extends Factory
             'currency' => 'NGN',
             'balance' => 0,
             'status' => WalletStatus::Active,
-            'pin_hash' => null,
-            'pin_attempts' => 0,
-            'locked_until' => null,
         ];
     }
 

@@ -2,10 +2,14 @@
 
 namespace Tests\Feature\Payments;
 
+use App\Enums\PaymentMode;
+use App\Enums\PaymentProvider;
 use App\Enums\TeamRole;
 use App\Models\PaymentGateway;
+use App\Models\Setting;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\Payments\PaymentSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -43,6 +47,23 @@ class PaymentSettingsTest extends TestCase
                 ->component('settings/payments')
                 ->where('team.slug', $this->hotel->slug)
                 ->where('gateways.paystack.modes.test.configured', false));
+    }
+
+    public function test_payment_rules_can_be_saved_without_a_gateway_payload(): void
+    {
+        $this->actingAs($this->owner)
+            ->put(route('settings.payments.update', $this->hotel->slug), [
+                'currency' => 'NGN',
+                'min_amount' => 1500,
+                'deposit_percent' => 35,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        hotelContext()->set($this->hotel);
+
+        $this->assertSame(1500.0, (float) Setting::get('payments.min_amount'));
+        $this->assertSame(35.0, (float) Setting::get('payments.deposit_percent'));
     }
 
     public function test_receptionists_cannot_manage_payment_keys(): void
@@ -190,5 +211,35 @@ class PaymentSettingsTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('gateways.paystack.modes.live.configured', false)
                 ->where('gateways.paystack.modes.live.secretMasked', null));
+    }
+
+    public function test_active_gateway_prefers_live_credentials_and_falls_back_to_test(): void
+    {
+        $make = fn (PaymentMode $mode, string $suffix, bool $enabled) => PaymentGateway::factory()->create([
+            'team_id' => $this->hotel->id,
+            'provider' => PaymentProvider::Paystack,
+            'mode' => $mode,
+            'is_enabled' => $enabled,
+            'public_key' => 'pk_'.$mode->value.'_'.$suffix,
+            'secret_key' => 'sk_'.$mode->value.'_'.$suffix.'123456',
+            'webhook_secret' => 'whsec_'.$suffix.'123456',
+        ]);
+
+        $test = $make(PaymentMode::Test, 'testrow', true);
+        $live = $make(PaymentMode::Live, 'liverow', true);
+
+        $settings = app(PaymentSettings::class);
+        $settings->clearCache($this->hotel);
+
+        $active = $settings->activeConfig($this->hotel, PaymentProvider::Paystack);
+        $this->assertSame(PaymentMode::Live, $active->mode);
+        $this->assertSame($live->id, $active->id);
+
+        $live->update(['is_enabled' => false]);
+        $settings->clearCache($this->hotel);
+
+        $active = $settings->activeConfig($this->hotel, PaymentProvider::Paystack);
+        $this->assertSame(PaymentMode::Test, $active->mode);
+        $this->assertSame($test->id, $active->id);
     }
 }

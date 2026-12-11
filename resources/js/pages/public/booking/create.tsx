@@ -19,7 +19,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import * as bookingRoute from '@/routes/public/booking';
 import { rooms as roomsRoute } from '@/routes/public';
-import type { BookingData, PricingQuote } from '@/types';
+import type { PricingQuote } from '@/types';
 
 type RoomOption = {
     id: number;
@@ -353,6 +353,11 @@ export default function BookingCreate({
                                         }
                                     />
                                 </div>
+                                {form.errors.children ? (
+                                    <p className="text-sm text-destructive sm:col-span-2">
+                                        {form.errors.children}
+                                    </p>
+                                ) : null}
                                 <div className="space-y-1.5 sm:col-span-2">
                                     <Label htmlFor="promo_code">
                                         Promo code
@@ -505,25 +510,29 @@ export default function BookingCreate({
                                         </span>
                                     </div>
                                 ) : null}
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">
-                                        Tax
-                                    </span>
-                                    <span>
-                                        {formatMoney(pricing.tax, currency)}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">
-                                        Service charge
-                                    </span>
-                                    <span>
-                                        {formatMoney(
-                                            pricing.service_charge,
-                                            currency,
-                                        )}
-                                    </span>
-                                </div>
+                                {pricing.tax > 0 ? (
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">
+                                            Tax
+                                        </span>
+                                        <span>
+                                            {formatMoney(pricing.tax, currency)}
+                                        </span>
+                                    </div>
+                                ) : null}
+                                {pricing.service_charge > 0 ? (
+                                    <div className="flex justify-between">
+                                        <span className="text-muted-foreground">
+                                            Service charge
+                                        </span>
+                                        <span>
+                                            {formatMoney(
+                                                pricing.service_charge,
+                                                currency,
+                                            )}
+                                        </span>
+                                    </div>
+                                ) : null}
                                 <div className="flex justify-between border-t pt-3 text-base font-semibold">
                                     <span>Total</span>
                                     <span>

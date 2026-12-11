@@ -10,7 +10,6 @@ export type WalletSummary = {
     status: string;
     statusLabel: string;
     freezeReason?: string | null;
-    hasPin?: boolean;
 };
 
 export type WalletTransactionData = {
@@ -45,6 +44,19 @@ export type WalletAdjustmentData = {
     requestedBy?: string | null;
     approvedBy?: string | null;
     status: string;
+    canApprove?: boolean;
+};
+
+export type WalletWithdrawalData = {
+    id: number;
+    amount: number;
+    status: string | null;
+    statusLabel: string | null;
+    bankName: string | null;
+    accountNumber: string | null;
+    accountName: string | null;
+    reviewedBy: string | null;
+    createdAt: string | null;
 };
 
 export type WalletRules = {
@@ -52,9 +64,12 @@ export type WalletRules = {
     minTopup: number;
     maxTopup: number;
     maxBalance: number;
-    dailySpendLimit: number;
-    perTransactionLimit: number;
-    requiresPin: boolean;
+    dailySpendLimit?: number | null;
+    perTransactionLimit?: number | null;
+    lowBalanceThreshold?: number | null;
+    transfersEnabled?: boolean;
+    withdrawalsEnabled?: boolean;
+    adjustmentApprovalThreshold?: number | null;
     refundToWalletDefault: boolean;
     bonusRules: Array<{ min: number; bonus: number; percent: number | null }>;
 };
@@ -62,5 +77,10 @@ export type WalletRules = {
 export type Paginator<T> = {
     data: T[];
     links: Array<{ url: string | null; label: string; active: boolean }>;
+    current_page?: number;
+    from?: number | null;
+    to?: number | null;
+    total?: number;
+    per_page?: number;
     meta?: { total?: number; from?: number; to?: number };
 };

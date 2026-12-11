@@ -15,7 +15,7 @@ class ReviewPolicy extends HotelPolicy
 
     public function view(User $user, Review $review): bool
     {
-        return $this->inHotel($user, $review);
+        return $this->allowed($user, $review, TeamPermission::ManageSettings);
     }
 
     public function update(User $user, Review $review): bool

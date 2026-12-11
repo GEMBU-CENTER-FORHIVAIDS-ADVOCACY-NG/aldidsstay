@@ -51,10 +51,18 @@ class WalletSettingsController extends Controller
                 'wallet.min_topup' => (float) $validated['min_topup'],
                 'wallet.max_topup' => (float) $validated['max_topup'],
                 'wallet.max_balance' => (float) $validated['max_balance'],
-                'wallet.daily_spend_limit' => (float) $validated['daily_spend_limit'],
-                'wallet.per_transaction_limit' => (float) $validated['per_transaction_limit'],
-                'wallet.requires_pin' => (bool) ($validated['requires_pin'] ?? false),
                 'wallet.refund_to_wallet_default' => (bool) ($validated['refund_to_wallet_default'] ?? false),
+                'wallet.low_balance_threshold' => isset($validated['low_balance_threshold']) && $validated['low_balance_threshold'] !== ''
+                    ? (float) $validated['low_balance_threshold']
+                    : null,
+                'wallet.transfers_enabled' => (bool) ($validated['transfers_enabled'] ?? false),
+                'wallet.withdrawals_enabled' => (bool) ($validated['withdrawals_enabled'] ?? false),
+                'wallet.adjustment_approval_threshold' => isset($validated['adjustment_approval_threshold']) && $validated['adjustment_approval_threshold'] !== ''
+                    ? (float) $validated['adjustment_approval_threshold']
+                    : null,
+                'wallet.suspicious_hourly_limit' => isset($validated['suspicious_hourly_limit']) && $validated['suspicious_hourly_limit'] !== ''
+                    ? (int) $validated['suspicious_hourly_limit']
+                    : 20,
                 'wallet.bonus_rules' => $this->wallets->normalizeBonusRules($validated['bonus_rules'] ?? []),
             ];
 
