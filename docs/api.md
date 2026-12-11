@@ -100,6 +100,37 @@ hotel.
 curl $BASE/admin/hotels/lagos-grand/summary -H "X-Api-Key: ask_..."
 ```
 
+## Syncing the hosted copy into a local copy
+
+The hosted (production) copy is the source of truth for guest transactions.
+A local/development copy pulls bookings and orders from it — idempotently,
+keyed by booking reference / order number — with:
+
+```bash
+# .env (local only — never on the server)
+ONLINE_API_BASE_URL=https://hotel.aldids.ng/api/v1
+ONLINE_API_KEY=ask_...        # from the ONLINE hotel's Settings → API access
+
+php artisan sync:online                  # incremental (watermark per hotel)
+php artisan sync:online --hotel=lagos-grand
+php artisan sync:online --full           # refetch everything
+```
+
+- Uses the admin endpoints above with that hotel’s `X-Api-Key`; rooms are
+  matched by room number, menu items/tables by name, guests by email/phone
+  (created locally when missing). Online user accounts are **not** copied —
+  synced bookings/orders attach to local guest records instead.
+- Only changes since the last sync are fetched (`updated_since` watermark
+  stored per hotel in local settings, `api_sync.{slug}.last_synced_at`).
+  Status changes made online (check-in, order ready/served, cancellations)
+  update the local copies on the next run; payments upsert by reference.
+- When the two env vars above are set, the scheduler also runs it every
+  5 minutes automatically (`sync:online` in `routes/console.php`) — on
+  Laragon that means it fires while `schedule:work` is running (see
+  `docs/local-development.md`); leave the vars blank on the server itself.
+- Data flows **one way** (online → local). Managing the live hotel happens
+  in the online admin; the local copy is for development and reporting.
+
 ## Notes
 
 - **Payments:** gateway keys remain per-hotel in Settings → Payments;

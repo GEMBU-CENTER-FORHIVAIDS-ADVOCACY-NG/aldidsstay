@@ -116,7 +116,9 @@ trait ResolvesApiHotel
             'deposit_paid' => (float) $booking->deposit_paid,
             'outstanding' => $booking->outstandingAmount(),
             'notes' => $booking->notes,
+            'source' => $booking->source?->value,
             'created_at' => $booking->created_at?->toIso8601String(),
+            'updated_at' => $booking->updated_at?->toIso8601String(),
         ];
     }
 
@@ -132,6 +134,12 @@ trait ResolvesApiHotel
             'type_label' => $order->type->label(),
             'channel' => $order->channel->value,
             'table' => $order->table?->name,
+            'guest' => [
+                'name' => $order->guest?->full_name ?? $order->user?->name,
+                'email' => $order->guest?->email ?? $order->user?->email,
+                'phone' => $order->guest?->phone ?? $order->user?->phone,
+            ],
+            'booking_reference' => $order->booking?->reference,
             'items' => $order->items->map(fn ($item) => [
                 'menu_item_id' => $item->menu_item_id,
                 'name' => $item->menuItem?->name ?? 'Menu item',
@@ -150,6 +158,7 @@ trait ResolvesApiHotel
             'outstanding' => $order->outstandingAmount(),
             'notes' => $order->notes,
             'created_at' => $order->created_at?->toIso8601String(),
+            'updated_at' => $order->updated_at?->toIso8601String(),
         ];
     }
 

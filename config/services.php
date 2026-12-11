@@ -57,4 +57,20 @@ return [
         'encryption_key' => env('FLUTTERWAVE_ENCRYPTION_KEY'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Online → local sync
+    |--------------------------------------------------------------------------
+    |
+    | Used by `php artisan sync:online` on a local/development copy to pull
+    | bookings and orders from the hosted (production) copy through its
+    | admin API. The key is that hotel's API key from the ONLINE
+    | Settings → API access page. Leave blank on the production server.
+    |
+    */
+    'aldidsstay_sync' => [
+        'base_url' => env('ONLINE_API_BASE_URL'),
+        'api_key' => env('ONLINE_API_KEY'),
+    ],
+
 ];

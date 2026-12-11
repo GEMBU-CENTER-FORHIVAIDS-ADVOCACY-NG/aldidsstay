@@ -1,0 +1,243 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\Booking;
+use App\Models\MenuCategory;
+use App\Models\MenuItem;
+use App\Models\Order;
+use App\Models\Payment;
+use App\Models\Room;
+use App\Models\RoomType;
+use App\Models\Setting;
+use App\Models\Team;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class SyncFromOnlineTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Team $hotel;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->hotel = Team::factory()->create([
+            'name' => 'Sync Hotel',
+            'slug' => 'api-hotel',
+            'is_public' => true,
+            'status' => 'active',
+        ]);
+        hotelContext()->set($this->hotel);
+
+        $type = RoomType::factory()->create(['team_id' => $this->hotel->id]);
+        Room::factory()->create([
+            'team_id' => $this->hotel->id,
+            'room_type_id' => $type->id,
+            'number' => '101',
+        ]);
+
+        $category = MenuCategory::factory()->create(['team_id' => $this->hotel->id]);
+        MenuItem::factory()->create([
+            'team_id' => $this->hotel->id,
+            'category_id' => $category->id,
+            'name' => 'Api Jollof',
+            'price' => 2500,
+        ]);
+
+        config([
+            'services.aldidsstay_sync.base_url' => 'https://online.test/api/v1',
+            'services.aldidsstay_sync.api_key' => 'ask_test_key',
+        ]);
+    }
+
+    protected function tearDown(): void
+    {
+        hotelContext()->clear();
+
+        parent::tearDown();
+    }
+
+    /** @return array<string, mixed> */
+    private function bookingPayload(string $status = 'confirmed', string $updatedAt = '2026-12-11T10:00:00+00:00'): array
+    {
+        return [
+            'reference' => 'HTL-SYNC-1',
+            'status' => $status,
+            'status_label' => ucfirst($status),
+            'check_in' => '2026-12-24',
+            'check_out' => '2026-12-26',
+            'nights' => 2,
+            'adults' => 2,
+            'children' => 0,
+            'room' => ['id' => 999, 'number' => '101', 'floor' => '1'],
+            'room_type' => 'Standard',
+            'guest' => ['name' => 'Sync Guest', 'email' => 'sync-guest@example.com', 'phone' => '08010000000'],
+            'subtotal' => 100000,
+            'discount' => 0,
+            'promo_code' => null,
+            'tax' => 0,
+            'service_charge' => 0,
+            'total' => 100000,
+            'deposit_paid' => 30000,
+            'outstanding' => 70000,
+            'notes' => null,
+            'source' => 'online',
+            'created_at' => '2026-12-11T09:00:00+00:00',
+            'updated_at' => $updatedAt,
+            'payments' => [[
+                'reference' => 'PAY-SYNC-1',
+                'gateway_reference' => 'PSK-••••1234',
+                'provider' => 'paystack',
+                'status' => 'successful',
+                'amount' => 30000,
+                'fee' => 0,
+                'currency' => 'NGN',
+                'paid_at' => '2026-12-11T09:30:00+00:00',
+            ]],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function orderPayload(string $status = 'preparing', string $updatedAt = '2026-12-11T10:05:00+00:00'): array
+    {
+        return [
+            'order_number' => 'ORD-SYNC-1',
+            'status' => $status,
+            'status_label' => ucfirst($status),
+            'type' => 'takeaway',
+            'type_label' => 'Takeaway',
+            'channel' => 'online',
+            'table' => null,
+            'guest' => ['name' => 'Sync Guest', 'email' => 'sync-guest@example.com', 'phone' => '08010000000'],
+            'booking_reference' => null,
+            'items' => [[
+                'menu_item_id' => 999,
+                'name' => 'Api Jollof',
+                'quantity' => 2,
+                'unit_price' => 2500,
+                'notes' => null,
+                'total' => 5000,
+            ]],
+            'subtotal' => 5000,
+            'discount' => 0,
+            'tax' => 0,
+            'service_charge' => 0,
+            'tip' => 0,
+            'total' => 5000,
+            'paid' => 0,
+            'outstanding' => 5000,
+            'notes' => null,
+            'created_at' => '2026-12-11T09:15:00+00:00',
+            'updated_at' => $updatedAt,
+            'payments' => [],
+        ];
+    }
+
+    private function fakeOnlineApi(): void
+    {
+        // First sync (no watermark yet) returns the original states; later
+        // syncs (updated_since present) return advanced statuses with
+        // newer updated_at values, like the real API would after changes.
+        Http::fake(function (HttpRequest $request) {
+            $isIncremental = str_contains($request->url(), 'updated_since=');
+            $meta = ['current_page' => 1, 'last_page' => 1, 'per_page' => 100, 'total' => 1];
+
+            if (str_contains($request->url(), '/admin/hotels/api-hotel/bookings')) {
+                return Http::response([
+                    'data' => [$this->bookingPayload(
+                        $isIncremental ? 'checked_in' : 'confirmed',
+                        $isIncremental ? '2026-12-11T10:10:00+00:00' : '2026-12-11T10:00:00+00:00',
+                    )],
+                    'meta' => $meta,
+                ]);
+            }
+
+            if (str_contains($request->url(), '/admin/hotels/api-hotel/orders')) {
+                return Http::response([
+                    'data' => [$this->orderPayload(
+                        $isIncremental ? 'ready' : 'preparing',
+                        $isIncremental ? '2026-12-11T10:15:00+00:00' : '2026-12-11T10:05:00+00:00',
+                    )],
+                    'meta' => $meta,
+                ]);
+            }
+
+            return Http::response([], 404);
+        });
+    }
+
+    public function test_sync_pulls_bookings_orders_and_payments_and_sets_watermark(): void
+    {
+        $this->fakeOnlineApi();
+
+        $this->artisan('sync:online', ['--hotel' => 'api-hotel'])->assertExitCode(0);
+        hotelContext()->set($this->hotel);
+
+        $this->assertDatabaseHas('guests', ['email' => 'sync-guest@example.com', 'full_name' => 'Sync Guest']);
+        $this->assertDatabaseHas('bookings', [
+            'team_id' => $this->hotel->id,
+            'reference' => 'HTL-SYNC-1',
+            'status' => 'confirmed',
+            'total' => 100000,
+            'deposit_paid' => 30000,
+        ]);
+        $this->assertDatabaseHas('payments', [
+            'team_id' => $this->hotel->id,
+            'reference' => 'PAY-SYNC-1',
+            'amount' => 30000,
+            'status' => 'successful',
+        ]);
+
+        $order = Order::query()->where('order_number', 'ORD-SYNC-1')->firstOrFail();
+        $this->assertSame('preparing', $order->status->value);
+        $this->assertCount(1, $order->items);
+        $this->assertSame('Api Jollof', $order->items->first()->menuItem->name);
+
+        $this->assertSame(
+            '2026-12-11T10:05:00+00:00',
+            Setting::get('api_sync.api-hotel.last_synced_at'),
+        );
+
+        Http::assertSent(fn (HttpRequest $request) => str_contains($request->url(), '/admin/hotels/api-hotel/bookings')
+            && $request->header('X-Api-Key')[0] === 'ask_test_key');
+    }
+
+    public function test_second_sync_updates_status_instead_of_duplicating(): void
+    {
+        $this->fakeOnlineApi();
+        $this->artisan('sync:online', ['--hotel' => 'api-hotel'])->assertExitCode(0);
+
+        $this->artisan('sync:online', ['--hotel' => 'api-hotel'])->assertExitCode(0);
+        hotelContext()->set($this->hotel);
+
+        $this->assertSame(1, Booking::query()->where('reference', 'HTL-SYNC-1')->count());
+        $this->assertDatabaseHas('bookings', ['reference' => 'HTL-SYNC-1', 'status' => 'checked_in']);
+        $this->assertSame(1, Order::query()->where('order_number', 'ORD-SYNC-1')->count());
+        $this->assertDatabaseHas('orders', ['order_number' => 'ORD-SYNC-1', 'status' => 'ready']);
+        $this->assertSame(1, Payment::query()->where('reference', 'PAY-SYNC-1')->count());
+
+        // Second run sends the watermark back as updated_since.
+        Http::assertSent(fn (HttpRequest $request) => str_contains($request->url(), 'updated_since=2026-12-11T10%3A05%3A00%2B00%3A00')
+            || str_contains($request->url(), 'updated_since=2026-12-11T10:05:00'));
+    }
+
+    public function test_sync_is_a_noop_without_online_config(): void
+    {
+        config([
+            'services.aldidsstay_sync.base_url' => '',
+            'services.aldidsstay_sync.api_key' => '',
+        ]);
+
+        Http::fake();
+
+        $this->artisan('sync:online', ['--hotel' => 'api-hotel'])->assertExitCode(0);
+
+        $this->assertSame(0, Booking::count());
+        Http::assertNothingSent();
+    }
+}

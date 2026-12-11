@@ -30,6 +30,12 @@ Schedule::job(new CreateDailyCleaningTasks)
     ->dailyAt('08:00')
     ->description('Create daily cleaning tasks for occupied and available rooms');
 
+if (filled(config('services.aldidsstay_sync.base_url')) && filled(config('services.aldidsstay_sync.api_key'))) {
+    Schedule::command('sync:online')
+        ->everyFiveMinutes()
+        ->description('Pull bookings and orders from the hosted copy (local/dev sync)');
+}
+
 Schedule::command('wallets:reconcile')
     ->daily()
     ->description('Report wallet ledger mismatches');

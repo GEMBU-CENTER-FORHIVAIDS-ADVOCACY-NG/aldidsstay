@@ -28,8 +28,9 @@ class AdminController extends Controller
         $this->hotel();
 
         $bookings = Booking::query()
-            ->with(['room.roomType', 'guest', 'user'])
+            ->with(['room.roomType', 'guest', 'user', 'payments'])
             ->when($request->string('status')->toString(), fn ($q, string $status) => $q->where('status', $status))
+            ->when($request->string('updated_since')->toString(), fn ($q, string $since) => $q->where('updated_at', '>=', $since))
             ->when($request->string('from')->toString(), fn ($q, string $from) => $q->whereDate('check_in', '>=', $from))
             ->when($request->string('to')->toString(), fn ($q, string $to) => $q->whereDate('check_in', '<=', $to))
             ->when($request->string('q')->toString(), function ($q, string $search): void {
@@ -42,7 +43,18 @@ class AdminController extends Controller
             ->paginate(min(100, max(1, $request->integer('per_page', 25))))
             ->withQueryString();
 
-        return response()->json($this->paginated($bookings, fn (Booking $booking) => $this->bookingData($booking)));
+        return response()->json($this->paginated($bookings, fn (Booking $booking) => array_merge($this->bookingData($booking), [
+            'payments' => $booking->payments->map(fn ($payment) => [
+                'reference' => $payment->reference,
+                'gateway_reference' => $payment->maskedGatewayReference(),
+                'provider' => $payment->provider?->value,
+                'status' => $payment->status?->value,
+                'amount' => (float) $payment->amount,
+                'fee' => (float) $payment->fee,
+                'currency' => $payment->currency,
+                'paid_at' => $payment->paid_at?->toIso8601String(),
+            ])->values()->all(),
+        ])));
     }
 
     public function orders(Request $request): JsonResponse
@@ -50,8 +62,9 @@ class AdminController extends Controller
         $this->hotel();
 
         $orders = Order::query()
-            ->with(['items.menuItem', 'table', 'guest', 'user'])
+            ->with(['items.menuItem', 'table', 'guest', 'user', 'onlinePayments', 'payments'])
             ->when($request->string('status')->toString(), fn ($q, string $status) => $q->where('status', $status))
+            ->when($request->string('updated_since')->toString(), fn ($q, string $since) => $q->where('updated_at', '>=', $since))
             ->when($request->string('q')->toString(), function ($q, string $search): void {
                 $q->where(function ($q) use ($search): void {
                     $q->where('order_number', 'like', '%'.$search.'%')
@@ -62,7 +75,18 @@ class AdminController extends Controller
             ->paginate(min(100, max(1, $request->integer('per_page', 25))))
             ->withQueryString();
 
-        return response()->json($this->paginated($orders, fn (Order $order) => $this->orderData($order)));
+        return response()->json($this->paginated($orders, fn (Order $order) => array_merge($this->orderData($order), [
+            'payments' => $order->onlinePayments->map(fn ($payment) => [
+                'reference' => $payment->reference,
+                'gateway_reference' => $payment->maskedGatewayReference(),
+                'provider' => $payment->provider?->value,
+                'status' => $payment->status?->value,
+                'amount' => (float) $payment->amount,
+                'fee' => (float) $payment->fee,
+                'currency' => $payment->currency,
+                'paid_at' => $payment->paid_at?->toIso8601String(),
+            ])->values()->all(),
+        ])));
     }
 
     public function rooms(): JsonResponse

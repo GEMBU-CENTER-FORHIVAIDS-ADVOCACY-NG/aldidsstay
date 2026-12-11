@@ -89,6 +89,15 @@ class PublicApiTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_api_index_describes_the_api(): void
+    {
+        $this->getJson('/api/v1')
+            ->assertOk()
+            ->assertJsonPath('name', 'AldidsStay API')
+            ->assertJsonPath('version', 'v1')
+            ->assertJsonStructure(['endpoints' => ['hotels', 'rooms', 'bookings', 'menu', 'orders', 'reservations', 'admin_summary']]);
+    }
+
     public function test_hotels_listing_and_suspended_hotel_is_hidden(): void
     {
         Team::factory()->create([

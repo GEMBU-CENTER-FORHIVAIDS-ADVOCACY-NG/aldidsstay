@@ -106,13 +106,13 @@ There is **one online (production) copy and one local (development) copy** —
 they do not share a database. Treat the online database as the single
 source of truth for bookings, orders, wallets and payments:
 
-| Direction | Mechanism |
-| --- | --- |
-| Code: local → online | Git: push to your remote; the server runs the *Updates* steps above (`git pull`, migrate, build) |
-| Data: online → local | One-way snapshot for development: `scripts/db-pull-online.sh` (backs up your local DB first, then restores the online dump) |
-| Data: local → online | **Never push a development database over production.** Seed production data once through the admin UI / `db:seed` on the server itself |
-| Public site → backend | If the guest site is hosted separately, it calls this backend’s REST API (`docs/api.md`) — set `API_CORS_ORIGINS` to its origin. Admin API endpoints need the hotel’s `X-Api-Key` (Settings → API access); never embed that key in browser JavaScript |
-| Payments/mail | Webhooks, queue workers, scheduler and real mail (SES/Mailgun/…) run **only online** against your public domain. Locally, keep Mailpit and use a tunnel only for webhook testing |
+| Direction             | Mechanism                                                                                                                                                                                                                                                                     |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code: local → online  | Git: push to your remote; the server runs the _Updates_ steps above (`git pull`, migrate, build)                                                                                                                                                                              |
+| Data: online → local  | One-way snapshot for development: `scripts/db-pull-online.sh` (backs up your local DB first, then restores the online dump) — or incremental bookings/orders sync via `php artisan sync:online` (`ONLINE_API_BASE_URL` + `ONLINE_API_KEY` in local `.env`, see `docs/api.md`) |
+| Data: local → online  | **Never push a development database over production.** Seed production data once through the admin UI / `db:seed` on the server itself                                                                                                                                        |
+| Public site → backend | If the guest site is hosted separately, it calls this backend’s REST API (`docs/api.md`) — set `API_CORS_ORIGINS` to its origin. Admin API endpoints need the hotel’s `X-Api-Key` (Settings → API access); never embed that key in browser JavaScript                         |
+| Payments/mail         | Webhooks, queue workers, scheduler and real mail (SES/Mailgun/…) run **only online** against your public domain. Locally, keep Mailpit and use a tunnel only for webhook testing                                                                                              |
 
 Setup checklist:
 
@@ -123,13 +123,13 @@ Setup checklist:
    Each hotel gets its **own** `APP_KEY`-encrypted gateway keys in
    Settings → Payments — keys are per-server, so set them up online too.
 3. **Pull a dev snapshot** whenever you want realistic data locally:
-   ```bash
-   export ONLINE_HOST=user@your-server
-   export ONLINE_PATH=/var/www/aldidsstay
-   ./scripts/db-pull-online.sh        # asks for confirmation; backs up local DB first
-   ```
-   The local dump contains real guest emails/phones — treat it as sensitive
-   and prefer seeding (`php artisan db:seed`) for shared development data.
+    ```bash
+    export ONLINE_HOST=user@your-server
+    export ONLINE_PATH=/var/www/aldidsstay
+    ./scripts/db-pull-online.sh        # asks for confirmation; backs up local DB first
+    ```
+    The local dump contains real guest emails/phones — treat it as sensitive
+    and prefer seeding (`php artisan db:seed`) for shared development data.
 4. **Files:** uploads live in `storage/app/public/hotels/{id}/…` on whichever
    server received them. To mirror online photos locally:
    `rsync -avz $ONLINE_HOST:$ONLINE_PATH/storage/app/public/hotels/ storage/app/public/hotels/`
