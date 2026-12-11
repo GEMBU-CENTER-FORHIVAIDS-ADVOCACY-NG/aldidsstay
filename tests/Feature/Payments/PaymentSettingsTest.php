@@ -315,4 +315,63 @@ class PaymentSettingsTest extends TestCase
         $presentation = $settings->presentation($this->hotel);
         $this->assertFalse($presentation['paystack']['modes']['test']['configured']);
     }
+
+    public function test_saving_new_keys_succeeds_over_undecryptable_existing_rows(): void
+    {
+        $otherKey = new Encrypter(random_bytes(32), 'aes-256-cbc');
+
+        foreach ([PaymentProvider::Paystack, PaymentProvider::Flutterwave] as $provider) {
+            $row = PaymentGateway::factory()->create([
+                'team_id' => $this->hotel->id,
+                'provider' => $provider,
+                'mode' => PaymentMode::Test,
+                'is_enabled' => true,
+                'is_default' => $provider === PaymentProvider::Flutterwave,
+            ]);
+
+            DB::table('payment_gateways')->where('id', $row->id)->update([
+                'secret_key' => $otherKey->encrypt('sk_old_other_key'),
+                'webhook_secret' => $otherKey->encrypt('whsec_old_other_key'),
+            ]);
+        }
+
+        $settings = app(PaymentSettings::class);
+        $settings->clearCache($this->hotel);
+
+        // The form submits both gateway sections on every save.
+        $this->actingAs($this->owner)
+            ->put(route('settings.payments.update', $this->hotel->slug), [
+                'currency' => 'NGN',
+                'min_amount' => 1000,
+                'deposit_percent' => 30,
+                'gateways' => [
+                    'paystack' => [
+                        'mode' => 'test',
+                        'is_enabled' => true,
+                        'is_default' => true,
+                        'secret_key' => 'sk_test_newsecret1234',
+                    ],
+                    'flutterwave' => [
+                        'mode' => 'test',
+                        'is_enabled' => false,
+                        'is_default' => false,
+                    ],
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $row = PaymentGateway::withoutHotelScope()
+            ->where('team_id', $this->hotel->id)
+            ->where('provider', 'paystack')
+            ->where('mode', 'test')
+            ->firstOrFail();
+
+        $this->assertSame('sk_test_newsecret1234', $row->secret_key);
+        $this->assertTrue((bool) $row->is_enabled);
+
+        $this->actingAs($this->owner)
+            ->get(route('settings.payments.edit', $this->hotel->slug))
+            ->assertOk();
+    }
 }

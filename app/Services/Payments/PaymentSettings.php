@@ -9,6 +9,8 @@ use App\Models\PaymentGateway;
 use App\Models\Team;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -183,19 +185,53 @@ class PaymentSettings
             }
         }
 
-        $row = PaymentGateway::withoutHotelScope()->updateOrCreate(
-            [
+        $existing = PaymentGateway::withoutHotelScope()
+            ->where('team_id', $hotel->id)
+            ->where('provider', $provider->value)
+            ->where('mode', $mode->value)
+            ->first();
+
+        if ($existing !== null) {
+            // Update the raw row instead of updateOrCreate(): Eloquent's
+            // dirty-check decrypts the stored secrets, which throws on rows
+            // encrypted under a different APP_KEY and would 500 the save.
+            // Secrets being replaced are re-encrypted with the current key;
+            // stored secrets that cannot be decrypted and were not replaced
+            // are cleared so the row becomes usable again.
+            $updates = [
+                'is_enabled' => $attributes['is_enabled'],
+                'is_default' => $attributes['is_default'],
+                'updated_at' => now(),
+            ];
+
+            if (array_key_exists('public_key', $attributes)) {
+                $updates['public_key'] = $attributes['public_key'];
+            }
+
+            foreach (['secret_key', 'webhook_secret', 'encryption_key'] as $field) {
+                if (array_key_exists($field, $attributes)) {
+                    $updates[$field] = Crypt::encryptString($attributes[$field]);
+                } elseif ($this->isUndecryptable($existing, $field)) {
+                    $updates[$field] = null;
+                }
+            }
+
+            DB::table('payment_gateways')->where('id', $existing->id)->update($updates);
+            $rowId = $existing->id;
+        } else {
+            $row = PaymentGateway::withoutHotelScope()->create([
                 'team_id' => $hotel->id,
                 'provider' => $provider->value,
                 'mode' => $mode->value,
-            ],
-            $attributes,
-        );
+                ...$attributes,
+            ]);
+            $rowId = $row->id;
+        }
 
         if ($isDefault) {
             PaymentGateway::withoutHotelScope()
                 ->where('team_id', $hotel->id)
-                ->whereKeyNot($row->id)
+                ->whereKeyNot($rowId)
                 ->update(['is_default' => false]);
         }
 
@@ -204,6 +240,23 @@ class PaymentSettings
         }
 
         return $this->config($hotel, $provider, $mode);
+    }
+
+    private function isUndecryptable(PaymentGateway $row, string $field): bool
+    {
+        $raw = $row->getRawOriginal($field);
+
+        if (! filled($raw)) {
+            return false;
+        }
+
+        try {
+            Crypt::decryptString($raw);
+
+            return false;
+        } catch (DecryptException) {
+            return true;
+        }
     }
 
     /**
