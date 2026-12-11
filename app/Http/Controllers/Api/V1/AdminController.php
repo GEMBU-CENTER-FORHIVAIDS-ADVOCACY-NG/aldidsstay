@@ -9,6 +9,7 @@ use App\Enums\OrderStatus;
 use App\Enums\OrderType;
 use App\Enums\PaymentProvider;
 use App\Enums\PaymentStatus;
+use App\Enums\RoomStatus;
 use App\Http\Controllers\Api\V1\Concerns\ResolvesApiHotel;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
@@ -19,6 +20,7 @@ use App\Models\OrderPayment;
 use App\Models\Payment;
 use App\Models\RestaurantTable;
 use App\Models\Room;
+use App\Models\RoomRateOverride;
 use App\Models\RoomType;
 use App\Models\Team;
 use Carbon\Carbon;
@@ -379,6 +381,213 @@ class AdminController extends Controller
         return response()->json([
             'data' => $this->orderData($order->loadMissing(['items.menuItem', 'table', 'guest', 'user'])),
         ], $created ? 201 : 200);
+    }
+
+    public function rates(): JsonResponse
+    {
+        $this->hotel();
+
+        return response()->json([
+            'data' => RoomRateOverride::query()
+                ->with('roomType')
+                ->orderBy('starts_on')
+                ->get()
+                ->map(fn (RoomRateOverride $rate) => [
+                    'id' => $rate->id,
+                    'room_type_slug' => $rate->roomType?->slug,
+                    'starts_on' => $rate->starts_on?->toDateString(),
+                    'ends_on' => $rate->ends_on?->toDateString(),
+                    'nightly_rate' => (float) $rate->nightly_rate,
+                    'label' => $rate->label,
+                    'updated_at' => $rate->updated_at?->toIso8601String(),
+                ])->values()->all(),
+        ]);
+    }
+
+    /**
+     * Upsert a room type by slug (offline→online catalog push).
+     */
+    public function storeRoomType(Request $request): JsonResponse
+    {
+        $hotel = $this->hotel();
+
+        $data = $request->validate([
+            'slug' => ['required', 'string', 'max:80'],
+            'name' => ['required', 'string', 'max:120'],
+            'description' => ['nullable', 'string'],
+            'base_price' => ['nullable', 'numeric', 'min:0'],
+            'capacity' => ['nullable', 'integer', 'min:1'],
+            'bed_type' => ['nullable', 'string', 'max:60'],
+            'size' => ['nullable', 'numeric', 'min:0'],
+            'amenities' => ['nullable', 'array'],
+            'is_active' => ['nullable', 'boolean'],
+            'updated_at' => ['nullable', 'date'],
+        ]);
+
+        $type = RoomType::query()->where('slug', $data['slug'])->first();
+
+        if ($type !== null && $this->isStale($data, $type)) {
+            return response()->json(['data' => array_merge($this->roomTypeData($type->loadMissing('images')), ['is_active' => $type->is_active])]);
+        }
+
+        $attributes = [
+            'name' => $data['name'],
+            'description' => $data['description'] ?? null,
+            'base_price' => $data['base_price'] ?? $type?->base_price ?? 0,
+            'capacity' => $data['capacity'] ?? $type?->capacity ?? 1,
+            'bed_type' => $data['bed_type'] ?? null,
+            'size' => $data['size'] ?? null,
+            'amenities' => $data['amenities'] ?? [],
+            'is_active' => $data['is_active'] ?? true,
+        ];
+
+        $created = $type === null;
+
+        if ($created) {
+            $type = RoomType::create(['team_id' => $hotel->id, 'slug' => $data['slug'], ...$attributes]);
+        } else {
+            $type->forceFill($attributes)->save();
+        }
+
+        return response()->json([
+            'data' => array_merge($this->roomTypeData($type->loadMissing('images')), ['is_active' => $type->is_active]),
+        ], $created ? 201 : 200);
+    }
+
+    /**
+     * Upsert a room by number (offline→online catalog push).
+     */
+    public function storeRoom(Request $request): JsonResponse
+    {
+        $hotel = $this->hotel();
+
+        $data = $request->validate([
+            'number' => ['required', 'string', 'max:20'],
+            'room_type_slug' => ['required', 'string', 'max:80'],
+            'floor' => ['nullable', 'string', 'max:60'],
+            'status' => ['sometimes', Rule::enum(RoomStatus::class)],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'updated_at' => ['nullable', 'date'],
+        ]);
+
+        $type = RoomType::query()->where('slug', $data['room_type_slug'])->first();
+
+        if ($type === null) {
+            throw ValidationException::withMessages([
+                'room_type_slug' => "Room type {$data['room_type_slug']} does not exist online. Push the room type first.",
+            ]);
+        }
+
+        $room = Room::query()->where('number', $data['number'])->first();
+
+        if ($room !== null && $this->isStale($data, $room)) {
+            return response()->json(['data' => $this->roomData($room)]);
+        }
+
+        $attributes = [
+            'room_type_id' => $type->id,
+            'floor' => $data['floor'] ?? null,
+            'status' => RoomStatus::tryFrom($data['status'] ?? '') ?? $room?->status ?? RoomStatus::Available,
+            'notes' => $data['notes'] ?? null,
+        ];
+
+        $created = $room === null;
+
+        if ($created) {
+            $room = Room::create(['team_id' => $hotel->id, 'number' => $data['number'], ...$attributes]);
+        } else {
+            $room->forceFill($attributes)->save();
+        }
+
+        return response()->json(['data' => $this->roomData($room)], $created ? 201 : 200);
+    }
+
+    /**
+     * Upsert a seasonal rate override by room type + start date.
+     */
+    public function storeRate(Request $request): JsonResponse
+    {
+        $hotel = $this->hotel();
+
+        $data = $request->validate([
+            'room_type_slug' => ['required', 'string', 'max:80'],
+            'starts_on' => ['required', 'date'],
+            'ends_on' => ['required', 'date', 'after_or_equal:starts_on'],
+            'nightly_rate' => ['required', 'numeric', 'min:0'],
+            'label' => ['nullable', 'string', 'max:100'],
+            'updated_at' => ['nullable', 'date'],
+        ]);
+
+        $type = RoomType::query()->where('slug', $data['room_type_slug'])->first();
+
+        if ($type === null) {
+            throw ValidationException::withMessages([
+                'room_type_slug' => "Room type {$data['room_type_slug']} does not exist online. Push the room type first.",
+            ]);
+        }
+
+        $rate = RoomRateOverride::query()
+            ->where('room_type_id', $type->id)
+            ->whereDate('starts_on', $data['starts_on'])
+            ->first();
+
+        if ($rate !== null && $this->isStale($data, $rate)) {
+            return response()->json(['data' => $this->rateData($rate)]);
+        }
+
+        $attributes = [
+            'ends_on' => $data['ends_on'],
+            'nightly_rate' => $data['nightly_rate'],
+            'label' => $data['label'] ?? null,
+        ];
+
+        $created = $rate === null;
+
+        if ($created) {
+            $rate = RoomRateOverride::create([
+                'team_id' => $hotel->id,
+                'room_type_id' => $type->id,
+                'starts_on' => $data['starts_on'],
+                ...$attributes,
+            ]);
+        } else {
+            $rate->forceFill($attributes)->save();
+        }
+
+        return response()->json(['data' => $this->rateData($rate)], $created ? 201 : 200);
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function isStale(array $data, Booking|Order|Room|RoomRateOverride|RoomType $model): bool
+    {
+        return ! empty($data['updated_at']) && $model->updated_at !== null
+            && Carbon::parse($data['updated_at'])->lt($model->updated_at);
+    }
+
+    /** @return array<string, mixed> */
+    private function roomData(Room $room): array
+    {
+        return [
+            'id' => $room->id,
+            'number' => $room->number,
+            'floor' => $room->floor,
+            'status' => $room->status->value,
+            'room_type_slug' => $room->roomType?->slug,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function rateData(RoomRateOverride $rate): array
+    {
+        return [
+            'id' => $rate->id,
+            'room_type_slug' => $rate->roomType?->slug ?? $rate->room_type_id,
+            'starts_on' => $rate->starts_on?->toDateString(),
+            'ends_on' => $rate->ends_on?->toDateString(),
+            'nightly_rate' => (float) $rate->nightly_rate,
+            'label' => $rate->label,
+            'updated_at' => $rate->updated_at?->toIso8601String(),
+        ];
     }
 
     /** @param  array<string, mixed>  $guestData */

@@ -4,6 +4,9 @@ namespace App\Console\Commands;
 
 use App\Models\Booking;
 use App\Models\Order;
+use App\Models\Room;
+use App\Models\RoomRateOverride;
+use App\Models\RoomType;
 use App\Models\Team;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\Response;
@@ -44,22 +47,18 @@ class SyncBookingsToOnline extends Command
         hotelContext()->set($hotel);
 
         try {
+            // Catalog first (types → rooms → rates) so bookings pushed
+            // afterwards find their room waiting online.
+            [$pushedTypes, $pushedRooms, $pushedRates] = $this->pushCatalog($hotel, $baseUrl, $apiKey);
+
             // Pushable = changed locally since both markers: never pulled
             // and never pushed, or edited locally after the last push/pull
             // (e.g. a POS status change). Pulled records get both markers
             // stamped at pull time, so they only re-push after a genuine
             // local edit — and the pull that follows resets both markers.
-            $candidates = Booking::withoutHotelScope()
+            $candidates = $this->pushable(Booking::withoutHotelScope()
                 ->with(['room', 'guest', 'user', 'payments'])
-                ->where('team_id', $hotel->id)
-                ->where(function ($query): void {
-                    $query->whereNull('synced_from_online_at')
-                        ->orWhereColumn('updated_at', '>', 'synced_from_online_at');
-                })
-                ->where(function ($query): void {
-                    $query->whereNull('pushed_online_at')
-                        ->orWhereColumn('updated_at', '>', 'pushed_online_at');
-                })
+                ->where('team_id', $hotel->id))
                 ->orderBy('id')
                 ->get();
 
@@ -88,17 +87,9 @@ class SyncBookingsToOnline extends Command
                 $pushed++;
             }
 
-            $orderCandidates = Order::withoutHotelScope()
+            $orderCandidates = $this->pushable(Order::withoutHotelScope()
                 ->with(['table', 'guest', 'user', 'booking', 'items.menuItem', 'onlinePayments', 'payments'])
-                ->where('team_id', $hotel->id)
-                ->where(function ($query): void {
-                    $query->whereNull('synced_from_online_at')
-                        ->orWhereColumn('updated_at', '>', 'synced_from_online_at');
-                })
-                ->where(function ($query): void {
-                    $query->whereNull('pushed_online_at')
-                        ->orWhereColumn('updated_at', '>', 'pushed_online_at');
-                })
+                ->where('team_id', $hotel->id))
                 ->orderBy('id')
                 ->get();
 
@@ -119,10 +110,117 @@ class SyncBookingsToOnline extends Command
                 $pushedOrders++;
             }
 
-            $this->info("{$hotel->slug}: pushed {$pushed} booking(s), {$pushedOrders} order(s) online");
+            $this->info("{$hotel->slug}: pushed {$pushedTypes} room type(s), {$pushedRooms} room(s), {$pushedRates} rate(s), {$pushed} booking(s), {$pushedOrders} order(s) online");
         } finally {
             hotelContext()->clear();
         }
+    }
+
+    /**
+     * Apply the changed-locally candidate condition to a query for a model
+     * carrying synced_from_online_at / pushed_online_at markers.
+     */
+    private function pushable(mixed $query): mixed
+    {
+        return $query
+            ->where(function ($query): void {
+                $query->whereNull('synced_from_online_at')
+                    ->orWhereColumn('updated_at', '>', 'synced_from_online_at');
+            })
+            ->where(function ($query): void {
+                $query->whereNull('pushed_online_at')
+                    ->orWhereColumn('updated_at', '>', 'pushed_online_at');
+            });
+    }
+
+    /**
+     * Push room types, rooms and seasonal rates (in that order so room
+     * references resolve online). Returns [types, rooms, rates] counts.
+     *
+     * @return array{0: int, 1: int, 2: int}
+     */
+    private function pushCatalog(Team $hotel, string $baseUrl, string $apiKey): array
+    {
+        $pushedTypes = 0;
+        foreach ($this->pushable(RoomType::withoutHotelScope()->where('team_id', $hotel->id))->orderBy('id')->get() as $type) {
+            $response = $this->postPush("{$baseUrl}/admin/hotels/{$hotel->slug}/room-types", $this->roomTypePayload($type), $apiKey);
+            if ($response === null || $response->failed()) {
+                $this->warn("  room type {$type->slug}: push failed".($response !== null ? " (HTTP {$response->status()}) ".($response->json('message') ?? '') : ''));
+
+                continue;
+            }
+            DB::table('room_types')->where('id', $type->id)->update(['pushed_online_at' => now()]);
+            $pushedTypes++;
+        }
+
+        $pushedRooms = 0;
+        foreach ($this->pushable(Room::withoutHotelScope()->with('roomType')->where('team_id', $hotel->id))->orderBy('id')->get() as $room) {
+            $response = $this->postPush("{$baseUrl}/admin/hotels/{$hotel->slug}/rooms", $this->roomPayload($room), $apiKey);
+            if ($response === null || $response->failed()) {
+                $this->warn("  room {$room->number}: push failed".($response !== null ? " (HTTP {$response->status()}) ".($response->json('message') ?? '') : ''));
+
+                continue;
+            }
+            DB::table('rooms')->where('id', $room->id)->update(['pushed_online_at' => now()]);
+            $pushedRooms++;
+        }
+
+        $pushedRates = 0;
+        foreach ($this->pushable(RoomRateOverride::withoutHotelScope()->with('roomType')->where('team_id', $hotel->id))->orderBy('id')->get() as $rate) {
+            $response = $this->postPush("{$baseUrl}/admin/hotels/{$hotel->slug}/rates", $this->ratePayload($rate), $apiKey);
+            if ($response === null || $response->failed()) {
+                $this->warn("  rate {$rate->roomType?->slug} {$rate->starts_on}: push failed".($response !== null ? " (HTTP {$response->status()}) ".($response->json('message') ?? '') : ''));
+
+                continue;
+            }
+            DB::table('room_rate_overrides')->where('id', $rate->id)->update(['pushed_online_at' => now()]);
+            $pushedRates++;
+        }
+
+        return [$pushedTypes, $pushedRooms, $pushedRates];
+    }
+
+    /** @return array<string, mixed> */
+    private function roomTypePayload(RoomType $type): array
+    {
+        return [
+            'slug' => $type->slug,
+            'name' => $type->name,
+            'description' => $type->description,
+            'base_price' => (float) $type->base_price,
+            'capacity' => $type->capacity,
+            'bed_type' => $type->bed_type,
+            'size' => $type->size !== null ? (float) $type->size : null,
+            'amenities' => $type->amenities ?? [],
+            'is_active' => (bool) $type->is_active,
+            'updated_at' => $type->updated_at?->toIso8601String(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function roomPayload(Room $room): array
+    {
+        return [
+            'number' => $room->number,
+            'room_type_slug' => $room->roomType?->slug,
+            'floor' => $room->floor,
+            'status' => $room->status?->value,
+            'notes' => $room->notes,
+            'updated_at' => $room->updated_at?->toIso8601String(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function ratePayload(RoomRateOverride $rate): array
+    {
+        return [
+            'room_type_slug' => $rate->roomType?->slug,
+            'starts_on' => $rate->starts_on?->toDateString(),
+            'ends_on' => $rate->ends_on?->toDateString(),
+            'nightly_rate' => (float) $rate->nightly_rate,
+            'label' => $rate->label,
+            'updated_at' => $rate->updated_at?->toIso8601String(),
+        ];
     }
 
     /**

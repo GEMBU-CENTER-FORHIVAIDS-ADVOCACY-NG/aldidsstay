@@ -13,6 +13,7 @@ class RoomRateOverride extends Model
 
     protected $fillable = [
         'team_id', 'room_type_id', 'starts_on', 'ends_on', 'nightly_rate', 'label',
+        'synced_from_online_at', 'pushed_online_at',
     ];
 
     public function roomType(): BelongsTo
@@ -26,6 +27,8 @@ class RoomRateOverride extends Model
             'starts_on' => 'date',
             'ends_on' => 'date',
             'nightly_rate' => 'decimal:2',
+            'synced_from_online_at' => 'datetime',
+            'pushed_online_at' => 'datetime',
         ];
     }
 }

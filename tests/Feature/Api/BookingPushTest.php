@@ -209,6 +209,14 @@ class BookingPushTest extends TestCase
             'synced_from_online_at' => now(),
         ]);
 
+        // Catalog records from setUp are also marked synced so the push
+        // command (which now pushes rooms/types/rates too) sends nothing.
+        foreach (['room_types', 'rooms'] as $table) {
+            DB::table($table)
+                ->where('team_id', $this->hotel->id)
+                ->update(['synced_from_online_at' => now(), 'pushed_online_at' => now()]);
+        }
+
         Http::fake();
 
         $this->artisan('sync:push', ['--hotel' => 'push-hotel'])->assertExitCode(0);

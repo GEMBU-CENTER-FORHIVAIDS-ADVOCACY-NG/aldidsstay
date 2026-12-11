@@ -80,6 +80,10 @@ Route::prefix('v1')->group(function (): void {
         Route::get('hotels/{hotel}/orders', [AdminController::class, 'orders'])->name('api.v1.admin.orders');
         Route::post('hotels/{hotel}/orders', [AdminController::class, 'storeOrder'])->name('api.v1.admin.orders.store');
         Route::get('hotels/{hotel}/rooms', [AdminController::class, 'rooms'])->name('api.v1.admin.rooms');
+        Route::post('hotels/{hotel}/room-types', [AdminController::class, 'storeRoomType'])->name('api.v1.admin.room-types.store');
+        Route::post('hotels/{hotel}/rooms', [AdminController::class, 'storeRoom'])->name('api.v1.admin.rooms.store');
+        Route::get('hotels/{hotel}/rates', [AdminController::class, 'rates'])->name('api.v1.admin.rates');
+        Route::post('hotels/{hotel}/rates', [AdminController::class, 'storeRate'])->name('api.v1.admin.rates.store');
         Route::get('hotels/{hotel}/menu', [AdminController::class, 'menu'])->name('api.v1.admin.menu');
         Route::get('hotels/{hotel}/summary', [AdminController::class, 'summary'])->name('api.v1.admin.summary');
     });

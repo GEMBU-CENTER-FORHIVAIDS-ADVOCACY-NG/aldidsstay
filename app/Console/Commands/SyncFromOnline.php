@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\RestaurantTable;
 use App\Models\Room;
+use App\Models\RoomRateOverride;
 use App\Models\RoomType;
 use App\Models\Setting;
 use App\Models\Team;
@@ -65,6 +66,7 @@ class SyncFromOnline extends Command
         // by human keys (room number, item name) that must exist locally.
         $this->syncRooms($hotel, $baseUrl, $apiKey);
         $this->syncMenu($hotel, $baseUrl, $apiKey);
+        $this->syncRates($hotel, $baseUrl, $apiKey);
 
         $bookingStats = [0, 0, 0]; // created, updated, skipped
         $orderStats = [0, 0, 0];
@@ -156,6 +158,8 @@ class SyncFromOnline extends Command
                 'size' => $typeData['size'] ?? null,
                 'amenities' => $typeData['amenities'] ?? [],
                 'is_active' => $typeData['is_active'] ?? true,
+                'synced_from_online_at' => now(),
+                'pushed_online_at' => now(),
             ];
 
             if ($type === null) {
@@ -177,14 +181,56 @@ class SyncFromOnline extends Command
                         'number' => $roomData['number'],
                         'floor' => $roomData['floor'] ?? null,
                         'status' => $roomData['status'] ?? 'available',
+                        'synced_from_online_at' => now(),
+                        'pushed_online_at' => now(),
                     ]);
                 } else {
                     $room->forceFill([
                         'room_type_id' => $type->id,
                         'floor' => $roomData['floor'] ?? $room->floor,
                         'status' => $roomData['status'] ?? $room->status,
+                        'synced_from_online_at' => now(),
+                        'pushed_online_at' => now(),
                     ])->save();
                 }
+            }
+        }
+    }
+
+    private function syncRates(Team $hotel, string $baseUrl, string $apiKey): void
+    {
+        foreach ($this->fetchPages($baseUrl, $apiKey, "/admin/hotels/{$hotel->slug}/rates", null) as $rateData) {
+            $type = RoomType::query()->where('slug', $rateData['room_type_slug'] ?? '')->first();
+
+            if ($type === null) {
+                $this->warn("  rate for {$rateData['room_type_slug']}: room type not found locally — skipped");
+
+                continue;
+            }
+
+            $attributes = [
+                'ends_on' => $rateData['ends_on'] ?? null,
+                'nightly_rate' => $rateData['nightly_rate'] ?? 0,
+                'label' => $rateData['label'] ?? null,
+                'synced_from_online_at' => now(),
+                'pushed_online_at' => now(),
+            ];
+
+            $rate = RoomRateOverride::withoutHotelScope()
+                ->where('team_id', $hotel->id)
+                ->where('room_type_id', $type->id)
+                ->whereDate('starts_on', $rateData['starts_on'] ?? '')
+                ->first();
+
+            if ($rate === null) {
+                RoomRateOverride::create([
+                    'team_id' => $hotel->id,
+                    'room_type_id' => $type->id,
+                    'starts_on' => $rateData['starts_on'],
+                    ...$attributes,
+                ]);
+            } else {
+                $rate->forceFill($attributes)->save();
             }
         }
     }

@@ -237,6 +237,20 @@ class SyncFromOnlineTest extends TestCase
                 ]);
             }
 
+            if (str_contains($request->url(), '/admin/hotels/api-hotel/rates')) {
+                return Http::response([
+                    'data' => [[
+                        'id' => 77,
+                        'room_type_slug' => 'deluxe-king',
+                        'starts_on' => '2026-12-24',
+                        'ends_on' => '2026-12-31',
+                        'nightly_rate' => 120000,
+                        'label' => 'Festive',
+                        'updated_at' => '2026-12-11T10:00:00+00:00',
+                    ]],
+                ]);
+            }
+
             if (str_contains($request->url(), '/admin/hotels/api-hotel/bookings')) {
                 return Http::response([
                     'data' => [$this->bookingPayload(
@@ -299,6 +313,13 @@ class SyncFromOnlineTest extends TestCase
         // Catalog sync: room added online exists locally, as does the
         // menu-only item (categories created on demand).
         $this->assertDatabaseHas('rooms', ['team_id' => $this->hotel->id, 'number' => '200', 'status' => 'available']);
+        $rate = DB::table('room_rate_overrides')
+            ->where('team_id', $this->hotel->id)
+            ->whereDate('starts_on', '2026-12-24')
+            ->first();
+        $this->assertNotNull($rate);
+        $this->assertEquals(120000, (float) $rate->nightly_rate);
+        $this->assertSame('Festive', $rate->label);
         $this->assertDatabaseHas('menu_items', ['team_id' => $this->hotel->id, 'name' => 'Online Suya', 'price' => 4000]);
     }
 
@@ -321,6 +342,7 @@ class SyncFromOnlineTest extends TestCase
         $this->assertSame(1, MenuCategory::query()->whereRaw('LOWER(TRIM(name)) = ?', ['breakfast'])->count());
         $this->assertSame(1, MenuItem::query()->where('name', 'Api Jollof')->count());
         $this->assertSame(1, MenuItem::query()->where('name', 'Early Eggs')->count());
+        $this->assertSame(1, DB::table('room_rate_overrides')->where('team_id', $this->hotel->id)->whereDate('starts_on', '2026-12-24')->count());
 
         // Second run sends the watermark back as updated_since.
         Http::assertSent(fn (HttpRequest $request) => str_contains($request->url(), 'updated_since=2026-12-11T10%3A05%3A00%2B00%3A00')

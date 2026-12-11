@@ -97,6 +97,10 @@ hotel.
 | GET    | `/admin/hotels/{slug}/orders?status=&q=`                       | Orders list                                                                                |
 | POST   | `/admin/hotels/{slug}/orders`                                  | Upsert an order by number (offline→online push; see below)                                 |
 | GET    | `/admin/hotels/{slug}/rooms`                                   | Room types with rooms + statuses                                                           |
+| POST   | `/admin/hotels/{slug}/room-types`                              | Upsert a room type by slug (offline→online push; see below)                                |
+| POST   | `/admin/hotels/{slug}/rooms`                                   | Upsert a room by number (offline→online push; see below)                                   |
+| GET    | `/admin/hotels/{slug}/rates`                                   | Seasonal rate overrides list (pulled by offline sync)                                      |
+| POST   | `/admin/hotels/{slug}/rates`                                   | Upsert a seasonal rate by room type + start date (offline→online push)                     |
 | GET    | `/admin/hotels/{slug}/menu`                                    | Menu items incl. station/barcode                                                           |
 | GET    | `/admin/hotels/{slug}/summary`                                 | Today: arrivals, departures, due/overdue check-outs, in-house, pending, occupancy, revenue |
 
@@ -138,21 +142,24 @@ php artisan sync:online --full           # refetch everything
   window — no Lerd queue/schedule workers needed locally (see
   `docs/local-development.md`). Leave the vars blank on the server itself;
   production keeps Supervisor + cron.
-- **Push (offline → online):** bookings and orders created/changed on the
-  local copy (e.g. a front-desk walk-in, or a POS ticket status change) are
-  pushed back with `php artisan sync:push --hotel={slug}` (also run
-  automatically by the React poll before each pull, so pulling never
-  overwrites a not-yet-pushed local change). It POSTs records changed
-  locally since the last push/pull — tracked via `synced_from_online_at` /
-  `pushed_online_at` timestamps on both models — to the admin upsert
-  endpoints above: bookings matched online by room **number** (with an
-  overlap check so a room already booked online is rejected, 422, instead
-  of double-booked), orders by order number with items matched by name.
-  Guest/payments are upserted by email/phone and payment reference. Rooms
-  must already exist online (catalog syncs down first). Online remains the
-  source of truth for records it originated: once a record has been pulled
-  from online, later online changes win on the next pull — unless the
-  local copy changed it first, in which case the push lands first.
+- **Push (offline → online):** catalog (room types, rooms, seasonal
+  rates), bookings and orders created/changed on the local copy (e.g. a
+  front-desk walk-in, a new room, a rate change, or a POS ticket status
+  change) are pushed back with `php artisan sync:push --hotel={slug}`
+  (also run automatically by the React poll before each pull, so pulling
+  never overwrites a not-yet-pushed local change). It POSTs records
+  changed locally since the last push/pull — tracked via
+  `synced_from_online_at` / `pushed_online_at` timestamps — to the admin
+  upsert endpoints above, in catalog-first order: room types by slug,
+  rooms by **number**, rates by room type + start date, bookings by
+  reference (with an overlap check so a room already booked online is
+  rejected, 422, instead of double-booked), orders by order number with
+  items matched by name. Guest/payments are upserted by email/phone and
+  payment reference. Seasonal rates also pull **down** (`GET …/rates`).
+  Online remains the source of truth for records it originated: once a
+  record has been pulled from online, later online changes win on the
+  next pull — unless the local copy changed it first, in which case the
+  push lands first.
 
 ## Notes
 

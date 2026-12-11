@@ -23,6 +23,7 @@ class RoomType extends Model
     protected $fillable = [
         'team_id', 'name', 'slug', 'description', 'base_price', 'capacity',
         'bed_type', 'size', 'amenities', 'is_active',
+        'synced_from_online_at', 'pushed_online_at',
     ];
 
     public function rooms(): HasMany
@@ -48,6 +49,8 @@ class RoomType extends Model
             'base_price' => 'decimal:2',
             'amenities' => 'array',
             'is_active' => 'boolean',
+            'synced_from_online_at' => 'datetime',
+            'pushed_online_at' => 'datetime',
         ];
     }
 }

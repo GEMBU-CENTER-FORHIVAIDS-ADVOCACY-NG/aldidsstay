@@ -15,6 +15,7 @@ class Room extends Model
 
     protected $fillable = [
         'team_id', 'room_type_id', 'number', 'floor', 'status', 'notes',
+        'synced_from_online_at', 'pushed_online_at',
     ];
 
     public function roomType(): BelongsTo
@@ -36,6 +37,8 @@ class Room extends Model
     {
         return [
             'status' => RoomStatus::class,
+            'synced_from_online_at' => 'datetime',
+            'pushed_online_at' => 'datetime',
         ];
     }
 }
