@@ -29,7 +29,20 @@ final readonly class PaymentGatewayConfig
 
     public function hasCredentials(): bool
     {
-        return filled($this->publicKey) && filled($this->secretKey) && filled($this->webhookSecret);
+        if (! filled($this->secretKey)) {
+            return false;
+        }
+
+        // Server-side hosted checkout only needs the secret key, so Test
+        // mode works with the secret key alone (Paystack issues a test
+        // secret key without requiring the public key / webhook secret
+        // up front). Live mode stays strict: public key and webhook
+        // secret are required before real payments can be taken.
+        if ($this->mode === PaymentMode::Test) {
+            return true;
+        }
+
+        return filled($this->publicKey) && filled($this->webhookSecret);
     }
 
     public function hasWebhookSecret(): bool

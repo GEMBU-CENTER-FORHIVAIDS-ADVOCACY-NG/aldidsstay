@@ -89,7 +89,13 @@ class UpdatePaymentSettingsRequest extends FormRequest
                 $hasSecretKey = filled($values['secret_key'] ?? null) || filled($config->secretKey);
                 $hasWebhookSecret = filled($values['webhook_secret'] ?? null) || filled($config->webhookSecret);
 
-                if (! $hasPublicKey || ! $hasSecretKey || ! $hasWebhookSecret) {
+                // Test mode: the secret key alone is enough (hosted checkout
+                // is initialized server-side with it). Live mode requires
+                // the full credential set.
+                $incomplete = ! $hasSecretKey
+                    || ($mode === PaymentMode::Live && (! $hasPublicKey || ! $hasWebhookSecret));
+
+                if ($incomplete) {
                     $validator->errors()->add(
                         'gateways.'.$provider->value.'.is_enabled',
                         $provider->label().' cannot be enabled until all credentials are saved.',

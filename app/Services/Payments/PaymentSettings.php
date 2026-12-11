@@ -217,7 +217,8 @@ class PaymentSettings
             ->where('mode', $mode->value)
             ->first();
 
-        return $row !== null && filled($row->secret_key) && filled($row->webhook_secret);
+        return $row !== null && filled($row->secret_key)
+            && ($mode === PaymentMode::Test || (filled($row->public_key) && filled($row->webhook_secret)));
     }
 
     public function clearCache(Team $hotel): void

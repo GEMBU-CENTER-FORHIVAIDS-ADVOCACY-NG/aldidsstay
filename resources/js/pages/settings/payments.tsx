@@ -194,7 +194,9 @@ function GatewayCard({
                                     autoComplete="new-password"
                                 />
                                 <p className="text-xs text-muted-foreground">
-                                    Leave blank to keep the saved key.
+                                    Leave blank to keep the saved key. Test mode
+                                    needs only the secret key; Live mode also
+                                    requires the public key and webhook secret.
                                 </p>
                                 <InputError
                                     message={errors[field('secret_key')]}

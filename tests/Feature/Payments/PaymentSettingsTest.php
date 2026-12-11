@@ -131,8 +131,10 @@ class PaymentSettingsTest extends TestCase
                 ->where('depositPercent', 40));
     }
 
-    public function test_gateway_cannot_be_enabled_without_complete_credentials(): void
+    public function test_test_mode_gateway_can_be_enabled_with_secret_key_only(): void
     {
+        // Paystack test setup often starts from the secret key alone;
+        // hosted checkout is initialized server-side with it.
         $this->actingAs($this->owner)
             ->put(route('settings.payments.update', $this->hotel->slug), [
                 'currency' => 'NGN',
@@ -142,9 +144,43 @@ class PaymentSettingsTest extends TestCase
                     'paystack' => [
                         'mode' => 'test',
                         'is_enabled' => true,
+                        'is_default' => true,
+                        'secret_key' => 'sk_test_abcdef123456',
+                    ],
+                ],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('payment_gateways', [
+            'team_id' => $this->hotel->id,
+            'provider' => 'paystack',
+            'mode' => 'test',
+            'is_enabled' => true,
+            'is_default' => true,
+        ]);
+
+        $settings = app(PaymentSettings::class);
+        $settings->clearCache($this->hotel);
+
+        $config = $settings->config($this->hotel, PaymentProvider::Paystack, PaymentMode::Test);
+        $this->assertTrue($config->hasCredentials());
+        $this->assertNotNull($settings->default($this->hotel));
+    }
+
+    public function test_live_gateway_cannot_be_enabled_without_complete_credentials(): void
+    {
+        $this->actingAs($this->owner)
+            ->put(route('settings.payments.update', $this->hotel->slug), [
+                'currency' => 'NGN',
+                'min_amount' => 1000,
+                'deposit_percent' => 30,
+                'gateways' => [
+                    'paystack' => [
+                        'mode' => 'live',
+                        'is_enabled' => true,
                         'is_default' => false,
-                        'public_key' => 'pk_test_abcdef',
-                        'secret_key' => 'sk_test_abcdef',
+                        'public_key' => 'pk_live_abcdef',
+                        'secret_key' => 'sk_live_abcdef',
                     ],
                 ],
             ])
@@ -153,7 +189,7 @@ class PaymentSettingsTest extends TestCase
         $this->assertDatabaseMissing('payment_gateways', [
             'team_id' => $this->hotel->id,
             'provider' => 'paystack',
-            'mode' => 'test',
+            'mode' => 'live',
         ]);
     }
 
