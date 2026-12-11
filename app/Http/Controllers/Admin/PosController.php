@@ -382,7 +382,7 @@ class PosController extends Controller
         return back();
     }
 
-    public function paymentLink(Request $request, string $currentTeam, string $order): RedirectResponse
+    public function paymentLink(Request $request, string $currentTeam, string $order): HttpResponse
     {
         $model = Order::query()->findOrFail($order);
         Gate::authorize('takePayment', $model);
@@ -414,7 +414,7 @@ class PosController extends Controller
             return back()->withErrors(['payment' => $exception->getMessage()]);
         }
 
-        return redirect()->away($checkout->checkoutUrl);
+        return Inertia::location($checkout->checkoutUrl);
     }
 
     public function takePayment(Request $request, string $currentTeam, string $order): RedirectResponse

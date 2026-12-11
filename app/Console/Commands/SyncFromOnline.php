@@ -183,15 +183,36 @@ class SyncFromOnline extends Command
 
     private function syncMenu(Team $hotel, string $baseUrl, string $apiKey): void
     {
+        // Match categories/items by (normalized) name first, slug as
+        // fallback. Slugs alone are NOT stable identifiers here: seeded
+        // slugs carry random/uniquified suffixes (e.g. "breakfast-977922")
+        // and the slug trait re-uniquifies on create, so a slug-only lookup
+        // misses every run and re-inserts a fresh copy each sync.
+        $categoriesByName = MenuCategory::withoutHotelScope()
+            ->where('team_id', $hotel->id)
+            ->get()
+            ->keyBy(fn (MenuCategory $category) => mb_strtolower(trim($category->name)));
+
         foreach ($this->fetchPages($baseUrl, $apiKey, "/admin/hotels/{$hotel->slug}/menu", null) as $itemData) {
             $category = null;
 
             if (! empty($itemData['category'])) {
+                $categoryNameKey = mb_strtolower(trim((string) $itemData['category']));
                 $categorySlug = Str::slug($itemData['category']);
-                $category = MenuCategory::withoutHotelScope()
-                    ->where('team_id', $hotel->id)
-                    ->where('slug', $categorySlug)
-                    ->first();
+
+                $category = $categoriesByName->get($categoryNameKey);
+
+                if ($category === null) {
+                    $category = MenuCategory::withoutHotelScope()
+                        ->where('team_id', $hotel->id)
+                        ->where('slug', $categorySlug)
+                        ->first();
+
+                    if ($category !== null && $category->name !== $itemData['category']) {
+                        $category->forceFill(['name' => $itemData['category']])->save();
+                        $categoriesByName->forget(mb_strtolower(trim($category->name)));
+                    }
+                }
 
                 if ($category === null) {
                     $category = MenuCategory::create([
@@ -202,13 +223,20 @@ class SyncFromOnline extends Command
                         'is_active' => true,
                     ]);
                 }
+
+                $categoriesByName->put($categoryNameKey, $category);
             }
 
             $slug = Str::slug($itemData['slug'] ?? $itemData['name']);
+            $itemNameKey = mb_strtolower(trim((string) ($itemData['name'] ?? '')));
             $item = MenuItem::withoutHotelScope()
                 ->where('team_id', $hotel->id)
-                ->where('slug', $slug)
-                ->first();
+                ->whereRaw('LOWER(TRIM(name)) = ?', [$itemNameKey])
+                ->first()
+                ?? MenuItem::withoutHotelScope()
+                    ->where('team_id', $hotel->id)
+                    ->where('slug', $slug)
+                    ->first();
 
             $attributes = [
                 'category_id' => $category?->id,
@@ -265,6 +293,8 @@ class SyncFromOnline extends Command
             'status' => $data['status'] ?? 'pending',
             'source' => $data['source'] ?? 'online',
             'notes' => $data['notes'] ?? null,
+            // Pulled records are online-owned: never push them back.
+            'synced_from_online_at' => now(),
         ];
 
         $booking = Booking::withoutHotelScope()

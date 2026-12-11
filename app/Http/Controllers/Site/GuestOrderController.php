@@ -32,6 +32,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as BaseResponse;
 
 class GuestOrderController extends Controller
 {
@@ -92,7 +93,7 @@ class GuestOrderController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): BaseResponse
     {
         $hotel = $this->hotel();
         $user = $request->user();
@@ -207,7 +208,7 @@ class GuestOrderController extends Controller
                     ->withErrors(['payment' => $exception->getMessage()]);
             }
 
-            return redirect()->away($checkout->checkoutUrl);
+            return Inertia::location($checkout->checkoutUrl);
         }
 
         if ($data['payment_method'] === 'wallet' && $wallet !== null) {
@@ -281,7 +282,7 @@ class GuestOrderController extends Controller
         ]);
     }
 
-    public function initializePayment(Request $request, string $hotelSlug, string $orderNumber): RedirectResponse
+    public function initializePayment(Request $request, string $hotelSlug, string $orderNumber): BaseResponse
     {
         $hotel = $this->hotel();
         $order = $this->findOrder($orderNumber);
@@ -312,7 +313,7 @@ class GuestOrderController extends Controller
             return back()->withErrors(['payment' => $exception->getMessage()]);
         }
 
-        return redirect()->away($checkout->checkoutUrl);
+        return Inertia::location($checkout->checkoutUrl);
     }
 
     public function payWithWallet(Request $request, string $hotelSlug, string $orderNumber): RedirectResponse

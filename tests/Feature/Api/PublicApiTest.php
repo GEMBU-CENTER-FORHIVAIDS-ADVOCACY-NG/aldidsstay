@@ -126,9 +126,11 @@ class PublicApiTest extends TestCase
         $checkIn = today()->addWeek()->toDateString();
         $checkOut = today()->addWeek()->addDays(2)->toDateString();
 
+        // RoomFactory also creates a bare extra room type, so assert the
+        // seeded type is present rather than assuming list position.
         $this->getJson('/api/v1/hotels/api-hotel/rooms?capacity=2&max_price=60000')
             ->assertOk()
-            ->assertJsonPath('data.0.slug', $this->roomType->slug);
+            ->assertJsonFragment(['slug' => $this->roomType->slug]);
 
         $this->getJson("/api/v1/hotels/api-hotel/availability?check_in={$checkIn}&check_out={$checkOut}")
             ->assertOk()

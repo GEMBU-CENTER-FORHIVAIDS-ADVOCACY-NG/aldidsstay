@@ -13,6 +13,7 @@ use App\Models\Setting;
 use App\Models\Team;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -41,13 +42,25 @@ class SyncFromOnlineTest extends TestCase
             'number' => '101',
         ]);
 
-        $category = MenuCategory::factory()->create(['team_id' => $this->hotel->id]);
-        MenuItem::factory()->create([
+        $category = MenuCategory::factory()->create([
+            'team_id' => $this->hotel->id,
+            'name' => 'Breakfast',
+        ]);
+        // Simulate seeded data whose slugs carry random suffixes that do
+        // not match the online slugs (the duplicate-category bug).
+        DB::table('menu_categories')
+            ->where('id', $category->id)
+            ->update(['slug' => 'breakfast-977922']);
+
+        $item = MenuItem::factory()->create([
             'team_id' => $this->hotel->id,
             'category_id' => $category->id,
             'name' => 'Api Jollof',
             'price' => 2500,
         ]);
+        DB::table('menu_items')
+            ->where('id', $item->id)
+            ->update(['slug' => 'api-jollof-555555']);
 
         config([
             'services.aldidsstay_sync.base_url' => 'https://online.test/api/v1',
@@ -204,6 +217,22 @@ class SyncFromOnlineTest extends TestCase
                             'station' => 'kitchen',
                             'barcode' => '1234567890123',
                         ],
+                        [
+                            'id' => 53,
+                            'category_id' => 10,
+                            'category' => 'Breakfast',
+                            'name' => 'Early Eggs',
+                            'slug' => 'early-eggs',
+                            'description' => null,
+                            'price' => 1800,
+                            'image_url' => null,
+                            'is_available' => true,
+                            'is_featured' => false,
+                            'dietary_tags' => [],
+                            'preparation_time' => 8,
+                            'station' => 'kitchen',
+                            'barcode' => null,
+                        ],
                     ],
                 ]);
             }
@@ -286,6 +315,12 @@ class SyncFromOnlineTest extends TestCase
         $this->assertSame(1, Order::query()->where('order_number', 'ORD-SYNC-1')->count());
         $this->assertDatabaseHas('orders', ['order_number' => 'ORD-SYNC-1', 'status' => 'ready']);
         $this->assertSame(1, Payment::query()->where('reference', 'PAY-SYNC-1')->count());
+
+        // Repeated syncs must not re-insert categories/items whose seeded
+        // slugs carry suffixes (matched by name now, not slug only).
+        $this->assertSame(1, MenuCategory::query()->whereRaw('LOWER(TRIM(name)) = ?', ['breakfast'])->count());
+        $this->assertSame(1, MenuItem::query()->where('name', 'Api Jollof')->count());
+        $this->assertSame(1, MenuItem::query()->where('name', 'Early Eggs')->count());
 
         // Second run sends the watermark back as updated_since.
         Http::assertSent(fn (HttpRequest $request) => str_contains($request->url(), 'updated_since=2026-12-11T10%3A05%3A00%2B00%3A00')

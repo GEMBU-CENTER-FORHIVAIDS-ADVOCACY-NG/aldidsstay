@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use Symfony\Component\HttpFoundation\Response as BaseResponse;
 
 class WalletController extends Controller
 {
@@ -130,7 +131,7 @@ class WalletController extends Controller
         ]);
     }
 
-    public function storeTopup(Request $request, string $hotel): RedirectResponse
+    public function storeTopup(Request $request, string $hotel): BaseResponse
     {
         $hotelModel = $this->hotel($hotel);
         abort_unless($this->settings->enabled($hotelModel), 404);
@@ -181,7 +182,7 @@ class WalletController extends Controller
             return back()->withErrors(['payment' => $exception->getMessage()])->withInput();
         }
 
-        return redirect()->away($checkout->checkoutUrl);
+        return Inertia::location($checkout->checkoutUrl);
     }
 
     public function transactionDetail(Request $request, string $hotel, string $transaction): InertiaResponse
@@ -213,7 +214,7 @@ class WalletController extends Controller
         ]);
     }
 
-    public function retryTopup(Request $request, string $hotel, string $topup): RedirectResponse
+    public function retryTopup(Request $request, string $hotel, string $topup): BaseResponse
     {
         $hotelModel = $this->hotel($hotel);
         abort_unless($this->settings->enabled($hotelModel), 404);
@@ -249,7 +250,7 @@ class WalletController extends Controller
             return back()->withErrors(['payment' => $exception->getMessage()]);
         }
 
-        return redirect()->away($checkout->checkoutUrl);
+        return Inertia::location($checkout->checkoutUrl);
     }
 
     public function redeemLoyalty(Request $request, string $hotel): RedirectResponse

@@ -26,12 +26,15 @@ use App\Models\Setting;
 use App\Models\TableReservation;
 use App\Models\Team;
 use App\Models\User;
+use App\Notifications\NewOrderForStaff;
+use App\Notifications\OrderConfirmed;
 use App\Services\Payments\PaymentSettings;
 use App\Services\Wallets\WalletService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
+use Inertia\ResponseFactory;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -101,9 +104,9 @@ class GuestRestaurantTest extends TestCase
 
         // The guest gets one confirmation; staff get the separate staff
         // notification — never a second copy of the guest email.
-        Notification::assertSentOnDemand(\App\Notifications\OrderConfirmed::class);
-        Notification::assertSentTo($this->owner, \App\Notifications\NewOrderForStaff::class);
-        Notification::assertNotSentTo($this->owner, \App\Notifications\OrderConfirmed::class);
+        Notification::assertSentOnDemand(OrderConfirmed::class);
+        Notification::assertSentTo($this->owner, NewOrderForStaff::class);
+        Notification::assertNotSentTo($this->owner, OrderConfirmed::class);
 
         $order = Order::firstOrFail();
         $response->assertRedirect();
@@ -247,6 +250,46 @@ class GuestRestaurantTest extends TestCase
 
         $this->assertSame(PaymentStatus::Successful, $payment->fresh()->status);
         $this->assertTrue($order->fresh()->isFullyPaid());
+    }
+
+    public function test_inertia_checkout_redirects_to_gateway_via_location_response(): void
+    {
+        PaymentGateway::factory()->create([
+            'team_id' => $this->hotel->id,
+            'provider' => PaymentProvider::Paystack,
+            'mode' => PaymentMode::Test,
+            'is_enabled' => true,
+            'is_default' => true,
+            'public_key' => 'pk_test_public1234',
+            'secret_key' => 'sk_test_secret123456',
+            'webhook_secret' => 'whsec_order_secret1234',
+        ]);
+        app(PaymentSettings::class)->clearCache($this->hotel);
+
+        Http::fake([
+            'api.paystack.co/transaction/initialize' => Http::response([
+                'status' => true,
+                'data' => [
+                    'authorization_url' => 'https://checkout.example/order',
+                    'reference' => 'PSK-ORDER-2',
+                ],
+            ]),
+        ]);
+
+        // The checkout form submits via Inertia XHR; a plain redirect away
+        // gets swallowed by the XHR. Inertia::location answers 409 +
+        // X-Inertia-Location so the browser hard-navigates to Paystack.
+        $version = app(ResponseFactory::class)->getVersion();
+
+        $this->withHeaders([
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => $version,
+        ])->post(route('public.orders.store', $this->hotel->slug), $this->orderPayload([
+            'payment_method' => 'paystack',
+            'contact_email' => 'payer@example.com',
+        ]))
+            ->assertStatus(409)
+            ->assertHeader('X-Inertia-Location', 'https://checkout.example/order');
     }
 
     public function test_guests_can_track_their_order_and_list_their_orders(): void

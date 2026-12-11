@@ -76,6 +76,7 @@ Route::prefix('v1')->group(function (): void {
 
     Route::middleware('hotel.api.key')->prefix('admin')->group(function (): void {
         Route::get('hotels/{hotel}/bookings', [AdminController::class, 'bookings'])->name('api.v1.admin.bookings');
+        Route::post('hotels/{hotel}/bookings', [AdminController::class, 'storeBooking'])->name('api.v1.admin.bookings.store');
         Route::get('hotels/{hotel}/orders', [AdminController::class, 'orders'])->name('api.v1.admin.orders');
         Route::get('hotels/{hotel}/rooms', [AdminController::class, 'rooms'])->name('api.v1.admin.rooms');
         Route::get('hotels/{hotel}/menu', [AdminController::class, 'menu'])->name('api.v1.admin.menu');

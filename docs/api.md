@@ -93,6 +93,7 @@ hotel.
 | Method | Endpoint                                                       | Notes                                                                                      |
 | ------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | GET    | `/admin/hotels/{slug}/bookings?status=&from=&to=&q=&per_page=` | Bookings list                                                                              |
+| POST   | `/admin/hotels/{slug}/bookings`                                | Upsert a booking by reference (offline→online push; see below)                             |
 | GET    | `/admin/hotels/{slug}/orders?status=&q=`                       | Orders list                                                                                |
 | GET    | `/admin/hotels/{slug}/rooms`                                   | Room types with rooms + statuses                                                           |
 | GET    | `/admin/hotels/{slug}/menu`                                    | Menu items incl. station/barcode                                                           |
@@ -119,10 +120,12 @@ php artisan sync:online --full           # refetch everything
 ```
 
 - Uses the admin endpoints above with that hotel’s `X-Api-Key`; the catalog
-  (room types/rooms and menu items/categories) is synced first and matched
-  by slug, then bookings/orders reference rooms by number and menu
-  items/tables by name, guests by email/phone (created locally when
-  missing). Online user accounts are **not** copied —
+  (room types/rooms and menu items/categories) is synced first — room
+  types by slug, categories/items by normalized name (slug fallback;
+  seeded slugs carry suffixes and slug-only matching re-inserted duplicate
+  categories on every sync) — then bookings/orders reference rooms by
+  number and menu items/tables by name, guests by email/phone (created
+  locally when missing). Online user accounts are **not** copied —
   synced bookings/orders attach to local guest records instead.
 - Only changes since the last sync are fetched (`updated_since` watermark
   stored per hotel in local settings, `api_sync.{slug}.last_synced_at`).
@@ -134,8 +137,17 @@ php artisan sync:online --full           # refetch everything
   window — no Lerd queue/schedule workers needed locally (see
   `docs/local-development.md`). Leave the vars blank on the server itself;
   production keeps Supervisor + cron.
-- Data flows **one way** (online → local). Managing the live hotel happens
-  in the online admin; the local copy is for development and reporting.
+- **Push (offline → online):** bookings created on the local copy (e.g. a
+  front-desk walk-in) are pushed back with `php artisan sync:push
+  --hotel={slug}` (also run automatically by the React poll before each
+  pull). It POSTs locally-created bookings — never ones pulled from online
+  (tracked via `synced_from_online_at` / `pushed_online_at` timestamps) —
+  to the admin upsert endpoint above, matched online by room **number**,
+  with an overlap check so a room already booked online is rejected (422)
+  instead of double-booked. Guest/payments are upserted by email/phone and
+  payment reference. Rooms must already exist online (catalog syncs down
+  first). Online remains the source of truth: once a booking has been
+  pulled from online, later online changes win on the next pull.
 
 ## Notes
 

@@ -2,21 +2,29 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
+use App\Enums\PaymentProvider;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Api\V1\Concerns\ResolvesApiHotel;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\Guest;
 use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Room;
 use App\Models\RoomType;
+use App\Models\Team;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Admin-side read endpoints, authenticated per hotel with X-Api-Key.
+ * Admin-side endpoints, authenticated per hotel with X-Api-Key: read lists
+ * plus the booking upsert used by the offline copy's push sync.
  * The public/guest endpoints live in the sibling controllers.
  */
 class AdminController extends Controller
@@ -55,6 +63,182 @@ class AdminController extends Controller
                 'paid_at' => $payment->paid_at?->toIso8601String(),
             ])->values()->all(),
         ])));
+    }
+
+    /**
+     * Upsert a booking by reference — the push half of offline→online sync.
+     * Used when a walk-in booking is created on the offline/local copy so
+     * the room shows as taken for online guests. Stale payloads (older
+     * updated_at than the stored record) are ignored, and overlapping
+     * bookings for the same room are rejected.
+     */
+    public function storeBooking(Request $request): JsonResponse
+    {
+        $hotel = $this->hotel();
+
+        $data = $request->validate([
+            'reference' => ['required', 'string', 'max:50'],
+            'room_number' => ['required', 'string', 'max:20'],
+            'check_in' => ['required', 'date'],
+            'check_out' => ['required', 'date', 'after:check_in'],
+            'adults' => ['required', 'integer', 'min:1', 'max:20'],
+            'children' => ['nullable', 'integer', 'min:0', 'max:10'],
+            'status' => ['sometimes', Rule::enum(BookingStatus::class)],
+            'source' => ['sometimes', Rule::enum(BookingSource::class)],
+            'subtotal' => ['nullable', 'numeric', 'min:0'],
+            'discount' => ['nullable', 'numeric', 'min:0'],
+            'promo_code' => ['nullable', 'string', 'max:50'],
+            'tax' => ['nullable', 'numeric', 'min:0'],
+            'service_charge' => ['nullable', 'numeric', 'min:0'],
+            'total' => ['nullable', 'numeric', 'min:0'],
+            'deposit_paid' => ['nullable', 'numeric', 'min:0'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'updated_at' => ['nullable', 'date'],
+            'guest' => ['nullable', 'array'],
+            'guest.name' => ['nullable', 'string', 'max:150'],
+            'guest.email' => ['nullable', 'string', 'max:120'],
+            'guest.phone' => ['nullable', 'string', 'max:30'],
+            'guest.address' => ['nullable', 'string', 'max:255'],
+            'guest.nationality' => ['nullable', 'string', 'max:80'],
+            'payments' => ['nullable', 'array'],
+            'payments.*.reference' => ['required_with:payments', 'string', 'max:60'],
+            'payments.*.provider' => ['nullable', 'string', 'max:30'],
+            'payments.*.status' => ['nullable', 'string', 'max:30'],
+            'payments.*.amount' => ['nullable', 'numeric', 'min:0'],
+            'payments.*.fee' => ['nullable', 'numeric', 'min:0'],
+            'payments.*.currency' => ['nullable', 'string', 'size:3'],
+            'payments.*.gateway_reference' => ['nullable', 'string', 'max:120'],
+            'payments.*.paid_at' => ['nullable', 'date'],
+        ]);
+
+        $room = Room::query()->where('number', $data['room_number'])->first();
+
+        if ($room === null) {
+            throw ValidationException::withMessages([
+                'room_number' => "Room {$data['room_number']} does not exist on this hotel. Create the room online first, then push again.",
+            ]);
+        }
+
+        $booking = Booking::withoutHotelScope()
+            ->where('team_id', $hotel->id)
+            ->where('reference', $data['reference'])
+            ->first();
+
+        if ($booking !== null && ! empty($data['updated_at']) && $booking->updated_at !== null
+            && Carbon::parse($data['updated_at'])->lt($booking->updated_at)) {
+            return response()->json(['data' => $this->bookingData($booking->loadMissing(['room.roomType', 'guest', 'user']))]);
+        }
+
+        $status = BookingStatus::tryFrom($data['status'] ?? '') ?? BookingStatus::Pending;
+        $checkIn = Carbon::parse($data['check_in'])->startOfDay();
+        $checkOut = Carbon::parse($data['check_out'])->startOfDay();
+
+        $blocking = config('hotel.booking.blocking_statuses', ['pending', 'confirmed', 'checked_in']);
+
+        if (in_array($status->value, $blocking, true)) {
+            $conflict = Booking::query()
+                ->where('room_id', $room->id)
+                ->when($booking !== null, fn ($q) => $q->whereKeyNot($booking->id))
+                ->whereIn('status', $blocking)
+                ->where('check_in', '<', $checkOut)
+                ->where('check_out', '>', $checkIn)
+                ->exists();
+
+            if ($conflict) {
+                throw ValidationException::withMessages([
+                    'room_number' => "Room {$data['room_number']} is already booked for part of these dates. Choose another room or dates.",
+                ]);
+            }
+        }
+
+        $guest = $this->resolveGuestForPush($hotel, $data['guest'] ?? []);
+
+        $attributes = [
+            'guest_id' => $guest?->id,
+            'user_id' => null,
+            'room_id' => $room->id,
+            'check_in' => $checkIn,
+            'check_out' => $checkOut,
+            'adults' => $data['adults'],
+            'children' => $data['children'] ?? 0,
+            'subtotal' => $data['subtotal'] ?? $booking?->subtotal ?? 0,
+            'discount' => $data['discount'] ?? $booking?->discount ?? 0,
+            'promo_code' => $data['promo_code'] ?? null,
+            'tax' => $data['tax'] ?? $booking?->tax ?? 0,
+            'service_charge' => $data['service_charge'] ?? $booking?->service_charge ?? 0,
+            'total' => $data['total'] ?? $booking?->total ?? 0,
+            'deposit_paid' => $data['deposit_paid'] ?? $booking?->deposit_paid ?? 0,
+            'status' => $status,
+            'source' => BookingSource::tryFrom($data['source'] ?? '') ?? BookingSource::WalkIn,
+            'notes' => $data['notes'] ?? null,
+        ];
+
+        $created = $booking === null;
+
+        if ($created) {
+            $booking = Booking::create(['team_id' => $hotel->id, 'reference' => $data['reference'], ...$attributes]);
+        } else {
+            $booking->forceFill($attributes)->save();
+        }
+
+        foreach ($data['payments'] ?? [] as $paymentData) {
+            if (empty($paymentData['reference'])) {
+                continue;
+            }
+
+            Payment::withoutHotelScope()->updateOrCreate(
+                ['team_id' => $hotel->id, 'reference' => $paymentData['reference']],
+                [
+                    'payable_type' => $booking->getMorphClass(),
+                    'payable_id' => $booking->id,
+                    'provider' => PaymentProvider::tryFrom($paymentData['provider'] ?? '') ?? PaymentProvider::Other,
+                    'gateway_reference' => $paymentData['gateway_reference'] ?? null,
+                    'amount' => $paymentData['amount'] ?? 0,
+                    'fee' => $paymentData['fee'] ?? 0,
+                    'currency' => $paymentData['currency'] ?? $hotel->currency,
+                    'status' => PaymentStatus::tryFrom($paymentData['status'] ?? '') ?? PaymentStatus::Pending,
+                    'channel' => 'online',
+                    'paid_at' => $paymentData['paid_at'] ?? null,
+                ],
+            );
+        }
+
+        return response()->json([
+            'data' => $this->bookingData($booking->loadMissing(['room.roomType', 'guest', 'user'])),
+        ], $created ? 201 : 200);
+    }
+
+    /** @param  array<string, mixed>  $guestData */
+    private function resolveGuestForPush(Team $hotel, array $guestData): ?Guest
+    {
+        $email = $guestData['email'] ?? null;
+        $phone = $guestData['phone'] ?? null;
+
+        if (blank($email) && blank($phone)) {
+            return null;
+        }
+
+        $query = Guest::query();
+        if ($email) {
+            $query->where('email', $email);
+        } else {
+            $query->where('phone', $phone);
+        }
+
+        $guest = $query->first();
+
+        if ($guest !== null) {
+            return $guest;
+        }
+
+        return Guest::create([
+            'team_id' => $hotel->id,
+            'full_name' => $guestData['name'] ?? 'Guest',
+            'email' => $email,
+            'phone' => $phone,
+            'address' => $guestData['address'] ?? null,
+            'nationality' => $guestData['nationality'] ?? null,
+        ]);
     }
 
     public function orders(Request $request): JsonResponse

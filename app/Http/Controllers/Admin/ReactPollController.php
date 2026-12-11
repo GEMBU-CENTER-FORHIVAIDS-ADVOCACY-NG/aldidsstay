@@ -38,7 +38,12 @@ class ReactPollController extends Controller
                 && $this->oncePerWindow(
                     "react-poll:sync:{$hotel->slug}:".intdiv(now()->timestamp, 30),
                     35,
-                    fn () => Artisan::call("sync:online --hotel={$hotel->slug}"),
+                    function () use ($hotel): void {
+                        // Push locally-created bookings up first (so online
+                        // room status is correct), then pull online changes.
+                        Artisan::call("sync:push --hotel={$hotel->slug}");
+                        Artisan::call("sync:online --hotel={$hotel->slug}");
+                    },
                 ),
             'queue' => config('queue.default') !== 'sync'
                 && $this->oncePerWindow(

@@ -55,6 +55,7 @@ export default function OrderShow({
     wallet,
 }: Props) {
     const hotel = usePage().props.hotel!;
+    const errors = (usePage().props.errors ?? {}) as Record<string, string>;
     const [walletAmount, setWalletAmount] = useState(
         wallet ? String(wallet.maxAmount) : '',
     );
@@ -263,7 +264,7 @@ export default function OrderShow({
                                     Pay {order.outstanding.toFixed(2)}{' '}
                                     {hotel.currency} online
                                 </Button>
-                                <InputError message={undefined} />
+                                <InputError message={errors.payment} />
                             </div>
                         ) : null}
 
@@ -293,6 +294,7 @@ export default function OrderShow({
                                 <Button type="submit" variant="outline">
                                     Pay from wallet
                                 </Button>
+                                <InputError message={errors.wallet} />
                             </form>
                         ) : null}
 

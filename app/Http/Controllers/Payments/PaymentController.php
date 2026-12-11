@@ -18,12 +18,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response as BaseResponse;
 
 class PaymentController extends Controller
 {
     public function __construct(private readonly PaymentService $payments) {}
 
-    public function initializeBooking(Request $request, string $hotel, string $booking): RedirectResponse
+    public function initializeBooking(Request $request, string $hotel, string $booking): BaseResponse
     {
         $hotelModel = currentHotel();
         abort_unless($hotelModel !== null && $hotelModel->slug === $hotel, 404);
@@ -66,7 +67,9 @@ class PaymentController extends Controller
                 'name' => $reservation->guest?->full_name ?: $user?->name ?: $reservation->user?->name,
             ]);
 
-            return redirect()->away($checkout->checkoutUrl);
+            // Inertia::location hard-navigates Inertia XHR posts to the
+            // gateway; plain form posts get a normal redirect away.
+            return Inertia::location($checkout->checkoutUrl);
         } catch (PaymentGatewayException $exception) {
             return back()->withErrors(['payment' => $exception->getMessage()])->withInput();
         }
