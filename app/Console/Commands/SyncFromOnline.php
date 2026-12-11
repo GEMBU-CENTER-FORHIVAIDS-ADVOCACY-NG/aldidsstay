@@ -2,17 +2,21 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\MenuStation;
 use App\Models\Booking;
 use App\Models\Guest;
+use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\RestaurantTable;
 use App\Models\Room;
+use App\Models\RoomType;
 use App\Models\Setting;
 use App\Models\Team;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 class SyncFromOnline extends Command
 {
@@ -56,6 +60,11 @@ class SyncFromOnline extends Command
         $watermarkKey = 'api_sync.'.$hotel->slug.'.last_synced_at';
         $since = $this->option('full') ? null : Setting::get($watermarkKey);
         $maxUpdatedAt = null;
+
+        // Catalog first: bookings/orders reference rooms, tables, menu items
+        // by human keys (room number, item name) that must exist locally.
+        $this->syncRooms($hotel, $baseUrl, $apiKey);
+        $this->syncMenu($hotel, $baseUrl, $apiKey);
 
         $bookingStats = [0, 0, 0]; // created, updated, skipped
         $orderStats = [0, 0, 0];
@@ -120,6 +129,106 @@ class SyncFromOnline extends Command
 
             $page++;
         } while ($page <= $lastPage);
+    }
+
+    private function syncRooms(Team $hotel, string $baseUrl, string $apiKey): void
+    {
+        foreach ($this->fetchPages($baseUrl, $apiKey, "/admin/hotels/{$hotel->slug}/rooms", null) as $typeData) {
+            $type = RoomType::withoutHotelScope()
+                ->where('team_id', $hotel->id)
+                ->where('slug', $typeData['slug'])
+                ->first();
+
+            $attributes = [
+                'name' => $typeData['name'],
+                'description' => $typeData['description'] ?? null,
+                'base_price' => $typeData['base_price'] ?? 0,
+                'capacity' => $typeData['capacity'] ?? 1,
+                'bed_type' => $typeData['bed_type'] ?? null,
+                'size' => $typeData['size'] ?? null,
+                'amenities' => $typeData['amenities'] ?? [],
+                'is_active' => $typeData['is_active'] ?? true,
+            ];
+
+            if ($type === null) {
+                $type = RoomType::create(['team_id' => $hotel->id, 'slug' => $typeData['slug'], ...$attributes]);
+            } else {
+                $type->forceFill($attributes)->save();
+            }
+
+            foreach ($typeData['rooms'] ?? [] as $roomData) {
+                $room = Room::withoutHotelScope()
+                    ->where('team_id', $hotel->id)
+                    ->where('number', $roomData['number'])
+                    ->first();
+
+                if ($room === null) {
+                    Room::create([
+                        'team_id' => $hotel->id,
+                        'room_type_id' => $type->id,
+                        'number' => $roomData['number'],
+                        'floor' => $roomData['floor'] ?? null,
+                        'status' => $roomData['status'] ?? 'available',
+                    ]);
+                } else {
+                    $room->forceFill([
+                        'room_type_id' => $type->id,
+                        'floor' => $roomData['floor'] ?? $room->floor,
+                        'status' => $roomData['status'] ?? $room->status,
+                    ])->save();
+                }
+            }
+        }
+    }
+
+    private function syncMenu(Team $hotel, string $baseUrl, string $apiKey): void
+    {
+        foreach ($this->fetchPages($baseUrl, $apiKey, "/admin/hotels/{$hotel->slug}/menu", null) as $itemData) {
+            $category = null;
+
+            if (! empty($itemData['category'])) {
+                $categorySlug = Str::slug($itemData['category']);
+                $category = MenuCategory::withoutHotelScope()
+                    ->where('team_id', $hotel->id)
+                    ->where('slug', $categorySlug)
+                    ->first();
+
+                if ($category === null) {
+                    $category = MenuCategory::create([
+                        'team_id' => $hotel->id,
+                        'name' => $itemData['category'],
+                        'slug' => $categorySlug,
+                        'sort_order' => 0,
+                        'is_active' => true,
+                    ]);
+                }
+            }
+
+            $slug = Str::slug($itemData['slug'] ?? $itemData['name']);
+            $item = MenuItem::withoutHotelScope()
+                ->where('team_id', $hotel->id)
+                ->where('slug', $slug)
+                ->first();
+
+            $attributes = [
+                'category_id' => $category?->id,
+                'name' => $itemData['name'],
+                'description' => $itemData['description'] ?? null,
+                'price' => $itemData['price'] ?? 0,
+                'is_available' => $itemData['is_available'] ?? true,
+                'is_featured' => $itemData['is_featured'] ?? false,
+                'dietary_tags' => $itemData['dietary_tags'] ?? [],
+                'preparation_time' => $itemData['preparation_time'] ?? null,
+                'station' => MenuStation::tryFrom((string) ($itemData['station'] ?? 'kitchen')) ?? MenuStation::Kitchen,
+                'barcode' => $itemData['barcode'] ?? null,
+            ];
+
+            if ($item === null) {
+                MenuItem::create(['team_id' => $hotel->id, 'slug' => $slug, ...$attributes]);
+            } else {
+                $item->forceFill($attributes)->save();
+            }
+        }
     }
 
     /** @return int 0 created, 1 updated, 2 skipped */

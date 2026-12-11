@@ -7,7 +7,9 @@ use App\Enums\PaymentMode;
 use App\Enums\PaymentProvider;
 use App\Models\PaymentGateway;
 use App\Models\Team;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Resolves each hotel's gateway credentials from its own encrypted rows, with
@@ -59,18 +61,43 @@ class PaymentSettings
                 ->first();
 
             if ($row !== null) {
-                return new PaymentGatewayConfig(
-                    id: $row->id,
-                    provider: $row->provider,
-                    mode: $row->mode,
-                    isEnabled: (bool) $row->is_enabled,
-                    isDefault: (bool) $row->is_default,
-                    publicKey: $row->public_key,
-                    secretKey: $row->secret_key,
-                    webhookSecret: $row->webhook_secret,
-                    encryptionKey: $row->encryption_key,
-                    extra: $row->extra ?? [],
-                );
+                try {
+                    return new PaymentGatewayConfig(
+                        id: $row->id,
+                        provider: $row->provider,
+                        mode: $row->mode,
+                        isEnabled: (bool) $row->is_enabled,
+                        isDefault: (bool) $row->is_default,
+                        publicKey: $row->public_key,
+                        secretKey: $row->secret_key,
+                        webhookSecret: $row->webhook_secret,
+                        encryptionKey: $row->encryption_key,
+                        extra: $row->extra ?? [],
+                    );
+                } catch (DecryptException) {
+                    // Stored secrets were encrypted under a different APP_KEY
+                    // (key rotated, or the DB was copied from another server).
+                    // Degrade to "not configured" instead of 500-ing every
+                    // page that resolves payment options (confirmation, API).
+                    Log::warning('Payment gateway credentials could not be decrypted; re-enter them in Settings → Payments.', [
+                        'hotel_id' => $hotel->id,
+                        'provider' => $provider->value,
+                        'mode' => $mode->value,
+                    ]);
+
+                    return new PaymentGatewayConfig(
+                        id: $row->id,
+                        provider: $row->provider,
+                        mode: $row->mode,
+                        isEnabled: false,
+                        isDefault: false,
+                        publicKey: $row->public_key,
+                        secretKey: null,
+                        webhookSecret: null,
+                        encryptionKey: null,
+                        extra: $row->extra ?? [],
+                    );
+                }
             }
 
             return new PaymentGatewayConfig(

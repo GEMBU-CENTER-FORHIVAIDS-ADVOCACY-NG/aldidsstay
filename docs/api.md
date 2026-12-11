@@ -116,9 +116,11 @@ php artisan sync:online --hotel=lagos-grand
 php artisan sync:online --full           # refetch everything
 ```
 
-- Uses the admin endpoints above with that hotel’s `X-Api-Key`; rooms are
-  matched by room number, menu items/tables by name, guests by email/phone
-  (created locally when missing). Online user accounts are **not** copied —
+- Uses the admin endpoints above with that hotel’s `X-Api-Key`; the catalog
+  (room types/rooms and menu items/categories) is synced first and matched
+  by slug, then bookings/orders reference rooms by number and menu
+  items/tables by name, guests by email/phone (created locally when
+  missing). Online user accounts are **not** copied —
   synced bookings/orders attach to local guest records instead.
 - Only changes since the last sync are fetched (`updated_since` watermark
   stored per hotel in local settings, `api_sync.{slug}.last_synced_at`).

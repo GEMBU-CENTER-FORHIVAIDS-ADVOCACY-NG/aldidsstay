@@ -147,6 +147,67 @@ class SyncFromOnlineTest extends TestCase
             $isIncremental = str_contains($request->url(), 'updated_since=');
             $meta = ['current_page' => 1, 'last_page' => 1, 'per_page' => 100, 'total' => 1];
 
+            if (str_contains($request->url(), '/admin/hotels/api-hotel/rooms')) {
+                return Http::response([
+                    'data' => [[
+                        'id' => 47,
+                        'name' => 'Deluxe King',
+                        'slug' => 'deluxe-king',
+                        'description' => null,
+                        'base_price' => 95000,
+                        'capacity' => 2,
+                        'bed_type' => 'King',
+                        'size' => 12,
+                        'amenities' => ['wifi'],
+                        'images' => [],
+                        'is_active' => true,
+                        'rooms' => [
+                            ['id' => 41, 'number' => '101', 'floor' => '1', 'status' => 'available'],
+                            ['id' => 44, 'number' => '200', 'floor' => 'First', 'status' => 'available'],
+                        ],
+                    ]],
+                ]);
+            }
+
+            if (str_contains($request->url(), '/admin/hotels/api-hotel/menu')) {
+                return Http::response([
+                    'data' => [
+                        [
+                            'id' => 51,
+                            'category_id' => 9,
+                            'category' => 'Mains',
+                            'name' => 'Api Jollof',
+                            'slug' => 'api-jollof',
+                            'description' => null,
+                            'price' => 2500,
+                            'image_url' => null,
+                            'is_available' => true,
+                            'is_featured' => false,
+                            'dietary_tags' => [],
+                            'preparation_time' => 15,
+                            'station' => 'kitchen',
+                            'barcode' => null,
+                        ],
+                        [
+                            'id' => 52,
+                            'category_id' => 9,
+                            'category' => 'Mains',
+                            'name' => 'Online Suya',
+                            'slug' => 'online-suya',
+                            'description' => 'Spicy skewers',
+                            'price' => 4000,
+                            'image_url' => null,
+                            'is_available' => true,
+                            'is_featured' => true,
+                            'dietary_tags' => ['spicy'],
+                            'preparation_time' => 10,
+                            'station' => 'kitchen',
+                            'barcode' => '1234567890123',
+                        ],
+                    ],
+                ]);
+            }
+
             if (str_contains($request->url(), '/admin/hotels/api-hotel/bookings')) {
                 return Http::response([
                     'data' => [$this->bookingPayload(
@@ -205,6 +266,11 @@ class SyncFromOnlineTest extends TestCase
 
         Http::assertSent(fn (HttpRequest $request) => str_contains($request->url(), '/admin/hotels/api-hotel/bookings')
             && $request->header('X-Api-Key')[0] === 'ask_test_key');
+
+        // Catalog sync: room added online exists locally, as does the
+        // menu-only item (categories created on demand).
+        $this->assertDatabaseHas('rooms', ['team_id' => $this->hotel->id, 'number' => '200', 'status' => 'available']);
+        $this->assertDatabaseHas('menu_items', ['team_id' => $this->hotel->id, 'name' => 'Online Suya', 'price' => 4000]);
     }
 
     public function test_second_sync_updates_status_instead_of_duplicating(): void

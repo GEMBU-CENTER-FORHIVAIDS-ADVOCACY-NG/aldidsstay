@@ -10,7 +10,9 @@ use App\Models\Setting;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\Payments\PaymentSettings;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -241,5 +243,40 @@ class PaymentSettingsTest extends TestCase
         $active = $settings->activeConfig($this->hotel, PaymentProvider::Paystack);
         $this->assertSame(PaymentMode::Test, $active->mode);
         $this->assertSame($test->id, $active->id);
+    }
+
+    public function test_undecryptable_gateway_secrets_degrade_to_not_configured(): void
+    {
+        $row = PaymentGateway::factory()->create([
+            'team_id' => $this->hotel->id,
+            'provider' => PaymentProvider::Paystack,
+            'mode' => PaymentMode::Test,
+            'is_enabled' => true,
+            'is_default' => true,
+            'public_key' => 'pk_test_abcdef123456',
+            'secret_key' => 'sk_test_supersecret1234',
+            'webhook_secret' => 'whsec_secretvalue1234',
+        ]);
+
+        // Simulate secrets encrypted under a different APP_KEY (rotated key
+        // or a database copied from another server).
+        $otherKey = new Encrypter(random_bytes(32), 'aes-256-cbc');
+        DB::table('payment_gateways')->where('id', $row->id)->update([
+            'secret_key' => $otherKey->encrypt('sk_test_supersecret1234'),
+            'webhook_secret' => $otherKey->encrypt('whsec_secretvalue1234'),
+        ]);
+
+        $settings = app(PaymentSettings::class);
+        $settings->clearCache($this->hotel);
+
+        $config = $settings->config($this->hotel, PaymentProvider::Paystack, PaymentMode::Test);
+        $this->assertFalse($config->isEnabled);
+        $this->assertFalse($config->hasCredentials());
+        $this->assertNull($settings->default($this->hotel));
+
+        // The settings presentation (and therefore the settings page) must
+        // not throw either — staff need it open to re-enter the keys.
+        $presentation = $settings->presentation($this->hotel);
+        $this->assertFalse($presentation['paystack']['modes']['test']['configured']);
     }
 }
