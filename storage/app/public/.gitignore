@@ -1,2 +1,4 @@
-*
-!.gitignore
+# Hotel media in this folder is version-controlled so a fresh deploy
+# ships with its images (logos, covers, room/gallery/menu photos).
+# Guest ID photos are personal documents and must never be committed.
+hotels/*/guests/

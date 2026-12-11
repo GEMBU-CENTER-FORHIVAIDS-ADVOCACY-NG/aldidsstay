@@ -1,0 +1,15 @@
+{
+    "stored_check_in": "2026-12-05 00:00:00",
+    "stored_check_out": "2026-12-07 00:00:00",
+    "request_check_in": "2026-12-07",
+    "sql": "select * from \"bookings\" where \"bookings\".\"room_id\" = ? and \"bookings\".\"room_id\" is not null and \"status\" in (?, ?, ?) and \"check_in\" < ? and \"check_out\" > ? and 1 = 0",
+    "bindings": [
+        1,
+        "pending",
+        "confirmed",
+        "checked_in",
+        "2026-12-09",
+        "2026-12-07"
+    ],
+    "overlap": false
+}

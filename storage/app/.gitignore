@@ -1,4 +1,4 @@
-*
-!private/
-!public/
-!.gitignore
+# Folder-level rules live in the subfolders:
+# - private/ keeps its ignore-everything .gitignore (never commit private files)
+# - public/ media IS version-controlled (see public/.gitignore —
+#   guest ID photos under hotels/*/guests/ stay excluded there)

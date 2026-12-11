@@ -1,0 +1,753 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="/home/aldids/Lerd/aldidsstay/phpunit.xml" tests="166" assertions="796" errors="0" failures="9" skipped="0" time="14.047925">
+    <testsuite name="Unit" tests="1" assertions="1" errors="0" failures="0" skipped="0" time="0.482896">
+      <testsuite name="Tests\Unit\ExampleTest" file="/home/aldids/Lerd/aldidsstay/tests/Unit/ExampleTest.php" tests="1" assertions="1" errors="0" failures="0" skipped="0" time="0.482896">
+        <testcase name="test_that_true_is_true" file="/home/aldids/Lerd/aldidsstay/tests/Unit/ExampleTest.php" line="12" class="Tests\Unit\ExampleTest" classname="Tests.Unit.ExampleTest" assertions="1" time="0.482896"/>
+      </testsuite>
+    </testsuite>
+    <testsuite name="Feature" tests="165" assertions="795" errors="0" failures="9" skipped="0" time="13.565028">
+      <testsuite name="Tests\Feature\Admin\HotelResourcesTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Admin/HotelResourcesTest.php" tests="9" assertions="41" errors="0" failures="0" skipped="0" time="1.360474">
+        <testcase name="test_owner_can_manage_room_types" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Admin/HotelResourcesTest.php" line="40" class="Tests\Feature\Admin\HotelResourcesTest" classname="Tests.Feature.Admin.HotelResourcesTest" assertions="16" time="0.177472"/>
+        <testcase name="test_a_room_type_with_rooms_cannot_be_deleted" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Admin/HotelResourcesTest.php" line="88" class="Tests\Feature\Admin\HotelResourcesTest" classname="Tests.Feature.Admin.HotelResourcesTest" assertions="2" time="0.441056"/>
+        <testcase name="test_owner_can_manage_rooms" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Admin/HotelResourcesTest.php" line="101" class="Tests\Feature\Admin\HotelResourcesTest" classname="Tests.Feature.Admin.HotelResourcesTest" assertions="6" time="0.074522"/>
+        <testcase name="test_room_creation_rejects_a_room_type_from_another_hotel" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Admin/HotelResourcesTest.php" line="140" class="Tests\Feature\Admin\HotelResourcesTest" classname="Tests.Feature.Admin.HotelResourcesTest" assertions="2" time="0.049762"/>
+        <testcase name="test_owner_can_manage_menu_categories" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Admin/HotelResourcesTest.php" line="155" class="Tests\Feature\Admin\HotelResourcesTest" classname="Tests.Feature.Admin.HotelResourcesTest" assertions="6" time="0.054873"/>
+        <testcase name="test_a_menu_category_with_items_cannot_be_deleted" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Admin/HotelResourcesTest.php" line="189" class="Tests\Feature\Admin\HotelResourcesTest" classname="Tests.Feature.Admin.HotelResourcesTest" assertions="2" time="0.375478"/>
+        <testcase name="test_owner_can_manage_menu_items_with_comma_separated_tags" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Admin/HotelResourcesTest.php" line="202" class="Tests\Feature\Admin\HotelResourcesTest" classname="Tests.Feature.Admin.HotelResourcesTest" assertions="4" time="0.062703"/>
+        <testcase name="test_receptionists_can_view_resources_but_cannot_change_them" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Admin/HotelResourcesTest.php" line="241" class="Tests\Feature\Admin\HotelResourcesTest" classname="Tests.Feature.Admin.HotelResourcesTest" assertions="2" time="0.079092"/>
+        <testcase name="test_resources_from_another_hotel_are_not_accessible" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Admin/HotelResourcesTest.php" line="255" class="Tests\Feature\Admin\HotelResourcesTest" classname="Tests.Feature.Admin.HotelResourcesTest" assertions="1" time="0.045514"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Auth\AuthenticationTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/AuthenticationTest.php" tests="8" assertions="26" errors="0" failures="0" skipped="0" time="0.517686">
+        <testcase name="test_login_screen_can_be_rendered" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/AuthenticationTest.php" line="21" class="Tests\Feature\Auth\AuthenticationTest" classname="Tests.Feature.Auth.AuthenticationTest" assertions="1" time="0.033612"/>
+        <testcase name="test_login_screen_includes_team_invitation_context" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/AuthenticationTest.php" line="28" class="Tests\Feature\Auth\AuthenticationTest" classname="Tests.Feature.Auth.AuthenticationTest" assertions="12" time="0.040440"/>
+        <testcase name="test_users_can_authenticate_using_the_login_screen" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/AuthenticationTest.php" line="50" class="Tests\Feature\Auth\AuthenticationTest" classname="Tests.Feature.Auth.AuthenticationTest" assertions="3" time="0.045689"/>
+        <testcase name="test_passkey_login_response_redirects_to_the_current_team_dashboard" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/AuthenticationTest.php" line="63" class="Tests\Feature\Auth\AuthenticationTest" classname="Tests.Feature.Auth.AuthenticationTest" assertions="1" time="0.033311"/>
+        <testcase name="test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/AuthenticationTest.php" line="81" class="Tests\Feature\Auth\AuthenticationTest" classname="Tests.Feature.Auth.AuthenticationTest" assertions="4" time="0.042518"/>
+        <testcase name="test_users_can_not_authenticate_with_invalid_password" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/AuthenticationTest.php" line="104" class="Tests\Feature\Auth\AuthenticationTest" classname="Tests.Feature.Auth.AuthenticationTest" assertions="1" time="0.243466"/>
+        <testcase name="test_users_can_logout" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/AuthenticationTest.php" line="116" class="Tests\Feature\Auth\AuthenticationTest" classname="Tests.Feature.Auth.AuthenticationTest" assertions="3" time="0.050670"/>
+        <testcase name="test_users_are_rate_limited" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/AuthenticationTest.php" line="126" class="Tests\Feature\Auth\AuthenticationTest" classname="Tests.Feature.Auth.AuthenticationTest" assertions="1" time="0.027979"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Auth\EmailVerificationTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/EmailVerificationTest.php" tests="7" assertions="18" errors="0" failures="0" skipped="0" time="0.254374">
+        <testcase name="test_email_verification_screen_can_be_rendered" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/EmailVerificationTest.php" line="16" class="Tests\Feature\Auth\EmailVerificationTest" classname="Tests.Feature.Auth.EmailVerificationTest" assertions="1" time="0.044626"/>
+        <testcase name="test_unverified_users_are_redirected_to_the_email_verification_prompt" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/EmailVerificationTest.php" line="25" class="Tests\Feature\Auth\EmailVerificationTest" classname="Tests.Feature.Auth.EmailVerificationTest" assertions="2" time="0.035817"/>
+        <testcase name="test_email_can_be_verified" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/EmailVerificationTest.php" line="34" class="Tests\Feature\Auth\EmailVerificationTest" classname="Tests.Feature.Auth.EmailVerificationTest" assertions="4" time="0.035293"/>
+        <testcase name="test_email_is_not_verified_with_invalid_hash" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/EmailVerificationTest.php" line="54" class="Tests\Feature\Auth\EmailVerificationTest" classname="Tests.Feature.Auth.EmailVerificationTest" assertions="2" time="0.035089"/>
+        <testcase name="test_email_is_not_verified_with_invalid_user_id" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/EmailVerificationTest.php" line="72" class="Tests\Feature\Auth\EmailVerificationTest" classname="Tests.Feature.Auth.EmailVerificationTest" assertions="2" time="0.034043"/>
+        <testcase name="test_verified_user_is_redirected_to_dashboard_from_verification_prompt" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/EmailVerificationTest.php" line="90" class="Tests\Feature\Auth\EmailVerificationTest" classname="Tests.Feature.Auth.EmailVerificationTest" assertions="3" time="0.032112"/>
+        <testcase name="test_already_verified_user_visiting_verification_link_is_redirected_without_firing_event_again" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/EmailVerificationTest.php" line="102" class="Tests\Feature\Auth\EmailVerificationTest" classname="Tests.Feature.Auth.EmailVerificationTest" assertions="4" time="0.037394"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Auth\PasswordConfirmationTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/PasswordConfirmationTest.php" tests="2" assertions="10" errors="0" failures="0" skipped="0" time="0.075144">
+        <testcase name="test_confirm_password_screen_can_be_rendered" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/PasswordConfirmationTest.php" line="14" class="Tests\Feature\Auth\PasswordConfirmationTest" classname="Tests.Feature.Auth.PasswordConfirmationTest" assertions="8" time="0.049797"/>
+        <testcase name="test_password_confirmation_requires_authentication" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/PasswordConfirmationTest.php" line="27" class="Tests\Feature\Auth\PasswordConfirmationTest" classname="Tests.Feature.Auth.PasswordConfirmationTest" assertions="2" time="0.025347"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Auth\PasswordResetTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/PasswordResetTest.php" tests="5" assertions="10" errors="0" failures="0" skipped="0" time="1.046278">
+        <testcase name="test_reset_password_link_screen_can_be_rendered" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/PasswordResetTest.php" line="23" class="Tests\Feature\Auth\PasswordResetTest" classname="Tests.Feature.Auth.PasswordResetTest" assertions="1" time="0.028339"/>
+        <testcase name="test_reset_password_link_can_be_requested" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/PasswordResetTest.php" line="30" class="Tests\Feature\Auth\PasswordResetTest" classname="Tests.Feature.Auth.PasswordResetTest" assertions="1" time="0.247202"/>
+        <testcase name="test_reset_password_screen_can_be_rendered" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/PasswordResetTest.php" line="41" class="Tests\Feature\Auth\PasswordResetTest" classname="Tests.Feature.Auth.PasswordResetTest" assertions="2" time="0.270945"/>
+        <testcase name="test_password_can_be_reset_with_valid_token" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/PasswordResetTest.php" line="58" class="Tests\Feature\Auth\PasswordResetTest" classname="Tests.Feature.Auth.PasswordResetTest" assertions="4" time="0.264021"/>
+        <testcase name="test_password_cannot_be_reset_with_invalid_token" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/PasswordResetTest.php" line="82" class="Tests\Feature\Auth\PasswordResetTest" classname="Tests.Feature.Auth.PasswordResetTest" assertions="2" time="0.235770"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Auth\RegistrationTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/RegistrationTest.php" tests="3" assertions="16" errors="0" failures="0" skipped="0" time="0.245219">
+        <testcase name="test_registration_screen_can_be_rendered" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/RegistrationTest.php" line="17" class="Tests\Feature\Auth\RegistrationTest" classname="Tests.Feature.Auth.RegistrationTest" assertions="1" time="0.041678"/>
+        <testcase name="test_registration_screen_includes_team_invitation_context" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/RegistrationTest.php" line="24" class="Tests\Feature\Auth\RegistrationTest" classname="Tests.Feature.Auth.RegistrationTest" assertions="12" time="0.061141"/>
+        <testcase name="test_new_users_can_register" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/RegistrationTest.php" line="46" class="Tests\Feature\Auth\RegistrationTest" classname="Tests.Feature.Auth.RegistrationTest" assertions="3" time="0.142400"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Auth\TwoFactorChallengeTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/TwoFactorChallengeTest.php" tests="2" assertions="10" errors="0" failures="0" skipped="0" time="0.101031">
+        <testcase name="test_two_factor_challenge_redirects_to_login_when_not_authenticated" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/TwoFactorChallengeTest.php" line="22" class="Tests\Feature\Auth\TwoFactorChallengeTest" classname="Tests.Feature.Auth.TwoFactorChallengeTest" assertions="2" time="0.039186"/>
+        <testcase name="test_two_factor_challenge_can_be_rendered" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/TwoFactorChallengeTest.php" line="29" class="Tests\Feature\Auth\TwoFactorChallengeTest" classname="Tests.Feature.Auth.TwoFactorChallengeTest" assertions="8" time="0.061845"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Auth\VerificationNotificationTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/VerificationNotificationTest.php" tests="2" assertions="6" errors="0" failures="0" skipped="0" time="0.079534">
+        <testcase name="test_sends_verification_notification" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/VerificationNotificationTest.php" line="15" class="Tests\Feature\Auth\VerificationNotificationTest" classname="Tests.Feature.Auth.VerificationNotificationTest" assertions="3" time="0.040931"/>
+        <testcase name="test_does_not_send_verification_notification_if_email_is_verified" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Auth/VerificationNotificationTest.php" line="28" class="Tests\Feature\Auth\VerificationNotificationTest" classname="Tests.Feature.Auth.VerificationNotificationTest" assertions="3" time="0.038604"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\BookingFlowTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/BookingFlowTest.php" tests="11" assertions="96" errors="0" failures="0" skipped="0" time="1.047605">
+        <testcase name="test_booking_page_only_lists_room_types_with_a_free_room" file="/home/aldids/Lerd/aldidsstay/tests/Feature/BookingFlowTest.php" line="98" class="Tests\Feature\BookingFlowTest" classname="Tests.Feature.BookingFlowTest" assertions="12" time="0.060451"/>
+        <testcase name="test_guest_can_create_a_booking_with_server_side_pricing" file="/home/aldids/Lerd/aldidsstay/tests/Feature/BookingFlowTest.php" line="125" class="Tests\Feature\BookingFlowTest" classname="Tests.Feature.BookingFlowTest" assertions="26" time="0.090434"/>
+        <testcase name="test_an_existing_guest_is_reused_for_a_new_booking" file="/home/aldids/Lerd/aldidsstay/tests/Feature/BookingFlowTest.php" line="183" class="Tests\Feature\BookingFlowTest" classname="Tests.Feature.BookingFlowTest" assertions="3" time="0.059283"/>
+        <testcase name="test_booking_an_overlapping_room_is_rejected" file="/home/aldids/Lerd/aldidsstay/tests/Feature/BookingFlowTest.php" line="213" class="Tests\Feature\BookingFlowTest" classname="Tests.Feature.BookingFlowTest" assertions="5" time="0.085838"/>
+        <testcase name="test_a_room_from_another_hotel_cannot_be_booked" file="/home/aldids/Lerd/aldidsstay/tests/Feature/BookingFlowTest.php" line="245" class="Tests\Feature\BookingFlowTest" classname="Tests.Feature.BookingFlowTest" assertions="4" time="0.043637"/>
+        <testcase name="test_back_to_back_bookings_are_allowed" file="/home/aldids/Lerd/aldidsstay/tests/Feature/BookingFlowTest.php" line="272" class="Tests\Feature\BookingFlowTest" classname="Tests.Feature.BookingFlowTest" assertions="2" time="0.057194"/>
+        <testcase name="test_confirmation_requires_a_valid_signature_or_ownership" file="/home/aldids/Lerd/aldidsstay/tests/Feature/BookingFlowTest.php" line="303" class="Tests\Feature\BookingFlowTest" classname="Tests.Feature.BookingFlowTest" assertions="12" time="0.073625"/>
+        <testcase name="test_a_user_can_list_view_and_cancel_their_own_booking" file="/home/aldids/Lerd/aldidsstay/tests/Feature/BookingFlowTest.php" line="337" class="Tests\Feature\BookingFlowTest" classname="Tests.Feature.BookingFlowTest" assertions="24" time="0.105364"/>
+        <testcase name="test_a_user_cannot_view_another_users_booking" file="/home/aldids/Lerd/aldidsstay/tests/Feature/BookingFlowTest.php" line="380" class="Tests\Feature\BookingFlowTest" classname="Tests.Feature.BookingFlowTest" assertions="1" time="0.050950"/>
+        <testcase name="test_guest_details_are_required_for_anonymous_bookings" file="/home/aldids/Lerd/aldidsstay/tests/Feature/BookingFlowTest.php" line="403" class="Tests\Feature\BookingFlowTest" classname="Tests.Feature.BookingFlowTest" assertions="5" time="0.040770"/>
+        <testcase name="test_too_many_guests_for_a_room_is_rejected" file="/home/aldids/Lerd/aldidsstay/tests/Feature/BookingFlowTest.php" line="422" class="Tests\Feature\BookingFlowTest" classname="Tests.Feature.BookingFlowTest" assertions="2" time="0.380060"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\DashboardTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php" tests="6" assertions="7" errors="0" failures="5" skipped="0" time="2.003736">
+        <testcase name="test_guests_are_redirected_to_the_login_page" file="/home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php" line="17" class="Tests\Feature\DashboardTest" classname="Tests.Feature.DashboardTest" assertions="2" time="0.038536"/>
+        <testcase name="test_authenticated_users_can_visit_the_dashboard" file="/home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php" line="26" class="Tests\Feature\DashboardTest" classname="Tests.Feature.DashboardTest" assertions="1" time="0.390747">
+          <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\DashboardTest::test_authenticated_users_can_visit_the_dashboard
+Expected response status code [200] but received 500.
+Failed asserting that 500 is identical to 200.
+
+The following exception occurred during the last request:
+
+Error: Undefined constant App\Enums\OrderStatus::Confirmed in /home/aldids/Lerd/aldidsstay/app/Http/Controllers/DashboardController.php:60
+Stack trace:
+#0 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/ControllerDispatcher.php(46): App\Http\Controllers\DashboardController-&gt;__invoke(Object(Illuminate\Http\Request), 'fay-sporer-and-...')
+#1 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Route.php(276): Illuminate\Routing\ControllerDispatcher-&gt;dispatch(Object(Illuminate\Routing\Route), Object(App\Http\Controllers\DashboardController), '__invoke')
+#2 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Route.php(216): Illuminate\Routing\Route-&gt;runController()
+#3 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(835): Illuminate\Routing\Route-&gt;run()
+#4 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(180): Illuminate\Routing\Router-&gt;{closure:Illuminate\Routing\Router::runRouteWithinStack():834}(Object(Illuminate\Http\Request))
+#5 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/EnsureTeamMembership.php(31): Illuminate\Pipeline\Pipeline-&gt;{closure:Illuminate\Pipeline\Pipeline::prepareDestination():178}(Object(Illuminate\Http\Request))
+#6 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\EnsureTeamMembership-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#7 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Auth/Middleware/EnsureEmailIsVerified.php(41): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#8 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Auth\Middleware\EnsureEmailIsVerified-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#9 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/SetTeamUrlDefaults.php(26): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#10 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\SetTeamUrlDefaults-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#11 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/ResolveHotelContext.php(65): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#12 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\ResolveHotelContext-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#13 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/AddLinkHeadersForPreloadedAssets.php(32): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#14 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#15 /home/aldids/Lerd/aldidsstay/vendor/inertiajs/inertia-laravel/src/Middleware.php(151): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#16 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Inertia\Middleware-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#17 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/HandleAppearance.php(21): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#18 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\HandleAppearance-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#19 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Middleware/SubstituteBindings.php(52): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#20 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Routing\Middleware\SubstituteBindings-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#21 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Auth/Middleware/Authenticate.php(63): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#22 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Auth\Middleware\Authenticate-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#23 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestForgery.php(104): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#24 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestForgery-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#25 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/View/Middleware/ShareErrorsFromSession.php(48): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#26 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\View\Middleware\ShareErrorsFromSession-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#27 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(120): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#28 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(63): Illuminate\Session\Middleware\StartSession-&gt;handleStatefulRequest(Object(Illuminate\Http\Request), Object(Illuminate\Session\Store), Object(Closure))
+#29 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Session\Middleware\StartSession-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#30 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.php(36): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#31 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#32 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/EncryptCookies.php(74): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#33 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Cookie\Middleware\EncryptCookies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#34 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(137): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#35 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(834): Illuminate\Pipeline\Pipeline-&gt;then(Object(Closure))
+#36 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(813): Illuminate\Routing\Router-&gt;runRouteWithinStack(Object(Illuminate\Routing\Route), Object(Illuminate\Http\Request))
+#37 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(777): Illuminate\Routing\Router-&gt;runRoute(Object(Illuminate\Http\Request), Object(Illuminate\Routing\Route))
+#38 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(766): Illuminate\Routing\Router-&gt;dispatchToRoute(Object(Illuminate\Http\Request))
+#39 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(200): Illuminate\Routing\Router-&gt;dispatch(Object(Illuminate\Http\Request))
+#40 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(180): Illuminate\Foundation\Http\Kernel-&gt;{closure:Illuminate\Foundation\Http\Kernel::dispatchToRouter():197}(Object(Illuminate\Http\Request))
+#41 /home/aldids/Lerd/aldidsstay/vendor/inertiajs/inertia-laravel/src/Middleware/EnsureGetOnRedirect.php(19): Illuminate\Pipeline\Pipeline-&gt;{closure:Illuminate\Pipeline\Pipeline::prepareDestination():178}(Object(Illuminate\Http\Request))
+#42 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Inertia\Middleware\EnsureGetOnRedirect-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#43 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(38): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#44 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php(31): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#45 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#46 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(38): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#47 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TrimStrings.php(51): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#48 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\TrimStrings-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#49 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePostSize.php(27): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#50 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\ValidatePostSize-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#51 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php(110): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#52 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#53 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/HandleCors.php(61): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#54 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\HandleCors-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#55 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/TrustProxies.php(58): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#56 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\TrustProxies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#57 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/InvokeDeferredCallbacks.php(22): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#58 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#59 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePathEncoding.php(28): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#60 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\ValidatePathEncoding-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#61 /home/aldids/Lerd/aldidsstay/vendor/inertiajs/inertia-laravel/src/Middleware/EnsureDeferredCallbacksRun.php(21): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#62 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Inertia\Middleware\EnsureDeferredCallbacksRun-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#63 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(137): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#64 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(175): Illuminate\Pipeline\Pipeline-&gt;then(Object(Closure))
+#65 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(144): Illuminate\Foundation\Http\Kernel-&gt;sendRequestThroughRouter(Object(Illuminate\Http\Request))
+#66 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Testing/Concerns/MakesHttpRequests.php(638): Illuminate\Foundation\Http\Kernel-&gt;handle(Object(Illuminate\Http\Request))
+#67 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Testing/Concerns/MakesHttpRequests.php(368): Illuminate\Foundation\Testing\TestCase-&gt;call('GET', 'https://aldidss...', Array, Array, Array, Array)
+#68 /home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php(33): Illuminate\Foundation\Testing\TestCase-&gt;get('https://aldidss...')
+#69 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(1346): Tests\Feature\DashboardTest-&gt;test_authenticated_users_can_visit_the_dashboard()
+#70 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(1383): PHPUnit\Framework\TestCase-&gt;invokeTestMethod('test_authentica...', Array)
+#71 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(521): PHPUnit\Framework\TestCase-&gt;runTest()
+#72 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestRunner/TestRunner.php(98): PHPUnit\Framework\TestCase-&gt;runBare()
+#73 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(361): PHPUnit\Framework\TestRunner-&gt;run(Object(Tests\Feature\DashboardTest))
+#74 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestSuite.php(379): PHPUnit\Framework\TestCase-&gt;run()
+#75 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestSuite.php(379): PHPUnit\Framework\TestSuite-&gt;run()
+#76 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestSuite.php(379): PHPUnit\Framework\TestSuite-&gt;run()
+#77 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/TextUI/TestRunner.php(64): PHPUnit\Framework\TestSuite-&gt;run()
+#78 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/TextUI/Application.php(229): PHPUnit\TextUI\TestRunner-&gt;run(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\Runner\ResultCache\DefaultResultCache), Object(PHPUnit\Framework\TestSuite))
+#79 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/phpunit(104): PHPUnit\TextUI\Application-&gt;run(Array)
+#80 {main}
+
+----------------------------------------------------------------------------------
+
+Undefined constant App\Enums\OrderStatus::Confirmed
+
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponseAssert.php:46
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponse.php:183
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/Concerns/AssertsStatusCodes.php:16
+/home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php:35</failure>
+        </testcase>
+        <testcase name="test_dashboard_includes_pending_invitations_for_the_authenticated_user" file="/home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php" line="38" class="Tests\Feature\DashboardTest" classname="Tests.Feature.DashboardTest" assertions="1" time="0.394720">
+          <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\DashboardTest::test_dashboard_includes_pending_invitations_for_the_authenticated_user
+Expected response status code [200] but received 500.
+Failed asserting that 500 is identical to 200.
+
+The following exception occurred during the last request:
+
+Error: Undefined constant App\Enums\OrderStatus::Confirmed in /home/aldids/Lerd/aldidsstay/app/Http/Controllers/DashboardController.php:60
+Stack trace:
+#0 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/ControllerDispatcher.php(46): App\Http\Controllers\DashboardController-&gt;__invoke(Object(Illuminate\Http\Request), 'collins-group')
+#1 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Route.php(276): Illuminate\Routing\ControllerDispatcher-&gt;dispatch(Object(Illuminate\Routing\Route), Object(App\Http\Controllers\DashboardController), '__invoke')
+#2 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Route.php(216): Illuminate\Routing\Route-&gt;runController()
+#3 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(835): Illuminate\Routing\Route-&gt;run()
+#4 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(180): Illuminate\Routing\Router-&gt;{closure:Illuminate\Routing\Router::runRouteWithinStack():834}(Object(Illuminate\Http\Request))
+#5 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/EnsureTeamMembership.php(31): Illuminate\Pipeline\Pipeline-&gt;{closure:Illuminate\Pipeline\Pipeline::prepareDestination():178}(Object(Illuminate\Http\Request))
+#6 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\EnsureTeamMembership-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#7 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Auth/Middleware/EnsureEmailIsVerified.php(41): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#8 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Auth\Middleware\EnsureEmailIsVerified-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#9 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/SetTeamUrlDefaults.php(26): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#10 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\SetTeamUrlDefaults-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#11 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/ResolveHotelContext.php(65): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#12 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\ResolveHotelContext-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#13 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/AddLinkHeadersForPreloadedAssets.php(32): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#14 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#15 /home/aldids/Lerd/aldidsstay/vendor/inertiajs/inertia-laravel/src/Middleware.php(151): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#16 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Inertia\Middleware-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#17 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/HandleAppearance.php(21): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#18 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\HandleAppearance-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#19 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Middleware/SubstituteBindings.php(52): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#20 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Routing\Middleware\SubstituteBindings-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#21 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Auth/Middleware/Authenticate.php(63): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#22 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Auth\Middleware\Authenticate-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#23 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestForgery.php(104): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#24 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestForgery-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#25 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/View/Middleware/ShareErrorsFromSession.php(48): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#26 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\View\Middleware\ShareErrorsFromSession-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#27 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(120): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#28 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(63): Illuminate\Session\Middleware\StartSession-&gt;handleStatefulRequest(Object(Illuminate\Http\Request), Object(Illuminate\Session\Store), Object(Closure))
+#29 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Session\Middleware\StartSession-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#30 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.php(36): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#31 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#32 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/EncryptCookies.php(74): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#33 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Cookie\Middleware\EncryptCookies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#34 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(137): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#35 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(834): Illuminate\Pipeline\Pipeline-&gt;then(Object(Closure))
+#36 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(813): Illuminate\Routing\Router-&gt;runRouteWithinStack(Object(Illuminate\Routing\Route), Object(Illuminate\Http\Request))
+#37 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(777): Illuminate\Routing\Router-&gt;runRoute(Object(Illuminate\Http\Request), Object(Illuminate\Routing\Route))
+#38 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(766): Illuminate\Routing\Router-&gt;dispatchToRoute(Object(Illuminate\Http\Request))
+#39 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(200): Illuminate\Routing\Router-&gt;dispatch(Object(Illuminate\Http\Request))
+#40 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(180): Illuminate\Foundation\Http\Kernel-&gt;{closure:Illuminate\Foundation\Http\Kernel::dispatchToRouter():197}(Object(Illuminate\Http\Request))
+#41 /home/aldids/Lerd/aldidsstay/vendor/inertiajs/inertia-laravel/src/Middleware/EnsureGetOnRedirect.php(19): Illuminate\Pipeline\Pipeline-&gt;{closure:Illuminate\Pipeline\Pipeline::prepareDestination():178}(Object(Illuminate\Http\Request))
+#42 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Inertia\Middleware\EnsureGetOnRedirect-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#43 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(38): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#44 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php(31): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#45 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#46 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(38): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#47 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TrimStrings.php(51): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#48 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\TrimStrings-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#49 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePostSize.php(27): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#50 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\ValidatePostSize-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#51 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php(110): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#52 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#53 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/HandleCors.php(61): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#54 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\HandleCors-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#55 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/TrustProxies.php(58): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#56 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\TrustProxies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#57 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/InvokeDeferredCallbacks.php(22): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#58 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#59 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePathEncoding.php(28): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#60 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\ValidatePathEncoding-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#61 /home/aldids/Lerd/aldidsstay/vendor/inertiajs/inertia-laravel/src/Middleware/EnsureDeferredCallbacksRun.php(21): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#62 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Inertia\Middleware\EnsureDeferredCallbacksRun-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#63 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(137): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#64 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(175): Illuminate\Pipeline\Pipeline-&gt;then(Object(Closure))
+#65 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(144): Illuminate\Foundation\Http\Kernel-&gt;sendRequestThroughRouter(Object(Illuminate\Http\Request))
+#66 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Testing/Concerns/MakesHttpRequests.php(638): Illuminate\Foundation\Http\Kernel-&gt;handle(Object(Illuminate\Http\Request))
+#67 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Testing/Concerns/MakesHttpRequests.php(368): Illuminate\Foundation\Testing\TestCase-&gt;call('GET', 'https://aldidss...', Array, Array, Array, Array)
+#68 /home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php(54): Illuminate\Foundation\Testing\TestCase-&gt;get('https://aldidss...')
+#69 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(1346): Tests\Feature\DashboardTest-&gt;test_dashboard_includes_pending_invitations_for_the_authenticated_user()
+#70 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(1383): PHPUnit\Framework\TestCase-&gt;invokeTestMethod('test_dashboard_...', Array)
+#71 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(521): PHPUnit\Framework\TestCase-&gt;runTest()
+#72 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestRunner/TestRunner.php(98): PHPUnit\Framework\TestCase-&gt;runBare()
+#73 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(361): PHPUnit\Framework\TestRunner-&gt;run(Object(Tests\Feature\DashboardTest))
+#74 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestSuite.php(379): PHPUnit\Framework\TestCase-&gt;run()
+#75 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestSuite.php(379): PHPUnit\Framework\TestSuite-&gt;run()
+#76 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestSuite.php(379): PHPUnit\Framework\TestSuite-&gt;run()
+#77 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/TextUI/TestRunner.php(64): PHPUnit\Framework\TestSuite-&gt;run()
+#78 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/TextUI/Application.php(229): PHPUnit\TextUI\TestRunner-&gt;run(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\Runner\ResultCache\DefaultResultCache), Object(PHPUnit\Framework\TestSuite))
+#79 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/phpunit(104): PHPUnit\TextUI\Application-&gt;run(Array)
+#80 {main}
+
+----------------------------------------------------------------------------------
+
+Undefined constant App\Enums\OrderStatus::Confirmed
+
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponseAssert.php:46
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponse.php:183
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/Concerns/AssertsStatusCodes.php:16
+/home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php:56</failure>
+        </testcase>
+        <testcase name="test_dashboard_does_not_include_accepted_invitations" file="/home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php" line="68" class="Tests\Feature\DashboardTest" classname="Tests.Feature.DashboardTest" assertions="1" time="0.399796">
+          <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\DashboardTest::test_dashboard_does_not_include_accepted_invitations
+Expected response status code [200] but received 500.
+Failed asserting that 500 is identical to 200.
+
+The following exception occurred during the last request:
+
+Error: Undefined constant App\Enums\OrderStatus::Confirmed in /home/aldids/Lerd/aldidsstay/app/Http/Controllers/DashboardController.php:60
+Stack trace:
+#0 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/ControllerDispatcher.php(46): App\Http\Controllers\DashboardController-&gt;__invoke(Object(Illuminate\Http\Request), 'ondricka-group')
+#1 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Route.php(276): Illuminate\Routing\ControllerDispatcher-&gt;dispatch(Object(Illuminate\Routing\Route), Object(App\Http\Controllers\DashboardController), '__invoke')
+#2 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Route.php(216): Illuminate\Routing\Route-&gt;runController()
+#3 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(835): Illuminate\Routing\Route-&gt;run()
+#4 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(180): Illuminate\Routing\Router-&gt;{closure:Illuminate\Routing\Router::runRouteWithinStack():834}(Object(Illuminate\Http\Request))
+#5 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/EnsureTeamMembership.php(31): Illuminate\Pipeline\Pipeline-&gt;{closure:Illuminate\Pipeline\Pipeline::prepareDestination():178}(Object(Illuminate\Http\Request))
+#6 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\EnsureTeamMembership-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#7 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Auth/Middleware/EnsureEmailIsVerified.php(41): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#8 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Auth\Middleware\EnsureEmailIsVerified-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#9 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/SetTeamUrlDefaults.php(26): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#10 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\SetTeamUrlDefaults-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#11 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/ResolveHotelContext.php(65): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#12 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\ResolveHotelContext-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#13 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/AddLinkHeadersForPreloadedAssets.php(32): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#14 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#15 /home/aldids/Lerd/aldidsstay/vendor/inertiajs/inertia-laravel/src/Middleware.php(151): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#16 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Inertia\Middleware-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#17 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/HandleAppearance.php(21): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#18 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\HandleAppearance-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#19 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Middleware/SubstituteBindings.php(52): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#20 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Routing\Middleware\SubstituteBindings-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#21 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Auth/Middleware/Authenticate.php(63): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#22 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Auth\Middleware\Authenticate-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#23 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestForgery.php(104): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#24 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestForgery-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#25 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/View/Middleware/ShareErrorsFromSession.php(48): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#26 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\View\Middleware\ShareErrorsFromSession-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#27 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(120): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#28 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(63): Illuminate\Session\Middleware\StartSession-&gt;handleStatefulRequest(Object(Illuminate\Http\Request), Object(Illuminate\Session\Store), Object(Closure))
+#29 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Session\Middleware\StartSession-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#30 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.php(36): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#31 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#32 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/EncryptCookies.php(74): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#33 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Cookie\Middleware\EncryptCookies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#34 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(137): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#35 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(834): Illuminate\Pipeline\Pipeline-&gt;then(Object(Closure))
+#36 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(813): Illuminate\Routing\Router-&gt;runRouteWithinStack(Object(Illuminate\Routing\Route), Object(Illuminate\Http\Request))
+#37 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(777): Illuminate\Routing\Router-&gt;runRoute(Object(Illuminate\Http\Request), Object(Illuminate\Routing\Route))
+#38 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(766): Illuminate\Routing\Router-&gt;dispatchToRoute(Object(Illuminate\Http\Request))
+#39 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(200): Illuminate\Routing\Router-&gt;dispatch(Object(Illuminate\Http\Request))
+#40 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(180): Illuminate\Foundation\Http\Kernel-&gt;{closure:Illuminate\Foundation\Http\Kernel::dispatchToRouter():197}(Object(Illuminate\Http\Request))
+#41 /home/aldids/Lerd/aldidsstay/vendor/inertiajs/inertia-laravel/src/Middleware/EnsureGetOnRedirect.php(19): Illuminate\Pipeline\Pipeline-&gt;{closure:Illuminate\Pipeline\Pipeline::prepareDestination():178}(Object(Illuminate\Http\Request))
+#42 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Inertia\Middleware\EnsureGetOnRedirect-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#43 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(38): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#44 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php(31): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#45 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#46 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(38): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#47 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TrimStrings.php(51): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#48 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\TrimStrings-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#49 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePostSize.php(27): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#50 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\ValidatePostSize-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#51 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php(110): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#52 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#53 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/HandleCors.php(61): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#54 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\HandleCors-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#55 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/TrustProxies.php(58): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#56 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\TrustProxies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#57 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/InvokeDeferredCallbacks.php(22): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#58 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#59 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePathEncoding.php(28): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#60 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\ValidatePathEncoding-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#61 /home/aldids/Lerd/aldidsstay/vendor/inertiajs/inertia-laravel/src/Middleware/EnsureDeferredCallbacksRun.php(21): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#62 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Inertia\Middleware\EnsureDeferredCallbacksRun-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#63 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(137): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#64 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(175): Illuminate\Pipeline\Pipeline-&gt;then(Object(Closure))
+#65 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(144): Illuminate\Foundation\Http\Kernel-&gt;sendRequestThroughRouter(Object(Illuminate\Http\Request))
+#66 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Testing/Concerns/MakesHttpRequests.php(638): Illuminate\Foundation\Http\Kernel-&gt;handle(Object(Illuminate\Http\Request))
+#67 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Testing/Concerns/MakesHttpRequests.php(368): Illuminate\Foundation\Testing\TestCase-&gt;call('GET', 'https://aldidss...', Array, Array, Array, Array)
+#68 /home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php(84): Illuminate\Foundation\Testing\TestCase-&gt;get('https://aldidss...')
+#69 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(1346): Tests\Feature\DashboardTest-&gt;test_dashboard_does_not_include_accepted_invitations()
+#70 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(1383): PHPUnit\Framework\TestCase-&gt;invokeTestMethod('test_dashboard_...', Array)
+#71 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(521): PHPUnit\Framework\TestCase-&gt;runTest()
+#72 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestRunner/TestRunner.php(98): PHPUnit\Framework\TestCase-&gt;runBare()
+#73 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(361): PHPUnit\Framework\TestRunner-&gt;run(Object(Tests\Feature\DashboardTest))
+#74 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestSuite.php(379): PHPUnit\Framework\TestCase-&gt;run()
+#75 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestSuite.php(379): PHPUnit\Framework\TestSuite-&gt;run()
+#76 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestSuite.php(379): PHPUnit\Framework\TestSuite-&gt;run()
+#77 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/TextUI/TestRunner.php(64): PHPUnit\Framework\TestSuite-&gt;run()
+#78 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/TextUI/Application.php(229): PHPUnit\TextUI\TestRunner-&gt;run(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\Runner\ResultCache\DefaultResultCache), Object(PHPUnit\Framework\TestSuite))
+#79 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/phpunit(104): PHPUnit\TextUI\Application-&gt;run(Array)
+#80 {main}
+
+----------------------------------------------------------------------------------
+
+Undefined constant App\Enums\OrderStatus::Confirmed
+
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponseAssert.php:46
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponse.php:183
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/Concerns/AssertsStatusCodes.php:16
+/home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php:86</failure>
+        </testcase>
+        <testcase name="test_dashboard_excludes_expired_invitations_without_deleting_them" file="/home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php" line="93" class="Tests\Feature\DashboardTest" classname="Tests.Feature.DashboardTest" assertions="1" time="0.380960">
+          <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\DashboardTest::test_dashboard_excludes_expired_invitations_without_deleting_them
+Expected response status code [200] but received 500.
+Failed asserting that 500 is identical to 200.
+
+The following exception occurred during the last request:
+
+Error: Undefined constant App\Enums\OrderStatus::Confirmed in /home/aldids/Lerd/aldidsstay/app/Http/Controllers/DashboardController.php:60
+Stack trace:
+#0 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/ControllerDispatcher.php(46): App\Http\Controllers\DashboardController-&gt;__invoke(Object(Illuminate\Http\Request), 'romaguera-water...')
+#1 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Route.php(276): Illuminate\Routing\ControllerDispatcher-&gt;dispatch(Object(Illuminate\Routing\Route), Object(App\Http\Controllers\DashboardController), '__invoke')
+#2 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Route.php(216): Illuminate\Routing\Route-&gt;runController()
+#3 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(835): Illuminate\Routing\Route-&gt;run()
+#4 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(180): Illuminate\Routing\Router-&gt;{closure:Illuminate\Routing\Router::runRouteWithinStack():834}(Object(Illuminate\Http\Request))
+#5 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/EnsureTeamMembership.php(31): Illuminate\Pipeline\Pipeline-&gt;{closure:Illuminate\Pipeline\Pipeline::prepareDestination():178}(Object(Illuminate\Http\Request))
+#6 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\EnsureTeamMembership-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#7 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Auth/Middleware/EnsureEmailIsVerified.php(41): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#8 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Auth\Middleware\EnsureEmailIsVerified-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#9 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/SetTeamUrlDefaults.php(26): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#10 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\SetTeamUrlDefaults-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#11 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/ResolveHotelContext.php(65): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#12 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\ResolveHotelContext-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#13 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/AddLinkHeadersForPreloadedAssets.php(32): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#14 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#15 /home/aldids/Lerd/aldidsstay/vendor/inertiajs/inertia-laravel/src/Middleware.php(151): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#16 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Inertia\Middleware-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#17 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/HandleAppearance.php(21): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#18 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\HandleAppearance-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#19 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Middleware/SubstituteBindings.php(52): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#20 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Routing\Middleware\SubstituteBindings-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#21 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Auth/Middleware/Authenticate.php(63): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#22 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Auth\Middleware\Authenticate-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#23 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestForgery.php(104): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#24 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestForgery-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#25 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/View/Middleware/ShareErrorsFromSession.php(48): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#26 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\View\Middleware\ShareErrorsFromSession-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#27 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(120): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#28 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(63): Illuminate\Session\Middleware\StartSession-&gt;handleStatefulRequest(Object(Illuminate\Http\Request), Object(Illuminate\Session\Store), Object(Closure))
+#29 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Session\Middleware\StartSession-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#30 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.php(36): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#31 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#32 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/EncryptCookies.php(74): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#33 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Cookie\Middleware\EncryptCookies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#34 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(137): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#35 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(834): Illuminate\Pipeline\Pipeline-&gt;then(Object(Closure))
+#36 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(813): Illuminate\Routing\Router-&gt;runRouteWithinStack(Object(Illuminate\Routing\Route), Object(Illuminate\Http\Request))
+#37 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(777): Illuminate\Routing\Router-&gt;runRoute(Object(Illuminate\Http\Request), Object(Illuminate\Routing\Route))
+#38 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(766): Illuminate\Routing\Router-&gt;dispatchToRoute(Object(Illuminate\Http\Request))
+#39 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(200): Illuminate\Routing\Router-&gt;dispatch(Object(Illuminate\Http\Request))
+#40 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(180): Illuminate\Foundation\Http\Kernel-&gt;{closure:Illuminate\Foundation\Http\Kernel::dispatchToRouter():197}(Object(Illuminate\Http\Request))
+#41 /home/aldids/Lerd/aldidsstay/vendor/inertiajs/inertia-laravel/src/Middleware/EnsureGetOnRedirect.php(19): Illuminate\Pipeline\Pipeline-&gt;{closure:Illuminate\Pipeline\Pipeline::prepareDestination():178}(Object(Illuminate\Http\Request))
+#42 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Inertia\Middleware\EnsureGetOnRedirect-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#43 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(38): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#44 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php(31): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#45 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#46 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(38): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#47 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TrimStrings.php(51): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#48 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\TrimStrings-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#49 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePostSize.php(27): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#50 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\ValidatePostSize-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#51 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php(110): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#52 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#53 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/HandleCors.php(61): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#54 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\HandleCors-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#55 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/TrustProxies.php(58): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#56 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\TrustProxies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#57 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/InvokeDeferredCallbacks.php(22): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#58 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#59 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePathEncoding.php(28): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#60 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\ValidatePathEncoding-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#61 /home/aldids/Lerd/aldidsstay/vendor/inertiajs/inertia-laravel/src/Middleware/EnsureDeferredCallbacksRun.php(21): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#62 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Inertia\Middleware\EnsureDeferredCallbacksRun-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#63 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(137): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#64 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(175): Illuminate\Pipeline\Pipeline-&gt;then(Object(Closure))
+#65 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(144): Illuminate\Foundation\Http\Kernel-&gt;sendRequestThroughRouter(Object(Illuminate\Http\Request))
+#66 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Testing/Concerns/MakesHttpRequests.php(638): Illuminate\Foundation\Http\Kernel-&gt;handle(Object(Illuminate\Http\Request))
+#67 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Testing/Concerns/MakesHttpRequests.php(368): Illuminate\Foundation\Testing\TestCase-&gt;call('GET', 'https://aldidss...', Array, Array, Array, Array)
+#68 /home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php(109): Illuminate\Foundation\Testing\TestCase-&gt;get('https://aldidss...')
+#69 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(1346): Tests\Feature\DashboardTest-&gt;test_dashboard_excludes_expired_invitations_without_deleting_them()
+#70 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(1383): PHPUnit\Framework\TestCase-&gt;invokeTestMethod('test_dashboard_...', Array)
+#71 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(521): PHPUnit\Framework\TestCase-&gt;runTest()
+#72 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestRunner/TestRunner.php(98): PHPUnit\Framework\TestCase-&gt;runBare()
+#73 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(361): PHPUnit\Framework\TestRunner-&gt;run(Object(Tests\Feature\DashboardTest))
+#74 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestSuite.php(379): PHPUnit\Framework\TestCase-&gt;run()
+#75 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestSuite.php(379): PHPUnit\Framework\TestSuite-&gt;run()
+#76 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestSuite.php(379): PHPUnit\Framework\TestSuite-&gt;run()
+#77 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/TextUI/TestRunner.php(64): PHPUnit\Framework\TestSuite-&gt;run()
+#78 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/TextUI/Application.php(229): PHPUnit\TextUI\TestRunner-&gt;run(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\Runner\ResultCache\DefaultResultCache), Object(PHPUnit\Framework\TestSuite))
+#79 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/phpunit(104): PHPUnit\TextUI\Application-&gt;run(Array)
+#80 {main}
+
+----------------------------------------------------------------------------------
+
+Undefined constant App\Enums\OrderStatus::Confirmed
+
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponseAssert.php:46
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponse.php:183
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/Concerns/AssertsStatusCodes.php:16
+/home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php:111</failure>
+        </testcase>
+        <testcase name="test_dashboard_does_not_include_or_delete_other_users_invitations" file="/home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php" line="122" class="Tests\Feature\DashboardTest" classname="Tests.Feature.DashboardTest" assertions="1" time="0.398976">
+          <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\DashboardTest::test_dashboard_does_not_include_or_delete_other_users_invitations
+Expected response status code [200] but received 500.
+Failed asserting that 500 is identical to 200.
+
+The following exception occurred during the last request:
+
+Error: Undefined constant App\Enums\OrderStatus::Confirmed in /home/aldids/Lerd/aldidsstay/app/Http/Controllers/DashboardController.php:60
+Stack trace:
+#0 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/ControllerDispatcher.php(46): App\Http\Controllers\DashboardController-&gt;__invoke(Object(Illuminate\Http\Request), 'heller-heidenre...')
+#1 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Route.php(276): Illuminate\Routing\ControllerDispatcher-&gt;dispatch(Object(Illuminate\Routing\Route), Object(App\Http\Controllers\DashboardController), '__invoke')
+#2 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Route.php(216): Illuminate\Routing\Route-&gt;runController()
+#3 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(835): Illuminate\Routing\Route-&gt;run()
+#4 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(180): Illuminate\Routing\Router-&gt;{closure:Illuminate\Routing\Router::runRouteWithinStack():834}(Object(Illuminate\Http\Request))
+#5 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/EnsureTeamMembership.php(31): Illuminate\Pipeline\Pipeline-&gt;{closure:Illuminate\Pipeline\Pipeline::prepareDestination():178}(Object(Illuminate\Http\Request))
+#6 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\EnsureTeamMembership-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#7 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Auth/Middleware/EnsureEmailIsVerified.php(41): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#8 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Auth\Middleware\EnsureEmailIsVerified-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#9 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/SetTeamUrlDefaults.php(26): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#10 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\SetTeamUrlDefaults-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#11 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/ResolveHotelContext.php(65): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#12 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\ResolveHotelContext-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#13 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/AddLinkHeadersForPreloadedAssets.php(32): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#14 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#15 /home/aldids/Lerd/aldidsstay/vendor/inertiajs/inertia-laravel/src/Middleware.php(151): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#16 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Inertia\Middleware-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#17 /home/aldids/Lerd/aldidsstay/app/Http/Middleware/HandleAppearance.php(21): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#18 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): App\Http\Middleware\HandleAppearance-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#19 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Middleware/SubstituteBindings.php(52): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#20 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Routing\Middleware\SubstituteBindings-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#21 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Auth/Middleware/Authenticate.php(63): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#22 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Auth\Middleware\Authenticate-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#23 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestForgery.php(104): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#24 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestForgery-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#25 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/View/Middleware/ShareErrorsFromSession.php(48): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#26 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\View\Middleware\ShareErrorsFromSession-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#27 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(120): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#28 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Session/Middleware/StartSession.php(63): Illuminate\Session\Middleware\StartSession-&gt;handleStatefulRequest(Object(Illuminate\Http\Request), Object(Illuminate\Session\Store), Object(Closure))
+#29 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Session\Middleware\StartSession-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#30 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/AddQueuedCookiesToResponse.php(36): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#31 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#32 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Cookie/Middleware/EncryptCookies.php(74): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#33 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Cookie\Middleware\EncryptCookies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#34 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(137): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#35 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(834): Illuminate\Pipeline\Pipeline-&gt;then(Object(Closure))
+#36 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(813): Illuminate\Routing\Router-&gt;runRouteWithinStack(Object(Illuminate\Routing\Route), Object(Illuminate\Http\Request))
+#37 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(777): Illuminate\Routing\Router-&gt;runRoute(Object(Illuminate\Http\Request), Object(Illuminate\Routing\Route))
+#38 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Routing/Router.php(766): Illuminate\Routing\Router-&gt;dispatchToRoute(Object(Illuminate\Http\Request))
+#39 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(200): Illuminate\Routing\Router-&gt;dispatch(Object(Illuminate\Http\Request))
+#40 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(180): Illuminate\Foundation\Http\Kernel-&gt;{closure:Illuminate\Foundation\Http\Kernel::dispatchToRouter():197}(Object(Illuminate\Http\Request))
+#41 /home/aldids/Lerd/aldidsstay/vendor/inertiajs/inertia-laravel/src/Middleware/EnsureGetOnRedirect.php(19): Illuminate\Pipeline\Pipeline-&gt;{closure:Illuminate\Pipeline\Pipeline::prepareDestination():178}(Object(Illuminate\Http\Request))
+#42 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Inertia\Middleware\EnsureGetOnRedirect-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#43 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(38): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#44 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php(31): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#45 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#46 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php(38): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#47 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TrimStrings.php(51): Illuminate\Foundation\Http\Middleware\TransformsRequest-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#48 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\TrimStrings-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#49 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePostSize.php(27): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#50 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\ValidatePostSize-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#51 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php(110): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#52 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#53 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/HandleCors.php(61): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#54 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\HandleCors-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#55 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/TrustProxies.php(58): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#56 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\TrustProxies-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#57 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/InvokeDeferredCallbacks.php(22): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#58 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#59 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePathEncoding.php(28): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#60 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Illuminate\Http\Middleware\ValidatePathEncoding-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#61 /home/aldids/Lerd/aldidsstay/vendor/inertiajs/inertia-laravel/src/Middleware/EnsureDeferredCallbacksRun.php(21): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#62 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(219): Inertia\Middleware\EnsureDeferredCallbacksRun-&gt;handle(Object(Illuminate\Http\Request), Object(Closure))
+#63 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php(137): Illuminate\Pipeline\Pipeline-&gt;{closure:{closure:Illuminate\Pipeline\Pipeline::carry():194}:195}(Object(Illuminate\Http\Request))
+#64 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(175): Illuminate\Pipeline\Pipeline-&gt;then(Object(Closure))
+#65 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php(144): Illuminate\Foundation\Http\Kernel-&gt;sendRequestThroughRouter(Object(Illuminate\Http\Request))
+#66 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Testing/Concerns/MakesHttpRequests.php(638): Illuminate\Foundation\Http\Kernel-&gt;handle(Object(Illuminate\Http\Request))
+#67 /home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Foundation/Testing/Concerns/MakesHttpRequests.php(368): Illuminate\Foundation\Testing\TestCase-&gt;call('GET', 'https://aldidss...', Array, Array, Array, Array)
+#68 /home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php(138): Illuminate\Foundation\Testing\TestCase-&gt;get('https://aldidss...')
+#69 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(1346): Tests\Feature\DashboardTest-&gt;test_dashboard_does_not_include_or_delete_other_users_invitations()
+#70 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(1383): PHPUnit\Framework\TestCase-&gt;invokeTestMethod('test_dashboard_...', Array)
+#71 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(521): PHPUnit\Framework\TestCase-&gt;runTest()
+#72 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestRunner/TestRunner.php(98): PHPUnit\Framework\TestCase-&gt;runBare()
+#73 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestCase.php(361): PHPUnit\Framework\TestRunner-&gt;run(Object(Tests\Feature\DashboardTest))
+#74 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestSuite.php(379): PHPUnit\Framework\TestCase-&gt;run()
+#75 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestSuite.php(379): PHPUnit\Framework\TestSuite-&gt;run()
+#76 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/Framework/TestSuite.php(379): PHPUnit\Framework\TestSuite-&gt;run()
+#77 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/TextUI/TestRunner.php(64): PHPUnit\Framework\TestSuite-&gt;run()
+#78 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/src/TextUI/Application.php(229): PHPUnit\TextUI\TestRunner-&gt;run(Object(PHPUnit\TextUI\Configuration\Configuration), Object(PHPUnit\Runner\ResultCache\DefaultResultCache), Object(PHPUnit\Framework\TestSuite))
+#79 /home/aldids/Lerd/aldidsstay/vendor/phpunit/phpunit/phpunit(104): PHPUnit\TextUI\Application-&gt;run(Array)
+#80 {main}
+
+----------------------------------------------------------------------------------
+
+Undefined constant App\Enums\OrderStatus::Confirmed
+
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponseAssert.php:46
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponse.php:183
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/Concerns/AssertsStatusCodes.php:16
+/home/aldids/Lerd/aldidsstay/tests/Feature/DashboardTest.php:140</failure>
+        </testcase>
+      </testsuite>
+      <testsuite name="Tests\Feature\ExampleTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/ExampleTest.php" tests="1" assertions="1" errors="0" failures="0" skipped="0" time="0.036748">
+        <testcase name="test_returns_a_successful_response" file="/home/aldids/Lerd/aldidsstay/tests/Feature/ExampleTest.php" line="12" class="Tests\Feature\ExampleTest" classname="Tests.Feature.ExampleTest" assertions="1" time="0.036748"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Payments\PaymentFlowTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Payments/PaymentFlowTest.php" tests="8" assertions="46" errors="0" failures="0" skipped="0" time="0.728389">
+        <testcase name="test_signed_checkout_initializes_a_server_priced_deposit" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Payments/PaymentFlowTest.php" line="92" class="Tests\Feature\Payments\PaymentFlowTest" classname="Tests.Feature.Payments.PaymentFlowTest" assertions="4" time="0.107496"/>
+        <testcase name="test_callback_verifies_with_gateway_before_confirming_booking" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Payments/PaymentFlowTest.php" line="133" class="Tests\Feature\Payments\PaymentFlowTest" classname="Tests.Feature.Payments.PaymentFlowTest" assertions="6" time="0.089840"/>
+        <testcase name="test_valid_webhook_settles_payment_once" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Payments/PaymentFlowTest.php" line="167" class="Tests\Feature\Payments\PaymentFlowTest" classname="Tests.Feature.Payments.PaymentFlowTest" assertions="9" time="0.092490"/>
+        <testcase name="test_invalid_webhook_signature_is_rejected" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Payments/PaymentFlowTest.php" line="186" class="Tests\Feature\Payments\PaymentFlowTest" classname="Tests.Feature.Payments.PaymentFlowTest" assertions="3" time="0.067577"/>
+        <testcase name="test_webhook_amount_mismatch_does_not_mark_payment_paid" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Payments/PaymentFlowTest.php" line="210" class="Tests\Feature\Payments\PaymentFlowTest" classname="Tests.Feature.Payments.PaymentFlowTest" assertions="3" time="0.068446"/>
+        <testcase name="test_admin_can_view_hotel_payments" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Payments/PaymentFlowTest.php" line="221" class="Tests\Feature\Payments\PaymentFlowTest" classname="Tests.Feature.Payments.PaymentFlowTest" assertions="14" time="0.108188"/>
+        <testcase name="test_admin_can_issue_a_partial_refund" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Payments/PaymentFlowTest.php" line="235" class="Tests\Feature\Payments\PaymentFlowTest" classname="Tests.Feature.Payments.PaymentFlowTest" assertions="6" time="0.094561"/>
+        <testcase name="test_receptionist_cannot_issue_refunds" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Payments/PaymentFlowTest.php" line="268" class="Tests\Feature\Payments\PaymentFlowTest" classname="Tests.Feature.Payments.PaymentFlowTest" assertions="1" time="0.099792"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Payments\PaymentSettingsTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Payments/PaymentSettingsTest.php" tests="6" assertions="56" errors="0" failures="0" skipped="0" time="0.414821">
+        <testcase name="test_owner_can_open_payment_settings" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Payments/PaymentSettingsTest.php" line="37" class="Tests\Feature\Payments\PaymentSettingsTest" classname="Tests.Feature.Payments.PaymentSettingsTest" assertions="12" time="0.077504"/>
+        <testcase name="test_receptionists_cannot_manage_payment_keys" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Payments/PaymentSettingsTest.php" line="48" class="Tests\Feature\Payments\PaymentSettingsTest" classname="Tests.Feature.Payments.PaymentSettingsTest" assertions="2" time="0.060838"/>
+        <testcase name="test_secret_keys_are_encrypted_masked_and_audited" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Payments/PaymentSettingsTest.php" line="62" class="Tests\Feature\Payments\PaymentSettingsTest" classname="Tests.Feature.Payments.PaymentSettingsTest" assertions="24" time="0.095635"/>
+        <testcase name="test_gateway_cannot_be_enabled_without_complete_credentials" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Payments/PaymentSettingsTest.php" line="111" class="Tests\Feature\Payments\PaymentSettingsTest" classname="Tests.Feature.Payments.PaymentSettingsTest" assertions="3" time="0.045792"/>
+        <testcase name="test_key_prefixes_are_validated" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Payments/PaymentSettingsTest.php" line="137" class="Tests\Feature\Payments\PaymentSettingsTest" classname="Tests.Feature.Payments.PaymentSettingsTest" assertions="3" time="0.045370"/>
+        <testcase name="test_gateway_settings_are_scoped_to_their_hotel" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Payments/PaymentSettingsTest.php" line="160" class="Tests\Feature\Payments\PaymentSettingsTest" classname="Tests.Feature.Payments.PaymentSettingsTest" assertions="12" time="0.089682"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\PublicSiteTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/PublicSiteTest.php" tests="6" assertions="57" errors="0" failures="0" skipped="0" time="0.297490">
+        <testcase name="test_home_page_is_scoped_to_the_resolved_hotel" file="/home/aldids/Lerd/aldidsstay/tests/Feature/PublicSiteTest.php" line="32" class="Tests\Feature\PublicSiteTest" classname="Tests.Feature.PublicSiteTest" assertions="26" time="0.065679"/>
+        <testcase name="test_unknown_hotel_returns_404" file="/home/aldids/Lerd/aldidsstay/tests/Feature/PublicSiteTest.php" line="63" class="Tests\Feature\PublicSiteTest" classname="Tests.Feature.PublicSiteTest" assertions="1" time="0.032025"/>
+        <testcase name="test_suspended_and_private_hotels_are_not_public" file="/home/aldids/Lerd/aldidsstay/tests/Feature/PublicSiteTest.php" line="68" class="Tests\Feature\PublicSiteTest" classname="Tests.Feature.PublicSiteTest" assertions="2" time="0.054907"/>
+        <testcase name="test_room_detail_cannot_load_another_hotels_room_type" file="/home/aldids/Lerd/aldidsstay/tests/Feature/PublicSiteTest.php" line="83" class="Tests\Feature\PublicSiteTest" classname="Tests.Feature.PublicSiteTest" assertions="1" time="0.037352"/>
+        <testcase name="test_rooms_page_filters_by_capacity_and_price" file="/home/aldids/Lerd/aldidsstay/tests/Feature/PublicSiteTest.php" line="96" class="Tests\Feature\PublicSiteTest" classname="Tests.Feature.PublicSiteTest" assertions="21" time="0.063447"/>
+        <testcase name="test_contact_form_is_scoped_and_validated" file="/home/aldids/Lerd/aldidsstay/tests/Feature/PublicSiteTest.php" line="129" class="Tests\Feature\PublicSiteTest" classname="Tests.Feature.PublicSiteTest" assertions="6" time="0.044080"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Settings\ProfileUpdateTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Settings/ProfileUpdateTest.php" tests="7" assertions="30" errors="0" failures="0" skipped="0" time="0.318206">
+        <testcase name="test_profile_page_is_displayed" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Settings/ProfileUpdateTest.php" line="13" class="Tests\Feature\Settings\ProfileUpdateTest" classname="Tests.Feature.Settings.ProfileUpdateTest" assertions="1" time="0.055318"/>
+        <testcase name="test_profile_information_can_be_updated" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Settings/ProfileUpdateTest.php" line="24" class="Tests\Feature\Settings\ProfileUpdateTest" classname="Tests.Feature.Settings.ProfileUpdateTest" assertions="6" time="0.040661"/>
+        <testcase name="test_email_is_stored_in_lowercase_so_the_user_can_still_log_in" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Settings/ProfileUpdateTest.php" line="46" class="Tests\Feature\Settings\ProfileUpdateTest" classname="Tests.Feature.Settings.ProfileUpdateTest" assertions="5" time="0.055304"/>
+        <testcase name="test_email_must_be_unique_regardless_of_case" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Settings/ProfileUpdateTest.php" line="70" class="Tests\Feature\Settings\ProfileUpdateTest" classname="Tests.Feature.Settings.ProfileUpdateTest" assertions="4" time="0.044201"/>
+        <testcase name="test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Settings/ProfileUpdateTest.php" line="89" class="Tests\Feature\Settings\ProfileUpdateTest" classname="Tests.Feature.Settings.ProfileUpdateTest" assertions="4" time="0.040406"/>
+        <testcase name="test_user_can_delete_their_account" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Settings/ProfileUpdateTest.php" line="107" class="Tests\Feature\Settings\ProfileUpdateTest" classname="Tests.Feature.Settings.ProfileUpdateTest" assertions="5" time="0.042547"/>
+        <testcase name="test_correct_password_must_be_provided_to_delete_account" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Settings/ProfileUpdateTest.php" line="125" class="Tests\Feature\Settings\ProfileUpdateTest" classname="Tests.Feature.Settings.ProfileUpdateTest" assertions="5" time="0.039769"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Settings\SecurityTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Settings/SecurityTest.php" tests="5" assertions="41" errors="0" failures="0" skipped="0" time="0.253435">
+        <testcase name="test_security_page_is_displayed" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Settings/SecurityTest.php" line="16" class="Tests\Feature\Settings\SecurityTest" classname="Tests.Feature.Settings.SecurityTest" assertions="15" time="0.067853"/>
+        <testcase name="test_security_page_requires_password_confirmation_when_enabled" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Settings/SecurityTest.php" line="42" class="Tests\Feature\Settings\SecurityTest" classname="Tests.Feature.Settings.SecurityTest" assertions="2" time="0.039682"/>
+        <testcase name="test_security_page_renders_without_two_factor_when_feature_is_disabled" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Settings/SecurityTest.php" line="59" class="Tests\Feature\Settings\SecurityTest" classname="Tests.Feature.Settings.SecurityTest" assertions="16" time="0.060246"/>
+        <testcase name="test_password_can_be_updated" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Settings/SecurityTest.php" line="81" class="Tests\Feature\Settings\SecurityTest" classname="Tests.Feature.Settings.SecurityTest" assertions="4" time="0.047009"/>
+        <testcase name="test_correct_password_must_be_provided_to_update_password" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Settings/SecurityTest.php" line="101" class="Tests\Feature\Settings\SecurityTest" classname="Tests.Feature.Settings.SecurityTest" assertions="4" time="0.038644"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Teams\PruneExpiredTeamInvitationsTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/PruneExpiredTeamInvitationsTest.php" tests="1" assertions="4" errors="0" failures="0" skipped="0" time="0.419290">
+        <testcase name="test_expired_invitations_are_deleted_by_the_scheduled_cleanup" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/PruneExpiredTeamInvitationsTest.php" line="16" class="Tests\Feature\Teams\PruneExpiredTeamInvitationsTest" classname="Tests.Feature.Teams.PruneExpiredTeamInvitationsTest" assertions="4" time="0.419290"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Teams\TeamInvitationTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamInvitationTest.php" tests="14" assertions="38" errors="0" failures="0" skipped="0" time="0.644621">
+        <testcase name="test_team_invitations_can_be_created" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamInvitationTest.php" line="18" class="Tests\Feature\Teams\TeamInvitationTest" classname="Tests.Feature.Teams.TeamInvitationTest" assertions="3" time="0.039579"/>
+        <testcase name="test_invitation_email_for_existing_users_uses_login_route" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamInvitationTest.php" line="43" class="Tests\Feature\Teams\TeamInvitationTest" classname="Tests.Feature.Teams.TeamInvitationTest" assertions="2" time="0.038460"/>
+        <testcase name="test_invitation_email_for_unknown_users_uses_login_route" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamInvitationTest.php" line="63" class="Tests\Feature\Teams\TeamInvitationTest" classname="Tests.Feature.Teams.TeamInvitationTest" assertions="2" time="0.034262"/>
+        <testcase name="test_team_invitations_can_be_created_by_admins" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamInvitationTest.php" line="82" class="Tests\Feature\Teams\TeamInvitationTest" classname="Tests.Feature.Teams.TeamInvitationTest" assertions="2" time="0.052942"/>
+        <testcase name="test_existing_team_members_cannot_be_invited" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamInvitationTest.php" line="103" class="Tests\Feature\Teams\TeamInvitationTest" classname="Tests.Feature.Teams.TeamInvitationTest" assertions="2" time="0.046704"/>
+        <testcase name="test_duplicate_invitations_cannot_be_created" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamInvitationTest.php" line="124" class="Tests\Feature\Teams\TeamInvitationTest" classname="Tests.Feature.Teams.TeamInvitationTest" assertions="2" time="0.044483"/>
+        <testcase name="test_team_invitations_cannot_be_created_by_members" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamInvitationTest.php" line="148" class="Tests\Feature\Teams\TeamInvitationTest" classname="Tests.Feature.Teams.TeamInvitationTest" assertions="1" time="0.049122"/>
+        <testcase name="test_team_invitations_can_be_cancelled_by_owners" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamInvitationTest.php" line="167" class="Tests\Feature\Teams\TeamInvitationTest" classname="Tests.Feature.Teams.TeamInvitationTest" assertions="3" time="0.049979"/>
+        <testcase name="test_team_invitations_can_be_accepted" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamInvitationTest.php" line="190" class="Tests\Feature\Teams\TeamInvitationTest" classname="Tests.Feature.Teams.TeamInvitationTest" assertions="6" time="0.050973"/>
+        <testcase name="test_team_invitations_can_be_declined_by_the_invited_user" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamInvitationTest.php" line="216" class="Tests\Feature\Teams\TeamInvitationTest" classname="Tests.Feature.Teams.TeamInvitationTest" assertions="3" time="0.044293"/>
+        <testcase name="test_team_invitations_cannot_be_declined_by_uninvited_user" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamInvitationTest.php" line="241" class="Tests\Feature\Teams\TeamInvitationTest" classname="Tests.Feature.Teams.TeamInvitationTest" assertions="3" time="0.044922"/>
+        <testcase name="test_accepted_team_invitations_cannot_be_declined" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamInvitationTest.php" line="266" class="Tests\Feature\Teams\TeamInvitationTest" classname="Tests.Feature.Teams.TeamInvitationTest" assertions="3" time="0.046848"/>
+        <testcase name="test_team_invitations_cannot_be_accepted_by_uninvited_user" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamInvitationTest.php" line="291" class="Tests\Feature\Teams\TeamInvitationTest" classname="Tests.Feature.Teams.TeamInvitationTest" assertions="3" time="0.050805"/>
+        <testcase name="test_expired_invitations_cannot_be_accepted" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamInvitationTest.php" line="314" class="Tests\Feature\Teams\TeamInvitationTest" classname="Tests.Feature.Teams.TeamInvitationTest" assertions="3" time="0.051248"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Teams\TeamMemberTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamMemberTest.php" tests="8" assertions="20" errors="0" failures="0" skipped="0" time="0.411962">
+        <testcase name="test_team_member_roles_can_be_updated_by_owners" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamMemberTest.php" line="15" class="Tests\Feature\Teams\TeamMemberTest" classname="Tests.Feature.Teams.TeamMemberTest" assertions="3" time="0.048217"/>
+        <testcase name="test_team_member_roles_cannot_be_updated_by_non_owners" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamMemberTest.php" line="38" class="Tests\Feature\Teams\TeamMemberTest" classname="Tests.Feature.Teams.TeamMemberTest" assertions="1" time="0.052141"/>
+        <testcase name="test_team_members_can_be_removed_by_owners" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamMemberTest.php" line="58" class="Tests\Feature\Teams\TeamMemberTest" classname="Tests.Feature.Teams.TeamMemberTest" assertions="3" time="0.049959"/>
+        <testcase name="test_team_members_cannot_be_removed_by_non_owners" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamMemberTest.php" line="76" class="Tests\Feature\Teams\TeamMemberTest" classname="Tests.Feature.Teams.TeamMemberTest" assertions="1" time="0.054195"/>
+        <testcase name="test_team_owner_cannot_be_removed" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamMemberTest.php" line="94" class="Tests\Feature\Teams\TeamMemberTest" classname="Tests.Feature.Teams.TeamMemberTest" assertions="2" time="0.046234"/>
+        <testcase name="test_team_member_role_cannot_be_set_to_owner" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamMemberTest.php" line="110" class="Tests\Feature\Teams\TeamMemberTest" classname="Tests.Feature.Teams.TeamMemberTest" assertions="3" time="0.046759"/>
+        <testcase name="test_removed_member_current_team_is_set_to_personal_team" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamMemberTest.php" line="133" class="Tests\Feature\Teams\TeamMemberTest" classname="Tests.Feature.Teams.TeamMemberTest" assertions="1" time="0.052585"/>
+        <testcase name="test_hotel_manager_can_change_roles_and_remove_staff" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamMemberTest.php" line="152" class="Tests\Feature\Teams\TeamMemberTest" classname="Tests.Feature.Teams.TeamMemberTest" assertions="6" time="0.061871"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Teams\TeamTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" tests="25" assertions="65" errors="0" failures="3" skipped="0" time="1.197125">
+        <testcase name="test_the_teams_index_page_can_be_rendered" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="17" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="1" time="0.063656"/>
+        <testcase name="test_teams_can_be_created" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="28" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="2" time="0.052651"/>
+        <testcase name="test_teams_cannot_be_created_when_the_policy_denies_it" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="46" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="2" time="0.043556"/>
+        <testcase name="test_team_slug_uses_next_available_suffix" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="65" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="1" time="0.048956"/>
+        <testcase name="test_the_team_edit_page_can_be_rendered" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="85" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="12" time="0.058559"/>
+        <testcase name="test_teams_can_be_updated_by_owners" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="105" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="3" time="0.050195"/>
+        <testcase name="test_owners_can_update_the_hotel_profile_and_booking_defaults" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="126" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="2" time="0.054852"/>
+        <testcase name="test_hotel_profile_updates_are_validated" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="172" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="8" time="0.046575"/>
+        <testcase name="test_teams_cannot_be_updated_by_members" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="196" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="1" time="0.052660"/>
+        <testcase name="test_teams_can_be_deleted_by_owners" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="214" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="2" time="0.044561"/>
+        <testcase name="test_team_deletion_requires_name_confirmation" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="234" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="3" time="0.041717"/>
+        <testcase name="test_deleting_current_team_switches_to_alphabetically_first_remaining_team" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="255" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="3" time="0.050944"/>
+        <testcase name="test_deleting_current_team_falls_back_to_personal_team_when_alphabetically_first" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="285" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="3" time="0.048879"/>
+        <testcase name="test_deleting_non_current_team_leaves_current_team_unchanged" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="309" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="3" time="0.044388"/>
+        <testcase name="test_members_can_leave_non_personal_teams" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="333" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="5" time="0.045838"/>
+        <testcase name="test_leaving_current_team_switches_to_alphabetically_first_remaining_team" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="352" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="1" time="0.053150">
+          <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\Teams\TeamTest::test_leaving_current_team_switches_to_alphabetically_first_remaining_team
+Expected response status code [201, 301, 302, 303, 307, 308] but received 403.
+Failed asserting that false is true.
+
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponseAssert.php:46
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponse.php:208
+/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php:373</failure>
+        </testcase>
+        <testcase name="test_personal_teams_cannot_be_left" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="379" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="2" time="0.039922"/>
+        <testcase name="test_team_owners_cannot_leave_their_team" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="393" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="1" time="0.041751">
+          <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\Teams\TeamTest::test_team_owners_cannot_leave_their_team
+Expected response status code [403] but received 302.
+Failed asserting that 302 is identical to 403.
+
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponseAssert.php:46
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponse.php:183
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/Concerns/AssertsStatusCodes.php:141
+/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php:404</failure>
+        </testcase>
+        <testcase name="test_users_cannot_leave_teams_they_dont_belong_to" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="409" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="1" time="0.042055"/>
+        <testcase name="test_deleting_team_switches_other_affected_users_to_their_personal_team" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="421" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="2" time="0.054470"/>
+        <testcase name="test_personal_teams_cannot_be_deleted" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="444" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="1" time="0.044546">
+          <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\Teams\TeamTest::test_personal_teams_cannot_be_deleted
+Expected response status code [403] but received 302.
+Failed asserting that 302 is identical to 403.
+
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponseAssert.php:46
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponse.php:183
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/Concerns/AssertsStatusCodes.php:141
+/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php:456</failure>
+        </testcase>
+        <testcase name="test_teams_cannot_be_deleted_by_non_owners" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="464" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="1" time="0.049244"/>
+        <testcase name="test_users_can_switch_teams" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="482" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="2" time="0.047143"/>
+        <testcase name="test_users_cannot_switch_to_team_they_dont_belong_to" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="498" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="1" time="0.045151"/>
+        <testcase name="test_guests_cannot_access_teams" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Teams/TeamTest.php" line="510" class="Tests\Feature\Teams\TeamTest" classname="Tests.Feature.Teams.TeamTest" assertions="2" time="0.031704"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Tenancy\HotelIsolationTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Tenancy/HotelIsolationTest.php" tests="10" assertions="36" errors="0" failures="1" skipped="0" time="0.874700">
+        <testcase name="test_tenant_rows_are_only_visible_in_the_active_hotel" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Tenancy/HotelIsolationTest.php" line="40" class="Tests\Feature\Tenancy\HotelIsolationTest" classname="Tests.Feature.Tenancy.HotelIsolationTest" assertions="6" time="0.043013"/>
+        <testcase name="test_creating_a_tenant_record_auto_fills_the_current_hotel" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Tenancy/HotelIsolationTest.php" line="64" class="Tests\Feature\Tenancy\HotelIsolationTest" classname="Tests.Feature.Tenancy.HotelIsolationTest" assertions="2" time="0.035837"/>
+        <testcase name="test_tenant_queries_return_nothing_without_a_hotel_context" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Tenancy/HotelIsolationTest.php" line="80" class="Tests\Feature\Tenancy\HotelIsolationTest" classname="Tests.Feature.Tenancy.HotelIsolationTest" assertions="3" time="0.031551"/>
+        <testcase name="test_route_binding_cannot_load_another_hotels_record" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Tenancy/HotelIsolationTest.php" line="92" class="Tests\Feature\Tenancy\HotelIsolationTest" classname="Tests.Feature.Tenancy.HotelIsolationTest" assertions="1" time="0.059389">
+          <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\Tenancy\HotelIsolationTest::test_route_binding_cannot_load_another_hotels_record
+Expected response status code [404] but received 403.
+Failed asserting that 403 is identical to 404.
+
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponseAssert.php:46
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/TestResponse.php:183
+/home/aldids/Lerd/aldidsstay/vendor/laravel/framework/src/Illuminate/Testing/Concerns/AssertsStatusCodes.php:151
+/home/aldids/Lerd/aldidsstay/tests/Feature/Tenancy/HotelIsolationTest.php:112</failure>
+        </testcase>
+        <testcase name="test_policy_rejects_a_record_from_another_hotel" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Tenancy/HotelIsolationTest.php" line="115" class="Tests\Feature\Tenancy\HotelIsolationTest" classname="Tests.Feature.Tenancy.HotelIsolationTest" assertions="2" time="0.054408"/>
+        <testcase name="test_same_user_has_different_roles_in_different_hotels" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Tenancy/HotelIsolationTest.php" line="130" class="Tests\Feature\Tenancy\HotelIsolationTest" classname="Tests.Feature.Tenancy.HotelIsolationTest" assertions="4" time="0.039427"/>
+        <testcase name="test_booking_as_a_guest_does_not_grant_staff_access" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Tenancy/HotelIsolationTest.php" line="145" class="Tests\Feature\Tenancy\HotelIsolationTest" classname="Tests.Feature.Tenancy.HotelIsolationTest" assertions="3" time="0.045001"/>
+        <testcase name="test_platform_wide_and_without_hotel_scope_escape_hatches_work" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Tenancy/HotelIsolationTest.php" line="159" class="Tests\Feature\Tenancy\HotelIsolationTest" classname="Tests.Feature.Tenancy.HotelIsolationTest" assertions="4" time="0.034220"/>
+        <testcase name="test_gateway_secrets_are_never_serialized" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Tenancy/HotelIsolationTest.php" line="176" class="Tests\Feature\Tenancy\HotelIsolationTest" classname="Tests.Feature.Tenancy.HotelIsolationTest" assertions="4" time="0.030934"/>
+        <testcase name="test_seeder_creates_two_independent_hotels" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Tenancy/HotelIsolationTest.php" line="190" class="Tests\Feature\Tenancy\HotelIsolationTest" classname="Tests.Feature.Tenancy.HotelIsolationTest" assertions="7" time="0.500920"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Tenancy\HotelKeyPrefixTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Tenancy/HotelKeyPrefixTest.php" tests="3" assertions="11" errors="0" failures="0" skipped="0" time="0.085959">
+        <testcase name="test_cache_keys_are_namespaced_per_hotel" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Tenancy/HotelKeyPrefixTest.php" line="22" class="Tests\Feature\Tenancy\HotelKeyPrefixTest" classname="Tests.Feature.Tenancy.HotelKeyPrefixTest" assertions="7" time="0.029615"/>
+        <testcase name="test_storage_paths_are_namespaced_per_hotel" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Tenancy/HotelKeyPrefixTest.php" line="46" class="Tests\Feature\Tenancy\HotelKeyPrefixTest" classname="Tests.Feature.Tenancy.HotelKeyPrefixTest" assertions="3" time="0.027285"/>
+        <testcase name="test_prefix_helpers_require_an_active_hotel" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Tenancy/HotelKeyPrefixTest.php" line="64" class="Tests\Feature\Tenancy\HotelKeyPrefixTest" classname="Tests.Feature.Tenancy.HotelKeyPrefixTest" assertions="1" time="0.029059"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Wallets\WalletFlowTest" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" tests="16" assertions="150" errors="0" failures="0" skipped="0" time="1.151203">
+        <testcase name="test_credits_and_debits_are_idempotent_by_reference" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" line="98" class="Tests\Feature\Wallets\WalletFlowTest" classname="Tests.Feature.Wallets.WalletFlowTest" assertions="12" time="0.062486"/>
+        <testcase name="test_a_reference_cannot_be_reused_for_a_different_wallet" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" line="148" class="Tests\Feature\Wallets\WalletFlowTest" classname="Tests.Feature.Wallets.WalletFlowTest" assertions="4" time="0.063588"/>
+        <testcase name="test_debit_rejects_insufficient_balance_without_touching_the_ledger" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" line="165" class="Tests\Feature\Wallets\WalletFlowTest" classname="Tests.Feature.Wallets.WalletFlowTest" assertions="5" time="0.052209"/>
+        <testcase name="test_frozen_wallet_blocks_debits_but_still_accepts_credits" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" line="181" class="Tests\Feature\Wallets\WalletFlowTest" classname="Tests.Feature.Wallets.WalletFlowTest" assertions="7" time="0.060533"/>
+        <testcase name="test_per_transaction_and_daily_spend_limits_are_enforced" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" line="204" class="Tests\Feature\Wallets\WalletFlowTest" classname="Tests.Feature.Wallets.WalletFlowTest" assertions="8" time="0.057514"/>
+        <testcase name="test_wallets_and_balances_are_isolated_between_hotels" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" line="232" class="Tests\Feature\Wallets\WalletFlowTest" classname="Tests.Feature.Wallets.WalletFlowTest" assertions="5" time="0.060663"/>
+        <testcase name="test_guest_wallet_is_merged_into_a_verified_users_wallet_without_duplicating_funds" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" line="258" class="Tests\Feature\Wallets\WalletFlowTest" classname="Tests.Feature.Wallets.WalletFlowTest" assertions="9" time="0.069186"/>
+        <testcase name="test_front_desk_can_fund_a_wallet_with_a_configured_bonus" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" line="300" class="Tests\Feature\Wallets\WalletFlowTest" classname="Tests.Feature.Wallets.WalletFlowTest" assertions="9" time="0.075287"/>
+        <testcase name="test_staff_without_wallet_permission_cannot_fund_or_manage_wallets" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" line="341" class="Tests\Feature\Wallets\WalletFlowTest" classname="Tests.Feature.Wallets.WalletFlowTest" assertions="8" time="0.086823"/>
+        <testcase name="test_owner_can_adjust_freeze_and_unfreeze_a_wallet" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" line="378" class="Tests\Feature\Wallets\WalletFlowTest" classname="Tests.Feature.Wallets.WalletFlowTest" assertions="16" time="0.087139"/>
+        <testcase name="test_wallets_reconcile_reports_and_fixes_balance_drift" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" line="438" class="Tests\Feature\Wallets\WalletFlowTest" classname="Tests.Feature.Wallets.WalletFlowTest" assertions="9" time="0.061649"/>
+        <testcase name="test_signed_wallet_payment_settles_a_booking_once" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" line="466" class="Tests\Feature\Wallets\WalletFlowTest" classname="Tests.Feature.Wallets.WalletFlowTest" assertions="15" time="0.101452"/>
+        <testcase name="test_unsigned_wallet_payment_is_forbidden_and_overpayment_is_rejected" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" line="513" class="Tests\Feature\Wallets\WalletFlowTest" classname="Tests.Feature.Wallets.WalletFlowTest" assertions="7" time="0.082549"/>
+        <testcase name="test_wallet_pin_can_be_set" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" line="542" class="Tests\Feature\Wallets\WalletFlowTest" classname="Tests.Feature.Wallets.WalletFlowTest" assertions="5" time="0.053213"/>
+        <testcase name="test_paystack_webhook_credits_an_online_topup_with_bonus_once" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" line="558" class="Tests\Feature\Wallets\WalletFlowTest" classname="Tests.Feature.Wallets.WalletFlowTest" assertions="18" time="0.089552"/>
+        <testcase name="test_signed_callback_credits_an_online_wallet_topup_once" file="/home/aldids/Lerd/aldidsstay/tests/Feature/Wallets/WalletFlowTest.php" line="602" class="Tests\Feature\Wallets\WalletFlowTest" classname="Tests.Feature.Wallets.WalletFlowTest" assertions="13" time="0.087361"/>
+      </testsuite>
+    </testsuite>
+  </testsuite>
+</testsuites>
