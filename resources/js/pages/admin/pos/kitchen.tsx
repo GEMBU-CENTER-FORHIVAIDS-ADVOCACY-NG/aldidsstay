@@ -67,7 +67,10 @@ function beep(): void {
 }
 
 export default function Kitchen({ orders, station }: Props) {
-    usePoll(15000);
+    // keepAlive: keep polling at full rate even when this tab is in the
+    // background (e.g. POS open in the foreground tab) — the default
+    // throttles hidden-tab polls to every 10th tick (~150s).
+    usePoll(15000, {}, { keepAlive: true });
     const [soundOn, setSoundOn] = useState(true);
     const previousPendingIds = useRef<Set<number> | null>(null);
 

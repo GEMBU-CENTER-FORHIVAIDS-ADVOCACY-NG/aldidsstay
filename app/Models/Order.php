@@ -21,7 +21,7 @@ class Order extends Model
         'team_id', 'order_number', 'guest_id', 'customer_id', 'user_id', 'booking_id',
         'restaurant_table_id', 'type', 'channel', 'status', 'subtotal',
         'discount', 'tax', 'service_charge', 'tip', 'total', 'notes', 'waiter_id',
-        'cashier_id', 'shift_id',
+        'cashier_id', 'shift_id', 'synced_from_online_at', 'pushed_online_at',
     ];
 
     public function items(): HasMany
@@ -121,6 +121,8 @@ class Order extends Model
             'service_charge' => 'decimal:2',
             'tip' => 'decimal:2',
             'total' => 'decimal:2',
+            'synced_from_online_at' => 'datetime',
+            'pushed_online_at' => 'datetime',
         ];
     }
 }

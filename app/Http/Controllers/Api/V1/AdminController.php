@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\BookingSource;
 use App\Enums\BookingStatus;
+use App\Enums\OrderChannel;
+use App\Enums\OrderStatus;
+use App\Enums\OrderType;
 use App\Enums\PaymentProvider;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Api\V1\Concerns\ResolvesApiHotel;
@@ -12,7 +15,9 @@ use App\Models\Booking;
 use App\Models\Guest;
 use App\Models\MenuItem;
 use App\Models\Order;
+use App\Models\OrderPayment;
 use App\Models\Payment;
+use App\Models\RestaurantTable;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\Team;
@@ -205,6 +210,174 @@ class AdminController extends Controller
 
         return response()->json([
             'data' => $this->bookingData($booking->loadMissing(['room.roomType', 'guest', 'user'])),
+        ], $created ? 201 : 200);
+    }
+
+    /**
+     * Upsert an order by number — the push half of offline→online sync for
+     * POS tickets, so a status changed on the offline copy (e.g. marked
+     * ready in POS) is what the online kitchen board shows. Stale payloads
+     * (older updated_at than the stored record) are ignored. Menu items
+     * are matched by name; unknown items are skipped.
+     */
+    public function storeOrder(Request $request): JsonResponse
+    {
+        $hotel = $this->hotel();
+
+        $data = $request->validate([
+            'order_number' => ['required', 'string', 'max:30'],
+            'status' => ['sometimes', Rule::enum(OrderStatus::class)],
+            'type' => ['sometimes', Rule::enum(OrderType::class)],
+            'channel' => ['sometimes', Rule::enum(OrderChannel::class)],
+            'table' => ['nullable', 'string', 'max:50'],
+            'booking_reference' => ['nullable', 'string', 'max:40'],
+            'subtotal' => ['nullable', 'numeric', 'min:0'],
+            'discount' => ['nullable', 'numeric', 'min:0'],
+            'tax' => ['nullable', 'numeric', 'min:0'],
+            'service_charge' => ['nullable', 'numeric', 'min:0'],
+            'tip' => ['nullable', 'numeric', 'min:0'],
+            'total' => ['nullable', 'numeric', 'min:0'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'updated_at' => ['nullable', 'date'],
+            'guest' => ['nullable', 'array'],
+            'guest.name' => ['nullable', 'string', 'max:150'],
+            'guest.email' => ['nullable', 'string', 'max:120'],
+            'guest.phone' => ['nullable', 'string', 'max:30'],
+            'guest.address' => ['nullable', 'string', 'max:255'],
+            'guest.nationality' => ['nullable', 'string', 'max:80'],
+            'items' => ['nullable', 'array'],
+            'items.*.name' => ['required_with:items', 'string', 'max:150'],
+            'items.*.quantity' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'items.*.unit_price' => ['nullable', 'numeric', 'min:0'],
+            'items.*.notes' => ['nullable', 'string', 'max:255'],
+            'payments' => ['nullable', 'array'],
+            'payments.*.reference' => ['required_with:payments', 'string', 'max:60'],
+            'payments.*.provider' => ['nullable', 'string', 'max:30'],
+            'payments.*.status' => ['nullable', 'string', 'max:30'],
+            'payments.*.amount' => ['nullable', 'numeric', 'min:0'],
+            'payments.*.fee' => ['nullable', 'numeric', 'min:0'],
+            'payments.*.currency' => ['nullable', 'string', 'size:3'],
+            'payments.*.gateway_reference' => ['nullable', 'string', 'max:120'],
+            'payments.*.paid_at' => ['nullable', 'date'],
+            'offline_payments' => ['nullable', 'array'],
+            'offline_payments.*.reference' => ['required_with:offline_payments', 'string', 'max:60'],
+            'offline_payments.*.method' => ['nullable', 'string', 'max:30'],
+            'offline_payments.*.amount' => ['nullable', 'numeric', 'min:0'],
+            'offline_payments.*.paid_at' => ['nullable', 'date'],
+        ]);
+
+        $order = Order::withoutHotelScope()
+            ->where('team_id', $hotel->id)
+            ->where('order_number', $data['order_number'])
+            ->first();
+
+        if ($order !== null && ! empty($data['updated_at']) && $order->updated_at !== null
+            && Carbon::parse($data['updated_at'])->lt($order->updated_at)) {
+            return response()->json(['data' => $this->orderData($order->loadMissing(['items.menuItem', 'table', 'guest', 'user']))]);
+        }
+
+        $guest = $this->resolveGuestForPush($hotel, $data['guest'] ?? []);
+
+        $table = ! empty($data['table'])
+            ? RestaurantTable::query()->where('name', $data['table'])->first()
+            : null;
+
+        $booking = ! empty($data['booking_reference'])
+            ? Booking::query()->where('reference', $data['booking_reference'])->first()
+            : null;
+
+        $attributes = [
+            'guest_id' => $guest?->id ?? $order?->guest_id,
+            'customer_id' => null,
+            'user_id' => $order?->user_id,
+            'booking_id' => $booking?->id ?? $order?->booking_id,
+            'restaurant_table_id' => $table?->id ?? $order?->restaurant_table_id,
+            'type' => OrderType::tryFrom($data['type'] ?? '') ?? $order?->type ?? OrderType::Takeaway,
+            'channel' => OrderChannel::tryFrom($data['channel'] ?? '') ?? $order?->channel ?? OrderChannel::Pos,
+            'status' => OrderStatus::tryFrom($data['status'] ?? '') ?? $order?->status ?? OrderStatus::Pending,
+            'subtotal' => $data['subtotal'] ?? $order?->subtotal ?? 0,
+            'discount' => $data['discount'] ?? $order?->discount ?? 0,
+            'tax' => $data['tax'] ?? $order?->tax ?? 0,
+            'service_charge' => $data['service_charge'] ?? $order?->service_charge ?? 0,
+            'tip' => $data['tip'] ?? $order?->tip ?? 0,
+            'total' => $data['total'] ?? $order?->total ?? 0,
+            'notes' => $data['notes'] ?? null,
+            'waiter_id' => $order?->waiter_id,
+            'cashier_id' => $order?->cashier_id,
+            'shift_id' => $order?->shift_id,
+        ];
+
+        $created = $order === null;
+
+        if ($created) {
+            $order = Order::create(['team_id' => $hotel->id, 'order_number' => $data['order_number'], ...$attributes]);
+        } else {
+            $order->forceFill($attributes)->save();
+        }
+
+        if (array_key_exists('items', $data)) {
+            $order->items()->delete();
+
+            foreach ($data['items'] ?? [] as $itemData) {
+                $menuItem = MenuItem::query()
+                    ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim((string) $itemData['name']))])
+                    ->first();
+
+                if ($menuItem === null) {
+                    continue;
+                }
+
+                $order->items()->create([
+                    'team_id' => $hotel->id,
+                    'menu_item_id' => $menuItem->id,
+                    'quantity' => $itemData['quantity'] ?? 1,
+                    'unit_price' => $itemData['unit_price'] ?? $menuItem->price,
+                    'notes' => $itemData['notes'] ?? null,
+                ]);
+            }
+        }
+
+        foreach ($data['payments'] ?? [] as $paymentData) {
+            if (empty($paymentData['reference'])) {
+                continue;
+            }
+
+            Payment::withoutHotelScope()->updateOrCreate(
+                ['team_id' => $hotel->id, 'reference' => $paymentData['reference']],
+                [
+                    'payable_type' => $order->getMorphClass(),
+                    'payable_id' => $order->id,
+                    'provider' => PaymentProvider::tryFrom($paymentData['provider'] ?? '') ?? PaymentProvider::Other,
+                    'gateway_reference' => $paymentData['gateway_reference'] ?? null,
+                    'amount' => $paymentData['amount'] ?? 0,
+                    'fee' => $paymentData['fee'] ?? 0,
+                    'currency' => $paymentData['currency'] ?? $hotel->currency,
+                    'status' => PaymentStatus::tryFrom($paymentData['status'] ?? '') ?? PaymentStatus::Pending,
+                    'channel' => 'online',
+                    'paid_at' => $paymentData['paid_at'] ?? null,
+                ],
+            );
+        }
+
+        foreach ($data['offline_payments'] ?? [] as $paymentData) {
+            if (empty($paymentData['reference'])) {
+                continue;
+            }
+
+            OrderPayment::withoutHotelScope()->updateOrCreate(
+                ['team_id' => $hotel->id, 'reference' => $paymentData['reference']],
+                [
+                    'order_id' => $order->id,
+                    'method' => $paymentData['method'] ?? 'cash',
+                    'amount' => $paymentData['amount'] ?? 0,
+                    'received_by' => null,
+                    'paid_at' => $paymentData['paid_at'] ?? null,
+                ],
+            );
+        }
+
+        return response()->json([
+            'data' => $this->orderData($order->loadMissing(['items.menuItem', 'table', 'guest', 'user'])),
         ], $created ? 201 : 200);
     }
 

@@ -3,8 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Models\Booking;
+use App\Models\Order;
 use App\Models\Team;
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -12,7 +14,7 @@ class SyncBookingsToOnline extends Command
 {
     protected $signature = 'sync:push {--hotel= : Hotel slug to push (default: all local hotels)}';
 
-    protected $description = 'Push locally-created bookings (walk-ins on the offline copy) up to the hosted copy so rooms show as taken online';
+    protected $description = 'Push locally-created/changed bookings and orders (walk-ins and POS tickets on the offline copy) up to the hosted copy so rooms show as taken and ticket statuses match online';
 
     public function handle(): int
     {
@@ -42,13 +44,18 @@ class SyncBookingsToOnline extends Command
         hotelContext()->set($hotel);
 
         try {
-            // Locally-created bookings only: never pulled from online
-            // (synced_from_online_at), and either never pushed or changed
-            // since the last successful push.
+            // Pushable = changed locally since both markers: never pulled
+            // and never pushed, or edited locally after the last push/pull
+            // (e.g. a POS status change). Pulled records get both markers
+            // stamped at pull time, so they only re-push after a genuine
+            // local edit — and the pull that follows resets both markers.
             $candidates = Booking::withoutHotelScope()
                 ->with(['room', 'guest', 'user', 'payments'])
                 ->where('team_id', $hotel->id)
-                ->whereNull('synced_from_online_at')
+                ->where(function ($query): void {
+                    $query->whereNull('synced_from_online_at')
+                        ->orWhereColumn('updated_at', '>', 'synced_from_online_at');
+                })
                 ->where(function ($query): void {
                     $query->whereNull('pushed_online_at')
                         ->orWhereColumn('updated_at', '>', 'pushed_online_at');
@@ -65,14 +72,10 @@ class SyncBookingsToOnline extends Command
                     continue;
                 }
 
-                $response = Http::timeout(30)
-                    ->retry(1, 250, throw: false)
-                    ->withHeader('X-Api-Key', $apiKey)
-                    ->acceptJson()
-                    ->post("{$baseUrl}/admin/hotels/{$hotel->slug}/bookings", $this->payload($booking));
+                $response = $this->postPush("{$baseUrl}/admin/hotels/{$hotel->slug}/bookings", $this->payload($booking), $apiKey);
 
-                if ($response->failed()) {
-                    $this->warn("  booking {$booking->reference}: push failed (HTTP {$response->status()}) ".($response->json('message') ?? ''));
+                if ($response === null || $response->failed()) {
+                    $this->warn("  booking {$booking->reference}: push failed".($response !== null ? " (HTTP {$response->status()}) ".($response->json('message') ?? '') : ''));
 
                     continue;
                 }
@@ -85,10 +88,113 @@ class SyncBookingsToOnline extends Command
                 $pushed++;
             }
 
-            $this->info("{$hotel->slug}: pushed {$pushed} booking(s) online");
+            $orderCandidates = Order::withoutHotelScope()
+                ->with(['table', 'guest', 'user', 'booking', 'items.menuItem', 'onlinePayments', 'payments'])
+                ->where('team_id', $hotel->id)
+                ->where(function ($query): void {
+                    $query->whereNull('synced_from_online_at')
+                        ->orWhereColumn('updated_at', '>', 'synced_from_online_at');
+                })
+                ->where(function ($query): void {
+                    $query->whereNull('pushed_online_at')
+                        ->orWhereColumn('updated_at', '>', 'pushed_online_at');
+                })
+                ->orderBy('id')
+                ->get();
+
+            $pushedOrders = 0;
+
+            foreach ($orderCandidates as $order) {
+                $response = $this->postPush("{$baseUrl}/admin/hotels/{$hotel->slug}/orders", $this->orderPayload($order), $apiKey);
+
+                if ($response === null || $response->failed()) {
+                    $this->warn("  order {$order->order_number}: push failed".($response !== null ? " (HTTP {$response->status()}) ".($response->json('message') ?? '') : ''));
+
+                    continue;
+                }
+
+                DB::table('orders')->where('id', $order->id)
+                    ->update(['pushed_online_at' => now()]);
+
+                $pushedOrders++;
+            }
+
+            $this->info("{$hotel->slug}: pushed {$pushed} booking(s), {$pushedOrders} order(s) online");
         } finally {
             hotelContext()->clear();
         }
+    }
+
+    /**
+     * POST a push payload; transport failures (connection reset/timeout)
+     * warn and return null instead of aborting the remaining candidates.
+     * Note retry(throw: false) only covers HTTP statuses, not transport.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function postPush(string $url, array $payload, string $apiKey): ?Response
+    {
+        try {
+            return Http::timeout(30)
+                ->retry(1, 250, throw: false)
+                ->withHeader('X-Api-Key', $apiKey)
+                ->acceptJson()
+                ->post($url, $payload);
+        } catch (\Throwable $exception) {
+            $this->warn('  push request error: '.$exception->getMessage());
+
+            return null;
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function orderPayload(Order $order): array
+    {
+        return [
+            'order_number' => $order->order_number,
+            'status' => $order->status?->value,
+            'type' => $order->type?->value,
+            'channel' => $order->channel?->value,
+            'table' => $order->table?->name,
+            'booking_reference' => $order->booking?->reference,
+            'subtotal' => (float) $order->subtotal,
+            'discount' => (float) $order->discount,
+            'tax' => (float) $order->tax,
+            'service_charge' => (float) $order->service_charge,
+            'tip' => (float) $order->tip,
+            'total' => (float) $order->total,
+            'notes' => $order->notes,
+            'updated_at' => $order->updated_at?->toIso8601String(),
+            'guest' => [
+                'name' => $order->guest?->full_name ?? $order->user?->name,
+                'email' => $order->guest?->email ?? $order->user?->email,
+                'phone' => $order->guest?->phone ?? $order->user?->phone,
+                'address' => $order->guest?->address,
+                'nationality' => $order->guest?->nationality,
+            ],
+            'items' => $order->items->map(fn ($item) => [
+                'name' => $item->menuItem?->name,
+                'quantity' => $item->quantity,
+                'unit_price' => (float) $item->unit_price,
+                'notes' => $item->notes,
+            ])->filter(fn (array $item) => filled($item['name']))->values()->all(),
+            'payments' => $order->onlinePayments->map(fn ($payment) => [
+                'reference' => $payment->reference,
+                'provider' => $payment->provider?->value,
+                'status' => $payment->status?->value,
+                'amount' => (float) $payment->amount,
+                'fee' => (float) $payment->fee,
+                'currency' => $payment->currency,
+                'gateway_reference' => $payment->gateway_reference,
+                'paid_at' => $payment->paid_at?->toIso8601String(),
+            ])->values()->all(),
+            'offline_payments' => $order->payments->map(fn ($payment) => [
+                'reference' => $payment->reference,
+                'method' => $payment->method,
+                'amount' => (float) $payment->amount,
+                'paid_at' => $payment->paid_at?->toIso8601String(),
+            ])->values()->all(),
+        ];
     }
 
     /** @return array<string, mixed> */

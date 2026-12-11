@@ -109,11 +109,19 @@ class SyncFromOnline extends Command
                 'updated_since' => $since,
             ], fn ($value) => $value !== null && $value !== '');
 
-            $response = Http::timeout(60)
-                ->retry(2, 250, throw: false)
-                ->withHeader('X-Api-Key', $apiKey)
-                ->acceptJson()
-                ->get($baseUrl.$path, $query);
+            try {
+                $response = Http::timeout(60)
+                    ->retry(2, 250, throw: false)
+                    ->withHeader('X-Api-Key', $apiKey)
+                    ->acceptJson()
+                    ->get($baseUrl.$path, $query);
+            } catch (\Throwable $exception) {
+                // Transport failures (reset/timeout) are not covered by
+                // retry(throw: false) — warn and stop this endpoint.
+                $this->error("Sync request failed for {$path} (page {$page}): {$exception->getMessage()}");
+
+                return;
+            }
 
             if ($response->failed()) {
                 $this->error("Sync request failed for {$path} (page {$page}): HTTP {$response->status()}");
@@ -294,7 +302,10 @@ class SyncFromOnline extends Command
             'source' => $data['source'] ?? 'online',
             'notes' => $data['notes'] ?? null,
             // Pulled records are online-owned: never push them back.
+            // pushed_online_at is also stamped so a later local edit
+            // (updated_at beyond both markers) becomes pushable again.
             'synced_from_online_at' => now(),
+            'pushed_online_at' => now(),
         ];
 
         $booking = Booking::withoutHotelScope()
@@ -349,6 +360,8 @@ class SyncFromOnline extends Command
             'waiter_id' => null,
             'cashier_id' => null,
             'shift_id' => null,
+            'synced_from_online_at' => now(),
+            'pushed_online_at' => now(),
         ];
 
         $order = Order::withoutHotelScope()

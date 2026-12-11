@@ -32,10 +32,12 @@ Staff pages (app + POS layouts) mount a `ReactPoll` component that POSTs to
 That endpoint (staff-only, cache-locked so tabs don't duplicate work):
 
 - runs `schedule:run` at most once per minute (due hourly/daily tasks),
-- pushes locally-created bookings up to the online copy, then syncs online
-  bookings/orders for the current hotel (at most once per 30-second window,
-  when `ONLINE_API_*` is configured) — so a walk-in booked offline shows
-  the room as taken for online guests within ~30 seconds,
+- pushes locally-created/changed bookings and orders up to the online
+  copy, then syncs online bookings/orders for the current hotel (at most
+  once per 30-second window, when `ONLINE_API_*` is configured) — so a
+  walk-in booked offline shows the room as taken for online guests within
+  ~30 seconds, and a POS ticket status changed offline is pushed up
+  instead of being overwritten by the next pull,
 - drains the jobs queue briefly (`queue:work --stop-when-empty
   --max-time=10`), sending queued mail/notifications,
 
