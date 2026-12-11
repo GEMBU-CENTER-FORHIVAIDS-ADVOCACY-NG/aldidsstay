@@ -89,7 +89,7 @@ class PaymentFlowTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_signed_checkout_initializes_a_server_priced_deposit(): void
+    public function test_signed_checkout_initializes_a_server_priced_full_payment(): void
     {
         Http::fake([
             'api.paystack.co/transaction/initialize' => Http::response([
@@ -116,7 +116,7 @@ class PaymentFlowTest extends TestCase
             'team_id' => $this->hotel->id,
             'payable_type' => $this->booking->getMorphClass(),
             'payable_id' => $this->booking->id,
-            'amount' => 30000,
+            'amount' => 100000,
             'status' => PaymentStatus::Pending->value,
             'gateway_reference' => 'PSK-INITIAL-1',
         ]);
@@ -125,7 +125,7 @@ class PaymentFlowTest extends TestCase
             $data = $request->data();
 
             return str_contains($request->url(), 'transaction/initialize')
-                && data_get($data, 'amount') === 3000000
+                && data_get($data, 'amount') === 10000000
                 && data_get($data, 'email') === 'guest@example.com';
         });
     }
@@ -166,6 +166,72 @@ class PaymentFlowTest extends TestCase
         $this->assertEquals(30000, $this->booking->deposit_paid);
 
         Notification::assertSentTo($this->user, PaymentReceived::class);
+    }
+
+    public function test_legacy_deposit_request_charges_full_outstanding_balance(): void
+    {
+        Http::fake([
+            'api.paystack.co/transaction/initialize' => Http::response([
+                'status' => true,
+                'data' => [
+                    'authorization_url' => 'https://checkout.example/pay',
+                    'reference' => 'PSK-INITIAL-2',
+                ],
+            ]),
+        ]);
+
+        // 10,000 of the 100,000 total already paid; a legacy "deposit"
+        // request must still charge the full 90,000 outstanding balance.
+        $this->booking->update(['deposit_paid' => 10000, 'status' => BookingStatus::Confirmed]);
+
+        $url = URL::temporarySignedRoute(
+            'public.payments.booking.initialize',
+            now()->addHour(),
+            ['hotel' => $this->hotel->slug, 'booking' => $this->booking->reference],
+        );
+
+        $this->post($url, [
+            'provider' => 'paystack',
+            'payment_type' => 'deposit',
+        ])->assertRedirect('https://checkout.example/pay');
+
+        $this->assertDatabaseHas('payments', [
+            'team_id' => $this->hotel->id,
+            'payable_id' => $this->booking->id,
+            'amount' => 90000,
+            'status' => PaymentStatus::Pending->value,
+        ]);
+    }
+
+    public function test_confirmation_offers_full_outstanding_amount(): void
+    {
+        $url = URL::temporarySignedRoute(
+            'public.booking.confirmation',
+            now()->addHour(),
+            ['hotel' => $this->hotel->slug, 'booking' => $this->booking->reference],
+        );
+
+        // Unpaid booking: the full total is due via Paystack.
+        $this->get($url)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('public/booking/confirmation')
+                ->where('booking.total', 100000)
+                ->where('booking.outstanding', 100000)
+                ->where('payment.type', 'full')
+                ->where('payment.amount', 100000));
+
+        // Partially paid booking: only the remaining balance is due.
+        $this->booking->update(['deposit_paid' => 30000, 'status' => BookingStatus::Confirmed]);
+
+        $this->get($url)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('public/booking/confirmation')
+                ->where('booking.total', 100000)
+                ->where('booking.outstanding', 70000)
+                ->where('payment.type', 'full')
+                ->where('payment.amount', 70000));
     }
 
     public function test_valid_webhook_settles_payment_once(): void

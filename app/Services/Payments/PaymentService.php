@@ -19,7 +19,6 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PaymentWebhookEvent;
 use App\Models\Refund;
-use App\Models\Setting;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\Wallet;
@@ -61,6 +60,11 @@ class PaymentService
 
     /**
      * The amount is always derived from the booking's own totals.
+     *
+     * Online gateway checkout (Paystack/Flutterwave) is full-payment only:
+     * it charges the full outstanding balance. The $type argument is kept
+     * for backwards compatibility — legacy "deposit" requests are also
+     * charged in full rather than as a percentage-of-total deposit slice.
      */
     public function bookingAmount(Booking $booking, string $type): float
     {
@@ -70,14 +74,7 @@ class PaymentService
             throw new PaymentGatewayException('This booking has no outstanding balance.');
         }
 
-        $depositPercent = (float) Setting::get(
-            'payments.deposit_percent',
-            config('hotel.booking.deposit_percent', 30),
-        );
-
-        $deposit = round(((float) $booking->total * $depositPercent) / 100, 2);
-
-        return round($type === 'full' ? $outstanding : min($outstanding, $deposit), 2);
+        return $outstanding;
     }
 
     public function createBookingPayment(

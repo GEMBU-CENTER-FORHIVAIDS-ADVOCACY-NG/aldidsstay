@@ -285,7 +285,10 @@ class BookingController extends Controller
 
         return [
             'providers' => $providers,
+            // Online gateway payments are full-outstanding only; the legacy
+            // deposit_amount key is retained as an alias of full_amount.
             'deposit_amount' => $deposit,
+            'full_amount' => $booking->outstandingAmount(),
             'currency' => $hotel->currency,
             'initialize_url' => url('/api/v1/hotels/'.$hotel->slug.'/bookings/'.$booking->reference.'/pay-initialize'),
         ];

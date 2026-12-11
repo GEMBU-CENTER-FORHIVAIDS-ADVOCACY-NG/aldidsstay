@@ -50,7 +50,7 @@ curl -X POST $BASE/hotels/lagos-grand/bookings -H 'Content-Type: application/jso
   "notes": "Late arrival", "promo_code": "FESTIVE10"
 }'
 # → 201 { data: { reference, total, outstanding, … },
-#         payment: { providers: [...], deposit_amount, initialize_url } }
+#         payment: { providers: [...], full_amount, deposit_amount, initialize_url } }
 ```
 
 Send either `room_id` (specific room) or `room_type_id` (server picks the
@@ -58,7 +58,9 @@ first available room). Pricing is always computed server-side; overlapping
 bookings are rejected with `422`. The booking starts `pending` and holds the
 room for `hotel.booking.pending_expiry_hours` (24h) until paid — pay via
 `pay-initialize`, which returns the gateway checkout URL to redirect the
-guest to. Gateway callbacks/webhooks stay on this backend, so payment
+guest to. Gateway booking payments charge the **full outstanding balance**
+(`payment_type` is accepted for backwards compatibility, including legacy
+`deposit` requests). Gateway callbacks/webhooks stay on this backend, so payment
 confirmation works exactly as on the built-in site.
 
 ### Create a food order

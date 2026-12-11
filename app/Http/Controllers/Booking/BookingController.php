@@ -492,12 +492,13 @@ class BookingController extends Controller
             return null;
         }
 
-        $depositPercent = (float) Setting::get(
-            'payments.deposit_percent',
-            config('hotel.booking.deposit_percent', 30),
-        );
         $minimum = (float) Setting::get('payments.min_amount', config('hotel.min_topup_amount', 1000));
-        $amount = round(min($outstanding, ((float) $booking->total * $depositPercent) / 100), 2);
+
+        // Online gateway checkout is full-payment only: the amount due is
+        // the booking total less anything already paid (₦190,000 total =>
+        // ₦190,000 due; ₦57,000 already paid => ₦133,000 due).
+        $type = 'full';
+        $amount = $outstanding;
 
         if ($amount <= 0 || $amount < $minimum) {
             return null;
@@ -514,7 +515,7 @@ class BookingController extends Controller
             'currency' => $hotel->currency ?: config('hotel.currency', 'NGN'),
             'provider' => $gateway->provider->value,
             'providerLabel' => $gateway->provider->label(),
-            'type' => 'deposit',
+            'type' => $type,
         ];
     }
 

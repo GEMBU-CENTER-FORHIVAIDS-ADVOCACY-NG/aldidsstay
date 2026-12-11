@@ -234,7 +234,9 @@ export default function BookingConfirmation({
                     <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-xl border bg-muted/30 p-5 sm:flex-row">
                         <div>
                             <p className="font-medium">
-                                Pay your {payment.type} online
+                                {payment.type === 'deposit'
+                                    ? 'Pay your deposit online'
+                                    : 'Pay the remaining balance online'}
                             </p>
                             <p className="text-sm text-muted-foreground">
                                 Secure checkout by {payment.providerLabel} ·{' '}
