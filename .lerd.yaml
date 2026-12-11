@@ -2,6 +2,3 @@ secured: true
 services:
     - mailpit
     - mysql
-workers:
-    - queue
-    - schedule

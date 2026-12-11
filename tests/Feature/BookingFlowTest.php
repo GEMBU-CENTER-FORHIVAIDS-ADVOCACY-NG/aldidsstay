@@ -260,6 +260,34 @@ class BookingFlowTest extends TestCase
         $this->assertSame(1, Booking::count());
     }
 
+    public function test_guest_booking_without_contact_details_shows_friendly_errors(): void
+    {
+        Notification::fake();
+
+        $hotel = $this->hotel();
+        $roomType = $this->roomType($hotel);
+        $room = $this->room($hotel, $roomType, '101');
+
+        hotelContext()->clear();
+
+        $this->from('/h/alpha-inn/book')
+            ->post('/h/alpha-inn/book', [
+                'room_id' => $room->id,
+                'check_in' => now()->addDays(5)->toDateString(),
+                'check_out' => now()->addDays(7)->toDateString(),
+                'adults' => 2,
+                'children' => 0,
+            ])
+            ->assertRedirect('/h/alpha-inn/book')
+            ->assertSessionHasErrors([
+                'full_name' => 'Please enter the guest full name.',
+                'email' => 'Please enter the guest email address.',
+                'phone' => 'Please enter the guest phone number.',
+            ]);
+
+        $this->assertSame(0, Booking::count());
+    }
+
     public function test_a_room_from_another_hotel_cannot_be_booked(): void
     {
         Notification::fake();

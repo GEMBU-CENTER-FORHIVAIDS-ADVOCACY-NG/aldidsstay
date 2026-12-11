@@ -80,25 +80,92 @@ export default function BookingCreate({
         password_confirmation: '',
     });
 
+    const addDays = (value: string, days: number): string => {
+        const [year, month, day] = value.split('-').map(Number);
+        const date = new Date(year, month - 1, day + days);
+
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    };
+
     const updateSearch = (event: FormEvent) => {
         event.preventDefault();
+
+        // A same-day range is never a valid stay: bump check-out to the
+        // next day (the server normalizes the same way) so the inputs,
+        // the quote and the submitted booking all agree.
+        let { check_out: checkOut } = search;
+        if (search.check_in && checkOut && checkOut <= search.check_in) {
+            checkOut = addDays(search.check_in, 1);
+            setSearch({ ...search, check_out: checkOut });
+        }
+
         router.get(
             bookingRoute.create(hotel.slug).url,
             {
                 check_in: search.check_in || undefined,
-                check_out: search.check_out || undefined,
+                check_out: checkOut || undefined,
                 capacity: search.capacity || undefined,
                 room: search.room || undefined,
             },
-            { preserveState: true, preserveScroll: true },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                onSuccess: (page) => {
+                    const props = page.props as unknown as Props;
+
+                    // preserveState keeps the old form state, so re-sync
+                    // the booking form to the searched dates/rooms —
+                    // otherwise it submits the first page-load values.
+                    form.setData((data) => ({
+                        ...data,
+                        check_in: props.dates.check_in,
+                        check_out: props.dates.check_out,
+                        room_id: props.rooms[0]?.id
+                            ? String(props.rooms[0].id)
+                            : '',
+                    }));
+                    setSearch((current) => ({
+                        ...current,
+                        check_in: props.dates.check_in,
+                        check_out: props.dates.check_out,
+                    }));
+                },
+            },
         );
+    };
+
+    const scrollToErrors = () => {
+        document
+            .getElementById('booking-form-errors')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
+
+        if (!form.data.check_in || !form.data.check_out) {
+            form.setError(
+                'check_out',
+                'Please choose check-in and check-out dates.',
+            );
+            scrollToErrors();
+
+            return;
+        }
+
+        if (form.data.check_out <= form.data.check_in) {
+            form.setError(
+                'check_out',
+                'Check-out must be after check-in. Please pick a later check-out date above.',
+            );
+            scrollToErrors();
+
+            return;
+        }
+
         form.post(bookingRoute.store(hotel.slug).url, {
             preserveScroll: true,
-            onError: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
+            onError: scrollToErrors,
         });
     };
 
@@ -154,20 +221,35 @@ export default function BookingCreate({
                                 type="date"
                                 min={new Date().toISOString().slice(0, 10)}
                                 value={search.check_in}
-                                onChange={(event) =>
+                                onChange={(event) => {
+                                    const checkIn = event.target.value;
                                     setSearch({
                                         ...search,
-                                        check_in: event.target.value,
-                                    })
-                                }
+                                        check_in: checkIn,
+                                        check_out:
+                                            checkIn &&
+                                            search.check_out <= checkIn
+                                                ? addDays(checkIn, 1)
+                                                : search.check_out,
+                                    });
+                                }}
                             />
+                            {form.errors.check_in ? (
+                                <p className="text-sm text-destructive">
+                                    {form.errors.check_in}
+                                </p>
+                            ) : null}
                         </div>
                         <div className="space-y-1.5">
                             <Label htmlFor="check_out">Check out</Label>
                             <Input
                                 id="check_out"
                                 type="date"
-                                min={search.check_in || undefined}
+                                min={
+                                    search.check_in
+                                        ? addDays(search.check_in, 1)
+                                        : undefined
+                                }
                                 value={search.check_out}
                                 onChange={(event) =>
                                     setSearch({
@@ -176,6 +258,11 @@ export default function BookingCreate({
                                     })
                                 }
                             />
+                            {form.errors.check_out ? (
+                                <p className="text-sm text-destructive">
+                                    {form.errors.check_out}
+                                </p>
+                            ) : null}
                         </div>
                         <div className="space-y-1.5">
                             <Label htmlFor="capacity">Guests</Label>
@@ -460,6 +547,25 @@ export default function BookingCreate({
                                 </div>
                             ) : null}
                         </section>
+
+                        {Object.keys(form.errors).length > 0 ? (
+                            <div
+                                id="booking-form-errors"
+                                role="alert"
+                                className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
+                            >
+                                <p className="font-medium">
+                                    Please fix the following before booking:
+                                </p>
+                                <ul className="mt-1 list-disc pl-5">
+                                    {Object.entries(form.errors).map(
+                                        ([field, message]) => (
+                                            <li key={field}>{message}</li>
+                                        ),
+                                    )}
+                                </ul>
+                            </div>
+                        ) : null}
 
                         <Button
                             type="submit"

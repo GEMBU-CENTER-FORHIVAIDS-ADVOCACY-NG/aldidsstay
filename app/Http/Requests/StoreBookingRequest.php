@@ -53,9 +53,15 @@ class StoreBookingRequest extends FormRequest
                 return;
             }
 
-            foreach (['full_name', 'email', 'phone'] as $field) {
+            $messages = [
+                'full_name' => 'Please enter the guest full name.',
+                'email' => 'Please enter the guest email address.',
+                'phone' => 'Please enter the guest phone number.',
+            ];
+
+            foreach ($messages as $field => $message) {
                 if (blank($this->input($field))) {
-                    $validator->errors()->add($field, "The {$field} field is required for guest bookings.");
+                    $validator->errors()->add($field, $message);
                 }
             }
         });
